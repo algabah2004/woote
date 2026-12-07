@@ -2,7 +2,7 @@
 
 **Le village appelle, la Mairie agit.** Eau, pistes, écoles, santé, éclairage, naissances et décès : un chef de village donne des nouvelles avec un téléphone simple, sans internet et sans savoir lire. La Mairie de Ndiédieng voit aussitôt qui attend quoi, sur la carte.
 
-### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (1 min 20)](https://algabah2004.github.io/woote/medias/woote.mp4)
+### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (1 min 30)](https://algabah2004.github.io/woote/medias/woote.mp4)
 
 [![Un chef de village répond au téléphone, et sa demande arrive sur la carte de la Mairie](medias/apercu.gif)](https://algabah2004.github.io/woote/)
 
@@ -10,8 +10,8 @@
 
 1. Ouvrez la [démo](https://algabah2004.github.io/woote/) et cliquez sur **Voir la démonstration**. Elle se joue toute seule.
 2. Puis essayez vous-même : choisissez un village, **décrochez**, appuyez sur les touches.
-3. Passez sur **Écrire** et envoyez un message en wolof ou en français, avec des fautes.
-4. Cliquez sur un village de la carte pour le voir du ciel, avec son eau et ses demandes.
+3. Passez sur **Message** et envoyez un message en wolof ou en français, avec des fautes.
+4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons.
 
 Rien à installer. Vos essais restent dans votre navigateur.
 
@@ -25,19 +25,19 @@ On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la répar
 
 | Toute la commune | L'eau, village par village |
 |---|---|
-| ![Carte satellite avec un pictogramme par demande](medias/commune.jpg) | ![Chaque village est un bidon dont le niveau montre les jours d'eau](medias/eau.jpg) |
-| Un pictogramme par besoin, les urgences en premier | Chaque village est un bidon : son niveau montre les jours d'eau de la semaine |
+| ![Carte satellite avec un pictogramme par demande](medias/commune.jpg) | ![Chaque village est une bille d'eau dont le niveau montre les jours d'eau](medias/eau.jpg) |
+| Un pictogramme par besoin, les urgences en premier | Chaque village est une bille d'eau : son niveau montre les jours d'eau de la semaine |
 
 | Un village vu du ciel | Les lieux que la carte ne nomme pas |
 |---|---|
-| ![Le village de Mboudaye Sérèr, bâtiment par bâtiment](medias/village.jpg) | ![10 163 bâtiments, dont 14 groupes sans nom entourés en jaune](medias/batiments.jpg) |
-| Ses bâtiments, son eau sur six semaines, ses demandes | 10 163 bâtiments, et 14 groupes de maisons sans nom, à identifier avec les chefs |
+| ![Le village de Mboudaye Sérèr en photo satellite](medias/village.jpg) | ![10 163 bâtiments, dont 14 groupes sans nom entourés](medias/batiments.jpg) |
+| Ses maisons, son eau sur six semaines, ses demandes | 10 163 bâtiments, et 14 groupes de maisons sans nom, à identifier avec les chefs |
 
 ## Ce qui est réel, ce qui est simulé
 
 | Réel | Simulé ou pas encore essayé en vrai |
 |---|---|
-| L'image satellite, les bâtiments, la pluie, la position des villages | Les appels : le téléphone est dessiné à l'écran, aucun opérateur n'est branché |
+| Les photos satellite, les bâtiments, la pluie, la position des villages | Les appels : le téléphone est dessiné à l'écran, aucun opérateur n'est branché |
 | Le tri des messages en français et en wolof, par des règles lisibles | Les demandes et les jours d'eau de la démo : ce sont des exemples inventés |
 | Le parcours d'une demande, de l'appel à la confirmation | La réception des SMS, le robot WhatsApp et le tri par IA : le code existe et passe des tests simulés, mais n'a pas encore servi avec un vrai téléphone, un vrai compte ou une vraie clé |
 
@@ -51,7 +51,7 @@ Il reste aussi à enregistrer les questions en wolof, sérère et pulaar avec de
 
 **L'IA est une option, jamais un point de panne.** Sur le serveur, Claude peut lire des messages plus libres et répondre aux questions du Maire. S'il est absent ou en panne, les règles prennent le relais. Le numéro de téléphone ne lui est jamais envoyé, et ce n'est pas lui qui décide de l'urgence.
 
-**Une autre commune ?** Le moteur ne change pas. Il faut sa liste de villages, sa limite et ses images : [le script de données](outils/extraire_donnees.py) les prépare avec Google Earth Engine.
+**Une autre commune ?** Le moteur ne change pas. La carte couvre déjà tout le pays. Il faut sa liste de villages, sa limite et ses bâtiments : [le script de données](outils/extraire_donnees.py) les prépare avec Google Earth Engine.
 
 ## Lancer Woote chez soi
 
@@ -77,4 +77,4 @@ Le serveur marche sans rien installer d'autre. `npm install` n'est utile que pou
 
 Trois élèves ingénieurs de l'École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026, thème 2. « Woote » veut dire « l'appel » en wolof.
 
-Image satellite : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3, CC BY 4.0. Villages, limite et pistes : © contributeurs OpenStreetMap, ODbL. Police Archivo, licence OFL.
+Photos satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3, CC BY 4.0. Villages, limite et plan : © contributeurs OpenStreetMap, ODbL, servis par OpenFreeMap. Carte : MapLibre GL, licence BSD. Pictogrammes : Phosphor, licence MIT. Police Wix Madefor, licence OFL.

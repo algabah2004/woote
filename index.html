@@ -2,144 +2,146 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Woote, le village appelle, la Mairie agit</title>
 <meta name="description" content="Prototype pour la commune de Ndiédieng : un chef de village répond à un appel ou envoie un message, et la Mairie voit aussitôt ce qui manque : eau, pistes, écoles, santé, état civil.">
-<meta name="theme-color" content="#ffc91f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -1 50 50'%3E%3Cpath d='M6 1h10v7H6zM4 15l6-7h21q5 0 5 5v29q0 5-5 5H9q-5 0-5-5z' fill='%23ffc91f' stroke='%231c2564' stroke-width='3'/%3E%3Cpath d='M7.500 27h25v17h-25z' fill='%232c74d6'/%3E%3C/svg%3E">
-<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0e7c73">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230e7c73'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M21 41a16 16 0 0 1 0-18M43 23a16 16 0 0 1 0 18'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="polices/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="maplibre/maplibre-gl.mjs">
 <link rel="modulepreload" href="src/villages.js">
 <link rel="modulepreload" href="src/tri.js">
 <link rel="modulepreload" href="src/registre.js">
 <link rel="modulepreload" href="src/appel.js">
 <link rel="modulepreload" href="src/assistant.js">
 <link rel="modulepreload" href="src/carte.js">
-<link rel="modulepreload" href="src/batiments.js">
-<link rel="modulepreload" href="src/bidon.js">
+<link rel="modulepreload" href="src/eau.js">
 <link rel="modulepreload" href="src/pictos.js">
 <link rel="modulepreload" href="src/scenario.js">
+<link rel="modulepreload" href="src/mouvement.js">
 <link rel="modulepreload" href="src/source.js">
 </head>
-<body>
-<div class="bascule" role="group" aria-label="Choisir la vue">
-  <button type="button" data-vue="village" aria-pressed="true">Au village</button>
-  <button type="button" data-vue="mairie" aria-pressed="false">À la Mairie<span id="pastille" hidden> (nouveau)</span></button>
-</div>
+<body data-mode="accueil">
+<main class="scene" data-vue="village">
+  <div class="carte" id="carte"></div>
+  <div class="voile" aria-hidden="true"></div>
 
-<main data-vue="village">
+  <header class="barre">
+    <button type="button" class="logo" id="logo" aria-label="Woote, revenir à l’accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.500"/></svg>Woote</button>
+    <nav class="onglets" id="onglets" aria-label="Rubriques de la Mairie"></nav>
+    <button type="button" class="bouton clair" id="rejouer" data-icone="lecture">Démonstration</button>
+  </header>
+
+  <section class="accueil" id="accueil">
+    <h1>Le village appelle, la&nbsp;Mairie agit.</h1>
+    <p>À Ndiédieng, un chef de village donne des nouvelles avec un téléphone simple, sans internet. Eau, piste, école, santé, naissance : la Mairie voit tout de suite qui attend quoi.</p>
+    <div class="appels"><button type="button" class="bouton fort" id="jouer" data-icone="lecture" disabled>Voir la démonstration</button><button type="button" class="bouton clair" id="essayer" disabled>Essayer moi-même</button></div>
+  </section>
+
   <section class="village" aria-label="Au village">
-    <header>
-      <h1>Woote</h1>
-      <p class="promesse">Eau, piste, école, santé, naissance : le village appelle, la Mairie agit.</p>
-      <button type="button" class="jouer" id="jouer" disabled>Voir la démonstration</button>
-    </header>
-
-    <label class="champ">Vous êtes chef de village à
-      <select id="choix-village"></select>
-    </label>
-
-    <div class="appareils" role="group" aria-label="Façon de répondre">
-      <button type="button" data-appareil="appel" aria-pressed="true">Répondre à l’appel</button>
-      <button type="button" data-appareil="message" aria-pressed="false">Écrire</button>
+    <div class="qui-suis-je">
+      <label>Chef de village à <select id="choix-village"></select></label>
+      <div class="appareils" role="group" aria-label="Façon de répondre">
+        <button type="button" data-appareil="appel" aria-pressed="true">Appel</button>
+        <button type="button" data-appareil="message" aria-pressed="false">Message</button>
+      </div>
     </div>
-
     <div class="telephone" id="telephone">
       <div class="ecouteur" aria-hidden="true"></div>
       <div class="ecran" id="ecran" aria-live="polite"></div>
       <div id="mode-appel">
         <div class="commandes">
-          <button type="button" class="decrocher" id="decrocher">Décrocher</button>
-          <button type="button" class="raccrocher" id="raccrocher">Raccrocher</button>
+          <button type="button" class="decrocher" id="decrocher" data-icone="decrocher" aria-label="Décrocher"></button>
+          <button type="button" class="raccrocher" id="raccrocher" data-icone="raccrocher" aria-label="Raccrocher"></button>
         </div>
         <div class="clavier" id="clavier"></div>
       </div>
       <form id="mode-message" hidden>
         <label class="cache" for="texte">Votre message, en wolof ou en français</label>
-        <textarea id="texte" rows="2" maxlength="500" placeholder="Votre message, en wolof ou en français"></textarea>
-        <div class="commandes">
-          <button type="submit" class="decrocher" id="envoyer">Envoyer</button>
-          <button type="button" class="dicter" id="dicter" hidden>Dicter</button>
-        </div>
+        <div class="saisie"><textarea id="texte" rows="2" maxlength="500" placeholder="En wolof ou en français"></textarea>
+          <button type="button" class="dicter" id="dicter" data-icone="micro" aria-label="Dicter" hidden></button>
+          <button type="submit" class="decrocher" id="envoyer" data-icone="envoyer" aria-label="Envoyer"></button></div>
         <div class="exemples" id="exemples" aria-label="Messages d’exemple"></div>
       </form>
     </div>
-    <button type="button" class="voir-mairie" id="voir-mairie" hidden>Voir ce que reçoit la Mairie</button>
-    <label class="son"><input type="checkbox" id="son"> Activer le son (voix en français)</label>
+    <label class="son"><input type="checkbox" id="son"> Son et voix en français</label>
+    <button type="button" class="bouton fort voir-mairie" id="voir-mairie" hidden>Voir ce que reçoit la Mairie</button>
   </section>
 
-  <section class="mairie" aria-labelledby="t-mairie">
-    <div class="titre-mairie">
-      <h2 id="t-mairie">Mairie de Ndiédieng</h2>
-      <nav id="onglets" aria-label="Rubriques"></nav>
-    </div>
-    <div class="corps">
-      <div class="plan" id="plan">
-        <div class="carte" id="carte"></div>
-        <div class="dernier" id="dernier" aria-live="polite" hidden></div>
-        <div class="legende" id="legende"></div>
-      </div>
-      <div id="contenu"></div>
-    </div>
-    <p class="mode"><span id="mode">Prototype : appels simulés et chiffres fictifs. Les villages, l’image satellite et les bâtiments sont réels.</span> <button type="button" class="lien" id="recommencer">Remettre la démo à zéro</button></p>
-  </section>
+  <div class="dernier" id="dernier" aria-live="polite" hidden></div>
+
+  <section class="panneau" aria-label="À la Mairie"><div id="contenu"></div>
+    <p class="mode"><span id="mode">Appels simulés, demandes fictives.</span> <button type="button" class="lien" id="recommencer">Remettre à zéro</button></p></section>
+
+  <div class="outils" id="outils" role="group" aria-label="Commandes de la carte">
+    <div class="pile"><button type="button" data-outil="plus" data-icone="plus" aria-label="Zoomer"></button><button type="button" data-outil="moins" data-icone="moins" aria-label="Dézoomer"></button></div>
+    <div class="pile"><button type="button" data-outil="incliner" data-icone="cube" aria-label="Incliner la carte" aria-pressed="false"></button><button type="button" data-outil="cadrer" data-icone="cadrer" aria-label="Revoir toute la zone"></button></div>
+  </div>
+  <div class="fonds" id="fonds" role="group" aria-label="Fond de carte">
+    <button type="button" data-fond="satellite" aria-pressed="true">Satellite</button><button type="button" data-fond="plan" aria-pressed="false">Plan</button><button type="button" data-batiments aria-pressed="false">Bâtiments</button>
+  </div>
+
+  <div class="bascule" role="group" aria-label="Choisir la vue">
+    <button type="button" data-vue="village" data-icone="decrocher" aria-pressed="true">Au village</button>
+    <button type="button" data-vue="mairie" data-icone="carte" aria-pressed="false">À la Mairie<span id="pastille" hidden><span class="cache"> (nouveau)</span></span></button>
+  </div>
+  <div class="sous-titre" id="sous-titre" hidden><p aria-live="polite"></p><button type="button" id="arreter">Arrêter</button><i aria-hidden="true"></i></div>
 </main>
-
-<div class="sous-titre" id="sous-titre" hidden><p aria-live="polite"></p><button type="button" id="arreter">Arrêter</button></div>
 
 <article class="projet">
   <section class="film">
-    <h2>Woote en une minute vingt</h2>
+    <h2>L’histoire d’un appel, en vidéo</h2>
     <video controls playsinline preload="none" poster="medias/affiche.jpg" width="1920" height="1080"><source src="medias/woote.mp4" type="video/mp4"><a href="medias/woote.mp4">Voir la vidéo</a></video>
   </section>
 
   <section class="regle">
-    <h2>Seul le village peut fermer un ticket.</h2>
-    <p>Un problème n’est pas réglé quand un bureau le dit. Il est réglé quand l’eau coule, quand la piste passe, quand l’école a retrouvé son toit. Dès qu’une réparation est annoncée, la Mairie rappelle le chef de village. S’il répond non, le ticket se rouvre.</p>
-  </section>
-
-  <section class="chemin">
-    <h2>Le chemin d’un appel</h2>
+    <div class="regle-texte"><h2>Seul le village peut fermer un ticket</h2>
+    <p>Un problème n’est pas réglé quand un bureau le dit. Il est réglé quand l’eau coule, quand la piste passe, quand l’école a retrouvé son toit.</p></div>
+    <div class="boucle" id="boucle"></div>
     <ol>
-      <li><h3>Le chef répond</h3><p>Une touche ou un SMS. Un téléphone simple suffit, sans internet et sans savoir lire.</p></li>
-      <li><h3>Woote classe</h3><p>Village, besoin, durée, urgence. Si le message n’est pas clair, un agent le lit : la machine ne devine pas.</p></li>
-      <li><h3>La Mairie transmet</h3><p>Les urgences passent en premier. L’eau part chez l’opérateur, le reste aux services de la Mairie.</p></li>
-      <li><h3>Le village confirme</h3><p>On connaît enfin la vraie durée de chaque panne, du premier appel à la réparation.</p></li>
+      <li><h3>Le chef répond</h3><p>Une touche ou un SMS. Un téléphone simple suffit, sans savoir lire.</p></li>
+      <li><h3>Woote classe</h3><p>Village, besoin, durée, urgence. Si ce n’est pas clair, un agent lit le message.</p></li>
+      <li><h3>La Mairie transmet</h3><p>Les urgences d’abord : l’eau à l’opérateur, le reste aux services.</p></li>
+      <li><h3>Le village confirme</h3><p>La Mairie rappelle. Si le chef dit non, le ticket se rouvre.</p></li>
     </ol>
   </section>
 
-  <section class="reel"><div>
-    <h2>41 021 habitants, 58 villages, et 14 groupes de maisons que la carte ne nomme pas encore.</h2>
-    <p>L’image satellite montre 10 163 bâtiments dans la commune. En les comparant à OpenStreetMap, nous avons trouvé 14 groupes d’au moins 20 bâtiments sans nom, en jaune ici. C’est la première question à poser aux chefs de village : comment s’appelle ce lieu, et qui répond au téléphone ?</p>
-  </div><canvas id="batiments" role="img" aria-label="Chaque point est un bâtiment de la commune. 14 groupes sans nom sont entourés en jaune."></canvas></section>
+  <section class="reel"><div class="reel-texte">
+    <h2>10 163 bâtiments, et 14 lieux que la carte ne nomme pas</h2>
+    <p>Chaque point est un bâtiment de la commune, vu par satellite. En les comparant à OpenStreetMap, nous avons trouvé 14 groupes d’au moins 20 bâtiments sans nom. C’est la première question à poser aux chefs de village : comment s’appelle ce lieu, et qui répond au téléphone ?</p>
+    <button type="button" class="bouton clair" id="voir-batiments">Les voir sur la carte</button>
+  </div><canvas id="batiments" role="img" aria-label="Chaque point est un bâtiment de la commune. 14 groupes sans nom sont entourés."></canvas></section>
 
   <section class="pluie">
-    <div><h2>Sept mois presque sans pluie.</h2>
-    <p>De novembre à mai, il tombe 1 mm par mois au plus. L’eau vient du sous-sol, et une seule panne de forage peut priver tout un village. Puis la pluie arrive en quelques semaines, et les pistes en terre deviennent fragiles. La Mairie doit suivre les deux.</p></div>
-    <div><ol class="mois" aria-label="Pluie moyenne par mois, en millimètres">
-        <li title="janvier : 1 mm" style="--mm:1"><i></i><span><span class="cache">janvier : 1 mm</span><span aria-hidden="true">J</span></span></li>
-        <li title="février : 0 mm" style="--mm:0"><i></i><span><span class="cache">février : 0 mm</span><span aria-hidden="true">F</span></span></li>
-        <li title="mars : 0 mm" style="--mm:0"><i></i><span><span class="cache">mars : 0 mm</span><span aria-hidden="true">M</span></span></li>
-        <li title="avril : 0 mm" style="--mm:0"><i></i><span><span class="cache">avril : 0 mm</span><span aria-hidden="true">A</span></span></li>
-        <li title="mai : 1 mm" style="--mm:1"><i></i><span><span class="cache">mai : 1 mm</span><span aria-hidden="true">M</span></span></li>
-        <li title="juin : 40 mm" style="--mm:40"><i></i><b>40</b><span><span class="cache">juin : 40 mm</span><span aria-hidden="true">J</span></span></li>
-        <li title="juillet : 131 mm" style="--mm:131"><i></i><b>131</b><span><span class="cache">juillet : 131 mm</span><span aria-hidden="true">J</span></span></li>
-        <li title="août : 218 mm" style="--mm:218"><i></i><b>218</b><span><span class="cache">août : 218 mm</span><span aria-hidden="true">A</span></span></li>
-        <li title="septembre : 167 mm" style="--mm:167"><i></i><b>167</b><span><span class="cache">septembre : 167 mm</span><span aria-hidden="true">S</span></span></li>
-        <li title="octobre : 34 mm" style="--mm:34"><i></i><b>34</b><span><span class="cache">octobre : 34 mm</span><span aria-hidden="true">O</span></span></li>
-        <li title="novembre : 1 mm" style="--mm:1"><i></i><span><span class="cache">novembre : 1 mm</span><span aria-hidden="true">N</span></span></li>
-        <li title="décembre : 1 mm" style="--mm:1"><i></i><span><span class="cache">décembre : 1 mm</span><span aria-hidden="true">D</span></span></li>
+    <div><h2>Sept mois presque sans pluie</h2>
+    <p>De novembre à mai, il tombe 1 mm par mois au plus. L’eau vient du sous-sol, et une seule panne de forage peut priver tout un village. Puis la pluie arrive en quelques semaines, et les pistes en terre deviennent fragiles.</p></div>
+    <div class="graphique"><ol class="mois" aria-label="Pluie moyenne par mois, en millimètres">
+        <li style="--mm:1;--n:0"><i aria-hidden="true"></i><span><span class="cache">janvier : 1 mm</span><span aria-hidden="true">J</span></span></li>
+        <li style="--mm:0;--n:1"><i aria-hidden="true"></i><span><span class="cache">février : 0 mm</span><span aria-hidden="true">F</span></span></li>
+        <li style="--mm:0;--n:2"><i aria-hidden="true"></i><span><span class="cache">mars : 0 mm</span><span aria-hidden="true">M</span></span></li>
+        <li style="--mm:0;--n:3"><i aria-hidden="true"></i><span><span class="cache">avril : 0 mm</span><span aria-hidden="true">A</span></span></li>
+        <li style="--mm:1;--n:4"><i aria-hidden="true"></i><span><span class="cache">mai : 1 mm</span><span aria-hidden="true">M</span></span></li>
+        <li style="--mm:40;--n:5"><i aria-hidden="true"></i><b>40</b><span><span class="cache">juin : 40 mm</span><span aria-hidden="true">J</span></span></li>
+        <li style="--mm:131;--n:6"><i aria-hidden="true"></i><b>131</b><span><span class="cache">juillet : 131 mm</span><span aria-hidden="true">J</span></span></li>
+        <li style="--mm:218;--n:7"><i aria-hidden="true"></i><b>218</b><span><span class="cache">août : 218 mm</span><span aria-hidden="true">A</span></span></li>
+        <li style="--mm:167;--n:8"><i aria-hidden="true"></i><b>167</b><span><span class="cache">septembre : 167 mm</span><span aria-hidden="true">S</span></span></li>
+        <li style="--mm:34;--n:9"><i aria-hidden="true"></i><b>34</b><span><span class="cache">octobre : 34 mm</span><span aria-hidden="true">O</span></span></li>
+        <li style="--mm:1;--n:10"><i aria-hidden="true"></i><span><span class="cache">novembre : 1 mm</span><span aria-hidden="true">N</span></span></li>
+        <li style="--mm:1;--n:11"><i aria-hidden="true"></i><span><span class="cache">décembre : 1 mm</span><span aria-hidden="true">D</span></span></li>
       </ol><small>Pluie moyenne par mois dans la commune, en millimètres, de 2006 à 2025. Source : CHIRPS, lu avec Google Earth Engine.</small></div>
   </section>
 
   <section class="verite">
     <div>
-      <h2>Ce qui marche dans ce prototype</h2>
-      <ul>
+      <h2>Ce qui marche déjà</h2>
+      <ul class="fait">
         <li>Le tri des messages en français et en wolof courant, avec les fautes</li>
         <li>Le suivi d’un problème, du signalement à la confirmation</li>
-        <li>La carte satellite, l’ordre des priorités et le bilan de la semaine</li>
+        <li>La carte, l’ordre des priorités et le bilan de la semaine</li>
         <li>Le code du serveur pour les SMS, WhatsApp et le tri par IA, vérifié par des tests simulés</li>
       </ul>
     </div>
@@ -156,11 +158,11 @@
 </article>
 
 <footer>
-  <p>Woote veut dire « l’appel » en wolof. Projet de trois élèves ingénieurs de l’École Polytechnique de Thiès pour le hackathon des Journées du Développement Local 2026.</p>
-  <p>Image satellite : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Villages, limite et pistes : © contributeurs OpenStreetMap ; la limite est à valider avec la Mairie. Population : recensement 2023, ANSD. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p>
-  <p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et les données restent dans votre navigateur.</span></p>
-  <p><a href="https://github.com/algabah2004/woote">Le code sur GitHub</a></p>
+  <p class="signature">Woote veut dire « l’appel » en wolof.</p>
+  <p>Projet de trois élèves ingénieurs de l’École Polytechnique de Thiès pour le hackathon des Journées du Développement Local 2026. <a href="https://github.com/algabah2004/woote">Le code est sur GitHub.</a></p>
+  <p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photos : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p>
 </footer>
+<div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>
 <noscript>Cette démonstration a besoin de JavaScript.</noscript>
 <script type="module" src="src/app.js"></script>
 </body>

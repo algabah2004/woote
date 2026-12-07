@@ -2,14 +2,16 @@
 
 | Donnée | Source | Ce qu'on en fait |
 |---|---|---|
-| Image satellite | Copernicus Sentinel-2, 10 m par pixel, images peu nuageuses du 15 octobre au 6 décembre 2026 | Le fond de la carte : pour chaque point, la valeur médiane des images |
+| Photos satellite | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) (Maxar, Earthstar Geographics) | Le fond de la carte, net jusqu'aux maisons |
+| Plan | [OpenFreeMap](https://openfreemap.org), à partir d'OpenStreetMap | Le bouton « Plan », et les pistes sur les photos |
+| Image de secours | Copernicus Sentinel-2, 10 m par pixel, images peu nuageuses du 15 octobre au 6 décembre 2026 | Remplace les photos sans internet : pour chaque point, la valeur médiane des images |
 | Bâtiments | [Google Open Buildings v3](https://sites.research.google/open-buildings/), CC BY 4.0 | 10 163 bâtiments dans la limite, dessinés un par un |
 | Pluie | [CHIRPS](https://www.chc.ucsb.edu/data/chirps), 2006 à 2025 | Moyenne de chaque mois sur la commune |
-| Villages, limite, pistes | [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL | 24 villages nommés, le contour et trois pistes, simplifiés |
-| Population | Recensement 2023, ANSD : 41 021 habitants, 29 070 en 2013 ([relevé](https://www.citypopulation.de/en/senegal/mun/admin/kaolack/SN05020313__ndi%C3%A9dieng/)) | Cité dans la page |
+| Villages, limite | [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL | 24 villages nommés et le contour, simplifié |
+| Population | Recensement 2023, ANSD : 41 021 habitants, 29 070 en 2013 ([relevé](https://www.citypopulation.de/en/senegal/mun/admin/kaolack/SN05020313__ndi%C3%A9dieng/)) | Cité dans notre dossier, pas dans la page |
 | Nombre de villages | 58, diagnostic territorial d'octobre 2026, cité par [l'ADL](https://jdl-adl.com/hackathon) | Cité dans la page |
 
-L'image, les bâtiments et la pluie sont lus avec Google Earth Engine. Le script [extraire_donnees.py](../outils/extraire_donnees.py) refait les calculs.
+L'image de secours, les bâtiments et la pluie sont lus avec Google Earth Engine. Le script [extraire_donnees.py](../outils/extraire_donnees.py) refait les calculs.
 
 ## Les 14 groupes sans nom
 
@@ -19,6 +21,7 @@ Ce sont des lieux à identifier, pas 14 villages officiels de plus : certains pe
 
 ## Les limites à connaître
 
+- **Les photos ont des dates différentes** et peuvent avoir plusieurs années : une maison récente peut manquer. Pour une commune qui utilise Woote tous les jours, il faudra aussi vérifier les conditions d'utilisation d'Esri.
 - **Le contour de la commune** vient d'OpenStreetMap et couvre environ 124 km². D'autres sources donnent près de 160 km². Il manque donc sans doute des villages. La Mairie doit fournir la limite officielle.
 - **La population par village n'est pas affichée.** Nous avons essayé une estimation faite à partir d'images (WorldPop). Elle trouve environ 15 500 habitants dans ce contour, très loin du recensement. Nous l'avons écartée.
 - **Les bâtiments ne sont pas des maisons habitées.** Le décompte comprend des cuisines, des greniers et des abris, et la détection fait des erreurs.

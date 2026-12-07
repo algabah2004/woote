@@ -25,7 +25,9 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 | `src/appel.js` | Les questions posées au téléphone |
 | `src/assistant.js` | Répondre aux questions du Maire et préparer le bilan |
 | `src/villages.js` | Les villages suivis |
-| `src/carte.js`, `bidon.js`, `pictos.js` | La carte et ses dessins |
+| `src/carte.js`, `eau.js`, `pictos.js` | La carte, les billes d'eau et les pictogrammes |
+| `src/mouvement.js` | Le trait de lumière entre le téléphone et le village, et les listes qui glissent |
+| `maplibre/` | La bibliothèque de carte MapLibre GL, copiée telle quelle |
 | `src/batiments.js`, `batiments-vue.js` | Les 10 163 bâtiments, et leur dessin |
 | `src/app.js` | L'écran et les clics |
 | `src/scenario.js` | La démonstration qui se joue seule |
@@ -49,6 +51,9 @@ Elles coûtent zéro, marchent hors connexion, et un agent peut vérifier chaque
 
 **Comment empêcher la Mairie de fermer un ticket ?**
 Le code n'a pas ce chemin. L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui vient de l'appel au village. Un test le vérifie. Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
+
+**Et si internet coupe à la Mairie ?**
+Les photos de la carte viennent d'internet. Sans lui, une image satellite moins fine, gardée dans le dossier, prend leur place. Les villages et les demandes restent affichés.
 
 **Qui passe en premier ?**
 Les urgences hautes, puis les villages qui ont eu le moins d'eau dans la semaine, puis les demandes les plus anciennes. C'est la fonction `parPriorite`.

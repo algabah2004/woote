@@ -1,4 +1,4 @@
-// Les fichiers que le navigateur peut demander : la page, le code de src/, les polices et les médias.
+// Les fichiers que le navigateur peut demander : la page, le code de src/, la carte, les polices et les médias.
 // On ne construit jamais un chemin libre : un fichier est servi seulement si son nom figure dans le dossier.
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIERS = {
+  maplibre: { '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' },
   polices: { '.woff2': 'font/woff2' },
   medias: { '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' },
 };
@@ -45,7 +46,7 @@ export function creerFichiers(racine = RACINE) {
       return { code: 200, entetes: { 'content-type': `${type}; charset=utf-8` }, contenu };
     }
 
-    const [, dossier, nomCode] = /^\/(polices|medias)\/([^/]+)$/.exec(chemin) ?? [];
+    const [, dossier, nomCode] = /^\/(maplibre|polices|medias)\/([^/]+)$/.exec(chemin) ?? [];
     if (!dossier) return null;
     let nom;
     try { nom = decodeURIComponent(nomCode); } catch { return null; }
