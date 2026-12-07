@@ -45,19 +45,7 @@ Il reste aussi à enregistrer les questions en wolof, sérère et pulaar avec de
 
 ## Comment ça marche
 
-```mermaid
-flowchart LR
-  A[Appel avec les touches] --> M[Registre de la commune]
-  B[SMS] --> T[Tri du message]
-  W[WhatsApp] --> T
-  T -->|compris| M
-  T -->|pas compris| H[Un agent le classe]
-  H --> M
-  M --> C[Carte, priorités, bilan]
-  M -->|réparation annoncée| R[Rappel du village]
-  R -->|oui| F[Ticket fermé]
-  R -->|non| M
-```
+![Un appel avec les touches va droit au registre. Un SMS ou un message WhatsApp est trié ; s'il n'est pas compris, un agent le classe. Quand une réparation est annoncée, le village est rappelé : s'il dit oui, le ticket se ferme ; s'il dit non, il se rouvre.](medias/chemin.png)
 
 **La machine ne devine pas.** Pour chaque message, Woote montre les mots qui l'ont guidé. S'il ne comprend pas, un agent classe le message lui-même.
 
