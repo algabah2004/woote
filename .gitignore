@@ -1,0 +1,6 @@
+node_modules/
+donnees/
+.env
+.claude/
+__pycache__/
+sortie/

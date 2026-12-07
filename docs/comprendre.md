@@ -1,0 +1,67 @@
+# Comprendre le code en dix minutes
+
+## L'idée
+
+Tout passe par une seule fonction : `appliquer(etat, action)`, dans [registre.js](../src/registre.js). Un appel, un SMS ou un clic de l'agent devient une **action**. La fonction la vérifie, change l'**état** de la commune et renvoie la réponse à donner au village.
+
+Cette fonction tourne dans le navigateur pour la démo en ligne, et sur le serveur pour une vraie commune. C'est le même fichier.
+
+## Suivre un message
+
+Le chef d'Arwal écrit « yoon bi yàqu na depuis hier ».
+
+1. **[tri.js](../src/tri.js)** met le texte en minuscules, sans accents. Il reconnaît `yoon` (la piste), `yaqu` (abîmé) et `hier` (1 jour). Il rend une fiche : piste abîmée, 1 jour, urgence moyenne, et les trois mots qui l'ont guidé.
+2. **[registre.js](../src/registre.js)** reçoit la fiche. Le village a-t-il déjà un ticket pour sa piste ? Si oui, il le complète. Sinon, il en ouvre un.
+3. **[app.js](../src/app.js)** redessine la liste, et **[carte.js](../src/carte.js)** pose un pictogramme sur Arwal.
+
+Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arbre de questions : chaque touche mène à la question suivante, ou à une action.
+
+## Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/registre.js` | Les règles : tickets, étapes, alertes, priorités |
+| `src/tri.js` | Comprendre un message écrit |
+| `src/appel.js` | Les questions posées au téléphone |
+| `src/assistant.js` | Répondre aux questions du Maire et préparer le bilan |
+| `src/villages.js` | Les villages suivis |
+| `src/carte.js`, `bidon.js`, `pictos.js` | La carte et ses dessins |
+| `src/batiments.js`, `batiments-vue.js` | Les 10 163 bâtiments, et leur dessin |
+| `src/app.js` | L'écran et les clics |
+| `src/scenario.js` | La démonstration qui se joue seule |
+| `src/source.js` | Choisir entre le navigateur et le serveur |
+| `serveur/` | Le serveur, les SMS, WhatsApp et l'IA |
+| `tests/` | Les vérifications automatiques |
+
+## Questions fréquentes
+
+**Pourquoi un appel, et pas une application ?**
+Un appel marche sur tous les téléphones, sans internet, et sans savoir lire. C'est la Mairie qui appelle, donc le chef de village ne dépense rien.
+
+**Où est l'IA ?**
+Sur le serveur, en option. Elle lit les messages trop libres pour des règles et répond aux questions du Maire. La démo en ligne marche sans elle, avec des règles. Nous avons écrit et testé ce code avec un faux client ; il reste à l'essayer avec une vraie clé.
+
+**Et si l'IA se trompe ?**
+Elle choisit dans une liste fermée, et peut répondre « incompris » : un agent lit alors le message. L'urgence est calculée par nos règles. Seul un danger signalé dans le message peut la relever.
+
+**Pourquoi des règles, en 2026 ?**
+Elles coûtent zéro, marchent hors connexion, et un agent peut vérifier chaque décision. Leur défaut : elles ne connaissent que notre vocabulaire. Il faut le compléter avec de vrais messages.
+
+**Comment empêcher la Mairie de fermer un ticket ?**
+Le code n'a pas ce chemin. L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui vient de l'appel au village. Un test le vérifie. Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
+
+**Qui passe en premier ?**
+Les urgences hautes, puis les villages qui ont eu le moins d'eau dans la semaine, puis les demandes les plus anciennes. C'est la fonction `parPriorite`.
+
+**Et les données personnelles ?**
+Le registre garde le village, pas le numéro. Les numéros des chefs sont dans un fichier à part, sur le serveur de la commune, jamais publié.
+
+**Que faut-il pour une autre commune ?**
+Sa liste de villages avec leur position, sa limite, les numéros des chefs, et une voix locale pour enregistrer les questions.
+
+**Qu'est-ce qui n'est pas prêt ?**
+Les vrais appels, l'essai des SMS et de WhatsApp avec de vrais téléphones, les enregistrements en langues locales, et les 58 villages.
+
+## Essayer soi-même
+
+Dans `src/tri.js`, ajoutez un mot à `MOTS`. Dans `tests/tri.test.js`, ajoutez une ligne avec un message et le résultat attendu. Lancez `npm test`.

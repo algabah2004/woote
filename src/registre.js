@@ -1,0 +1,313 @@
+// Le registre : l'état de la commune et les règles qui le font évoluer.
+// Le même code sert dans le navigateur (démonstration) et sur le serveur.
+import { VILLAGES, estVillage, nomVillage } from './villages.js';
+
+const JOUR = 86_400_000;
+export const SEUIL_JOURS = 3;
+// Délai de déclaration rappelé aux familles. À confirmer avec l'officier d'état civil.
+export const DELAI_ETAT_CIVIL = 30;
+
+export const STATUTS = {
+  ouvert: 'À traiter',
+  transmis: 'Transmis',
+  a_confirmer: 'Réparé, à confirmer',
+  clos: 'Confirmé par le village',
+};
+
+// Types de signalement : [domaine, libellé, urgence par défaut].
+export const TYPES = {
+  sans_eau: ['eau', 'Pas d’eau', 'haute'],
+  panne_eau: ['eau', 'Installation d’eau en panne', 'haute'],
+  fuite: ['eau', 'Fuite d’eau', 'moyenne'],
+  qualite: ['eau', 'Eau de mauvaise qualité', 'haute'],
+  facture: ['eau', 'Facture d’eau contestée', 'basse'],
+  eau_ok: ['eau', 'Il y a de l’eau', 'aucune'],
+  piste: ['pannes', 'Piste coupée', 'moyenne'],
+  lumiere: ['pannes', 'Panne d’éclairage ou de courant', 'basse'],
+  ecole: ['pannes', 'École à réparer', 'moyenne'],
+  sante: ['pannes', 'Problème au poste de santé', 'haute'],
+  equipement: ['pannes', 'Autre équipement à réparer', 'moyenne'],
+  naissance: ['etatcivil', 'Naissance à déclarer', 'basse'],
+  deces: ['etatcivil', 'Décès à déclarer', 'basse'],
+};
+
+const SERVICE = {
+  eau: 'l’opérateur de l’eau et au comité de suivi',
+  pannes: 'la voirie et aux équipements de la Mairie',
+};
+const CANAUX = ['appel', 'SMS', 'WhatsApp', 'message vocal', 'message'];
+const RANG = { haute: 0, moyenne: 1, basse: 2, aucune: 3 };
+
+export function etatVide() {
+  return {
+    version: 1,
+    prochain: 1,
+    villages: Object.fromEntries(VILLAGES.map((v) => [v.id, { semaines: Array(6).fill(null) }])),
+    tickets: [],
+    etatcivil: [],
+    messages: [],
+  };
+}
+
+/** Ajoute ce qui manque à un registre plus ancien : par exemple, des villages chargés depuis. */
+export function completer(etat) {
+  const vide = etatVide();
+  return { ...vide, ...etat, villages: { ...vide.villages, ...etat.villages } };
+}
+
+const numero = (etat, lettre) => `${lettre}-${String(etat.prochain++).padStart(4, '0')}`;
+
+export const joursCetteSemaine = (etat, id) => etat.villages[id]?.semaines.at(-1) ?? null;
+
+export const ticketsOuverts = (etat, domaine) =>
+  etat.tickets.filter((t) => t.statut !== 'clos' && (!domaine || t.domaine === domaine));
+
+/** Un village est en alerte s'il a reçu peu d'eau, ou si un problème d'eau grave n'y est pas réparé. */
+export function enAlerte(etat, id) {
+  const j = joursCetteSemaine(etat, id);
+  if (j !== null && j < SEUIL_JOURS) return true;
+  return etat.tickets.some((t) => t.village === id && t.domaine === 'eau' && t.urgence === 'haute'
+    && (t.statut === 'ouvert' || t.statut === 'transmis'));
+}
+
+/** Ordre de traitement : urgence, puis villages qui reçoivent le moins d'eau, puis ancienneté. */
+export function parPriorite(etat, tickets) {
+  const attente = (t) => (t.statut === 'a_confirmer' ? 1 : 0);
+  const eau = (t) => joursCetteSemaine(etat, t.village) ?? 7;
+  return [...tickets].sort((a, b) => attente(a) - attente(b)
+    || RANG[a.urgence] - RANG[b.urgence] || eau(a) - eau(b) || a.ouvertLe - b.ouvertLe);
+}
+
+export const actesADeclarer = (etat) => etat.etatcivil.filter((a) => a.statut === 'a_declarer');
+
+/** Ce qui attend la Mairie dans un village, tous services confondus : tickets en cours et actes à déclarer. */
+export const enAttente = (etat, id) => [...ticketsOuverts(etat), ...actesADeclarer(etat)].filter((x) => x.village === id);
+
+export function chiffres(etat) {
+  const clos = etat.tickets.filter((t) => t.statut === 'clos');
+  return {
+    suivis: VILLAGES.length,
+    reponses: VILLAGES.filter((v) => joursCetteSemaine(etat, v.id) !== null).length,
+    alertes: VILLAGES.filter((v) => enAlerte(etat, v.id)).length,
+    ouverts: ticketsOuverts(etat).length,
+    ouvertsEau: ticketsOuverts(etat, 'eau').length,
+    pannes: ticketsOuverts(etat, 'pannes').length,
+    actes: actesADeclarer(etat).length,
+    attendent: VILLAGES.filter((v) => enAttente(etat, v.id).length).length,
+    delai: clos.length ? clos.reduce((s, t) => s + (t.closLe - t.ouvertLe), 0) / clos.length / JOUR : null,
+  };
+}
+
+function refuser(message) {
+  throw Object.assign(new Error(message), { code: 'ACTION_INVALIDE' });
+}
+
+// « Pas d'eau depuis 5 jours » borne le nombre de jours d'eau possibles sur la semaine.
+function limiterSemaine(etat, village, sansEau) {
+  const semaines = etat.villages[village].semaines;
+  const max = Math.max(0, 7 - sansEau);
+  if (semaines[5] !== null) semaines[5] = Math.min(semaines[5], max);
+  else if (sansEau >= 4) semaines[5] = max; // plus de la moitié de la semaine est connue
+}
+
+function ajouterMessage(etat, message) {
+  etat.messages.unshift(message);
+  if (etat.messages.length <= 500) return;
+  // On oublie le plus ancien message déjà traité, jamais un message qui attend un agent.
+  const i = etat.messages.findLastIndex((m) => !m.aVerifier);
+  if (i > 0) etat.messages.splice(i, 1);
+}
+
+// Le village annonce lui-même le retour de l'eau : sa coupure en cours passe « à confirmer ».
+function annoncerRetour(etat, village, maintenant) {
+  const t = ticketsOuverts(etat, 'eau').find((x) => x.village === village && ['sans_eau', 'panne_eau'].includes(x.type) && x.statut !== 'a_confirmer');
+  if (!t) return null;
+  t.statut = 'a_confirmer';
+  t.suivi.push({ quand: maintenant, quoi: 'Le village signale le retour de l’eau' });
+  return t.id;
+}
+
+// Donne suite à une fiche : déclaration d'état civil, ticket, ou lecture par un agent.
+function traiter(etat, message, maintenant) {
+  const { fiche, canal } = message;
+  const lieu = nomVillage(fiche.village);
+  message.aVerifier = !fiche.village || fiche.domaine === 'averifier';
+  if (message.aVerifier) return { reponse: 'Message bien reçu. Un agent de la Mairie va le lire.' };
+
+  if (fiche.domaine === 'etatcivil') {
+    const acte = {
+      id: numero(etat, 'C'),
+      domaine: 'etatcivil',
+      type: fiche.type,
+      libelle: fiche.libelle,
+      village: fiche.village,
+      recuLe: maintenant,
+      rappelAvant: maintenant + (DELAI_ETAT_CIVIL - (fiche.jours ?? 0)) * JOUR,
+      statut: 'a_declarer',
+    };
+    etat.etatcivil.unshift(acte);
+    message.suite = acte.id;
+    return { acte, reponse: `C’est noté pour ${lieu}, numéro ${acte.id}. La déclaration officielle reste à faire à la Mairie.` };
+  }
+
+  if (fiche.type === 'eau_ok') {
+    message.suite = annoncerRetour(etat, fiche.village, maintenant) ?? 'Noté';
+    return { reponse: `Merci. La Mairie sait qu’il y a de l’eau à ${lieu}.` };
+  }
+
+  if (fiche.type === 'sans_eau' && fiche.jours) limiterSemaine(etat, fiche.village, fiche.jours);
+
+  const existant = ticketsOuverts(etat).find((t) => t.village === fiche.village && t.type === fiche.type);
+  if (existant) {
+    existant.signalements += 1;
+    if (RANG[fiche.urgence] < RANG[existant.urgence]) existant.urgence = fiche.urgence;
+    if ((fiche.jours ?? 0) > (existant.jours ?? 0)) existant.jours = fiche.jours;
+    if (existant.statut === 'a_confirmer') existant.statut = 'ouvert';
+    existant.suivi.push({ quand: maintenant, quoi: `Signalé de nouveau par ${canal}` });
+    message.suite = existant.id;
+    return { ticket: existant, reponse: `C’est ajouté au ticket ${existant.id}, déjà ouvert pour ${lieu}.` };
+  }
+
+  const ticket = {
+    id: numero(etat, fiche.domaine === 'eau' ? 'E' : 'P'),
+    village: fiche.village,
+    domaine: fiche.domaine,
+    type: fiche.type,
+    libelle: fiche.libelle,
+    urgence: fiche.urgence,
+    jours: fiche.jours,
+    statut: 'ouvert',
+    signalements: 1,
+    ouvertLe: maintenant,
+    closLe: null,
+    suivi: [{ quand: maintenant, quoi: `Reçu par ${canal}` }],
+  };
+  etat.tickets.unshift(ticket);
+  message.suite = ticket.id;
+  return { ticket, reponse: `C’est noté. Ticket ${ticket.id} ouvert pour ${lieu}. La Mairie est prévenue.` };
+}
+
+/** Point d'entrée unique : applique une action à l'état et renvoie ce qu'il faut répondre. */
+export function appliquer(etat, action, maintenant = Date.now()) {
+  const village = (id) => (estVillage(id) ? id : refuser('Village inconnu'));
+  const ticket = (id) => etat.tickets.find((t) => t.id === id) ?? refuser('Ticket introuvable');
+
+  switch (action?.type) {
+    // Un message compris par le tri, par l'IA ou saisi avec les touches.
+    case 'fiche': {
+      const canal = CANAUX.includes(action.canal) ? action.canal : 'message';
+      const message = { id: numero(etat, 'M'), quand: maintenant, canal, fiche: action.fiche, aVerifier: false, suite: null };
+      ajouterMessage(etat, message);
+      return { message, ...traiter(etat, message, maintenant) };
+    }
+    // Le baromètre : le nombre de jours d'eau de la semaine.
+    case 'jours': {
+      const id = village(action.village);
+      const n = action.jours;
+      if (!Number.isInteger(n) || n < 0 || n > 7) refuser('Nombre de jours invalide');
+      etat.villages[id].semaines[5] = n;
+      const texte = `${n} jour${n > 1 ? 's' : ''} d’eau cette semaine`;
+      const fiche = {
+        texte, village: id, domaine: 'eau', type: 'barometre', libelle: 'Jours d’eau de la semaine',
+        jours: n, urgence: n < SEUIL_JOURS ? 'haute' : 'aucune', methode: 'touches', indices: [],
+      };
+      const canal = CANAUX.includes(action.canal) ? action.canal : 'appel';
+      const suite = (n > 0 && annoncerRetour(etat, id, maintenant)) || 'Jours d’eau notés';
+      const message = { id: numero(etat, 'M'), quand: maintenant, canal, fiche, aVerifier: false, suite };
+      ajouterMessage(etat, message);
+      return { message, reponse: `Merci. ${texte} à ${nomVillage(id)}, c’est noté.` };
+    }
+    // La Mairie fait avancer un ticket, mais ne peut pas le fermer elle-même.
+    case 'statut': {
+      const t = ticket(action.id);
+      const suivant = { ouvert: 'transmis', transmis: 'a_confirmer' }[t.statut];
+      if (!suivant || action.statut !== suivant) refuser('Ce ticket a déjà changé d’étape');
+      t.statut = suivant;
+      t.suivi.push({ quand: maintenant, quoi: suivant === 'transmis' ? `Transmis à ${SERVICE[t.domaine]}` : 'Réparation annoncée, village à rappeler' });
+      return { ticket: t };
+    }
+    // Seul le village ferme un ticket.
+    case 'confirmer': {
+      const t = ticket(action.id);
+      if (t.statut !== 'a_confirmer') refuser('Ce ticket n’attend pas de confirmation');
+      if (action.oui === true) {
+        Object.assign(t, { statut: 'clos', closLe: maintenant });
+        t.suivi.push({ quand: maintenant, quoi: 'Réparation confirmée par le village' });
+        return { ticket: t, reponse: `Merci. Le ticket ${t.id} est fermé.` };
+      }
+      t.statut = 'ouvert';
+      t.suivi.push({ quand: maintenant, quoi: 'Le village dit que le problème continue' });
+      return { ticket: t, reponse: `C’est noté, le problème continue. Le ticket ${t.id} est rouvert.` };
+    }
+    // Un agent classe à la main un message que le tri n'a pas compris.
+    case 'corriger': {
+      const m = etat.messages.find((x) => x.id === action.id) ?? refuser('Message introuvable');
+      if (!m.aVerifier) refuser('Ce message est déjà classé');
+      if (typeof action.nature !== 'string' || !Object.hasOwn(TYPES, action.nature)) refuser('Type inconnu');
+      const id = village(action.village);
+      const [domaine, libelle, urgence] = TYPES[action.nature];
+      m.fiche = { ...m.fiche, village: id, domaine, type: action.nature, libelle, methode: 'agent', urgence: m.fiche.urgence === 'haute' ? 'haute' : urgence };
+      return { message: m, ...traiter(etat, m, m.quand) }; // le délai part du message, pas du classement
+    }
+    case 'acte': {
+      const a = etat.etatcivil.find((x) => x.id === action.id) ?? refuser('Déclaration introuvable');
+      a.statut = 'declare';
+      return { acte: a };
+    }
+    default:
+      return refuser('Action inconnue');
+  }
+}
+
+/** Le lundi, la semaine écoulée rejoint l'historique et le baromètre repart à vide (heure de Dakar = UTC). */
+export function tournerSemaine(etat, maintenant) {
+  const lundi = Math.floor((maintenant / JOUR + 3) / 7); // numéro de semaine depuis 1970
+  const passees = lundi - (etat.semaine ?? lundi);
+  for (let i = 0; i < Math.min(passees, 6); i++) {
+    for (const v of Object.values(etat.villages)) v.semaines = [...v.semaines.slice(1), null];
+  }
+  etat.semaine = lundi;
+}
+
+/** Données FICTIVES pour la démonstration. Seuls les noms de villages sont réels. */
+export function etatDemo(maintenant = Date.now()) {
+  const etat = etatVide();
+  const semaines = {
+    'ndiedieng': [7, 6, 7, 6, 6, 6], 'ndawene': [7, 7, 6, 7, 7, 7], 'arwal': [5, 6, 6, 5, 6, 6],
+    'darou-mbiteyene': [6, 6, 5, 5, 4, 5], 'hafe': [5, 5, 4, 4, 4, 4], 'keur-bokar-diallo': [7, 7, 7, 6, 7, 7],
+    'keur-guirane': [6, 6, 7, 6, 6, 6], 'keur-madike': [6, 5, 3, 2, 1, 1], 'keur-omar-khoudia': [4, 4, 3, 4, 3, 3],
+    'keur-sakou-baidi': [7, 6, 7, 7, 6, 7], 'lohene': [6, 5, 5, 4, 4, null], 'mbiteyene-abdou': [5, 6, 5, 5, 5, 5],
+    'mbiteyene-momat': [6, 6, 5, 3, 2, 2], 'mboudaye-serer': [6, 7, 6, 6, 6, 6], 'ndaisse-babou': [7, 7, 6, 7, 7, 7],
+    'ndaisse-sadio': [6, 6, 6, 7, 6, 6], 'ndiobene-talene': [5, 5, 4, 5, 4, 4], 'ndiobene': [6, 6, 6, 5, 6, null],
+    'ndjigane-serer': [4, 3, 3, 2, 3, 2], 'ndondiaye-peul': [5, 5, 6, 5, 5, 5], 'ngiagne': [7, 7, 7, 7, 6, 7],
+    'taiba-nianghene': [6, 5, 4, 4, 4, 4], 'tiakho-ndjigane': [5, 5, 4, 4, 4, 4], 'keur-aliou-beyta': [7, 7, 6, 7, 7, null],
+  };
+  for (const [id, s] of Object.entries(semaines)) etat.villages[id].semaines = [...s];
+
+  const passe = (jours) => maintenant - jours * JOUR;
+  const creer = (village, nature, age, sms) => {
+    const [domaine, libelle, urgence] = TYPES[nature];
+    const fiche = { texte: sms ?? libelle, village, domaine, type: nature, libelle, urgence, jours: null, methode: sms ? 'regles' : 'touches', indices: [] };
+    return appliquer(etat, { type: 'fiche', canal: sms ? 'SMS' : 'appel', fiche }, passe(age)).ticket;
+  };
+  const avancer = (t, age, statut) => appliquer(etat, { type: 'statut', id: t.id, statut }, passe(age));
+  const fermer = (t, transmis, repare, confirme) => {
+    avancer(t, transmis, 'transmis');
+    avancer(t, repare, 'a_confirmer');
+    appliquer(etat, { type: 'confirmer', id: t.id, oui: true }, passe(confirme));
+  };
+  fermer(creer('arwal', 'fuite', 19), 18, 16, 15.5);
+  fermer(creer('ndiobene', 'panne_eau', 14), 13.5, 12, 11.8);
+  avancer(creer('taiba-nianghene', 'piste', 9, 'la piste est coupé, les charette ne passe plus'), 8, 'transmis');
+  creer('ngiagne', 'ecole', 7, 'le toit de lecole est tombé');
+  creer('hafe', 'lumiere', 6);
+  avancer(creer('mbiteyene-momat', 'qualite', 5), 4, 'transmis');
+  creer('ndondiaye-peul', 'naissance', 4);
+  creer('mboudaye-serer', 'sante', 3.5, 'probleme au poste de santé, la porte est cassé');
+  creer('keur-madike', 'panne_eau', 3);
+  creer('darou-mbiteyene', 'deces', 2.8);
+  const fuite = creer('ndjigane-serer', 'fuite', 2.5);
+  avancer(fuite, 2, 'transmis');
+  avancer(fuite, 0.3, 'a_confirmer');
+  return etat;
+}
