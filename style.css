@@ -29,7 +29,7 @@ main { display: grid; grid-template-columns: 372px minmax(0, 1fr); min-height: m
 h1 { font-size: 70px; font-weight: 900; font-stretch: 125%; letter-spacing: -.055em; line-height: .86; color: var(--indigo); margin-left: -4px; }
 .promesse { font-size: 18px; line-height: 1.32; font-weight: 550; margin: 14px 0 14px; }
 .jouer { background: var(--indigo); color: #fff; padding: 10px 18px; }
-.jouer:hover { background: #2a3687; }
+.jouer:hover { background: #2a3687; } .jouer:disabled { opacity: .75; cursor: progress; }
 .champ { font-size: 15px; font-weight: 550; }
 select, textarea, input[type="text"] { width: 100%; border: 2px solid var(--indigo); border-radius: 7px; background: #fff; padding: 7px 10px; font-size: 16px; color: var(--encre); }
 .champ select { display: block; margin-top: 3px; font-weight: 700; }

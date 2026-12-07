@@ -502,6 +502,7 @@ const scenario = creerScenario({
   },
 });
 $('jouer').onclick = () => scenario.lancer();
+$('jouer').disabled = false; // avant la fin du chargement, un clic serait perdu
 // Si le visiteur touche à quelque chose, il prend la main : la démonstration s'arrête. Ses propres clics ne sont pas « isTrusted ».
 for (const geste of ['click', 'input']) {
   document.querySelector('main').addEventListener(geste, (e) => { if (e.isTrusted && scenario.enCours && !e.target.closest('#jouer')) scenario.arreter(); }, true);
