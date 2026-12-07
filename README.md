@@ -4,7 +4,7 @@
 
 ### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (1 min 30)](https://algabah2004.github.io/woote/medias/woote.mp4)
 
-[![Un chef de village répond au téléphone, et sa demande arrive sur la carte de la Mairie](medias/apercu.gif)](https://algabah2004.github.io/woote/)
+[![Un chef de village répond au téléphone, et sa demande arrive sur la carte de la Mairie](medias/apercu.webp)](https://algabah2004.github.io/woote/)
 
 ## En une minute
 
