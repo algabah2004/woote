@@ -42,7 +42,7 @@ const STYLE = {
     { id: 'sol', type: 'background', paint: { 'background-color': '#a38d68' } },
     { id: 'secours-large', type: 'raster', source: 'secours-large', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.35 } },
     { id: 'secours', type: 'raster', source: 'secours', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.35 } },
-    { id: 'photos-fond', type: 'raster', source: 'photos-fond', paint: { ...photo, 'raster-fade-duration': 0 } },
+    { id: 'photos-fond', type: 'raster', source: 'photos-fond', paint: { 'raster-saturation': -0.25, 'raster-brightness-min': 0.14, 'raster-fade-duration': 0 } },
     { id: 'photos-loin', type: 'raster', source: 'photos-loin', paint: { ...photo, 'raster-fade-duration': 0 } },
     { id: 'photos', type: 'raster', source: 'photos', paint: photo },
     { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#12302d', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.4, 15, 0.1] } },
@@ -82,6 +82,11 @@ export function creerCarte(zone, { surChoix, marges }) {
     secours = true;
     for (const id of ['secours-large', 'secours']) carte.setLayoutProperty(id, 'visibility', fond === 'satellite' ? 'visible' : 'none');
   });
+
+  // En attendant les premières photos, la page montre une image fixe du même endroit.
+  const prete = () => zone.classList.add('prete');
+  const attente = setInterval(() => { if (carte.isStyleLoaded() && carte.areTilesLoaded()) { clearInterval(attente); prete(); } }, 150);
+  setTimeout(prete, 9000);
 
   /* ---------- Les repères des villages ---------- */
 
@@ -150,10 +155,12 @@ export function creerCarte(zone, { surChoix, marges }) {
   /* ---------- La caméra ---------- */
 
   // Demande d'avance les photos autour d'un point : en arrivant dessus, l'image est déjà là.
-  function demander([lon, lat], niveaux) {
+  // Ce que le visiteur regarde passe avant : sur une connexion lente, on attend que l'image affichée soit complète.
+  async function demander([lon, lat], niveaux) {
+    for (let i = 0; !carte.areTilesLoaded(); i++) { if (i > 40) return; await new Promise((ok) => setTimeout(ok, 400)); }
     for (const [z, l, h] of niveaux) {
       const x0 = Math.floor((lon + 180) / 360 * 2 ** z), y0 = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z);
-      for (let x = x0 - l; x <= x0 + l; x++) for (let y = y0 - h; y <= y0 + h; y++) fetch(TUILES[0].replace('{z}', z).replace('{y}', y).replace('{x}', x)).catch(() => {});
+      for (let x = x0 - l; x <= x0 + l; x++) for (let y = y0 - h; y <= y0 + h; y++) fetch(TUILES[0].replace('{z}', z).replace('{y}', y).replace('{x}', x), { priority: 'low' }).catch(() => {});
     }
   }
 
@@ -174,6 +181,7 @@ export function creerCarte(zone, { surChoix, marges }) {
         const [id, nature, dit, compris] = PAROLES[i];
         const but = { center: centre(id), zoom: 15.7, pitch: 54, bearing: -24 + i * 31, padding: marges() };
         if (i || parole) { parole?.remove(); carte.flyTo({ ...but, duration: 5200, curve: 1.15 }); await pause(4700); } else carte.jumpTo(but);
+        while (!zone.classList.contains('prete')) await pause(150); // la première photo d'abord, le vol ensuite
         await pause(700);
         const e = document.createElement('div');
         e.className = `parole t-${nature}`;
@@ -193,6 +201,7 @@ export function creerCarte(zone, { surChoix, marges }) {
 
   // La limite de la commune se dessine, puis les repères se posent.
   function reveler() {
+    prete();
     zone.classList.remove('arrive');
     void zone.offsetWidth;
     zone.classList.add('arrive');
@@ -259,7 +268,7 @@ export function creerCarte(zone, { surChoix, marges }) {
       bientot();
     },
     survoler(oui) {
-      if (oui === Boolean(accueil)) { if (vue && !oui) cadrer(true); return; } // avec le serveur, on arrive sans passer par l'accueil
+      if (oui === Boolean(accueil)) { if (vue && !oui) { prete(); cadrer(true); } return; } // avec le serveur, on arrive sans passer par l'accueil
       zone.classList.toggle('en-accueil', oui);
       if (oui) { accueil = survoler(); return; }
       accueil();

@@ -34,9 +34,10 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .bouton.entier { width: 100%; min-height: 48px; }
 
 /* ---------- La scène ---------- */
-.scene { position: relative; height: 100vh; height: 100dvh; min-height: 600px; overflow: clip; background: #a38d68; isolation: isolate; }
+.scene { position: relative; height: 100vh; height: 100dvh; min-height: 600px; overflow: clip; background: #a38d68 url(medias/attente.jpg) center / cover; isolation: isolate; }
 body[data-mode="essai"] { overflow: hidden; } body[data-mode="essai"] > :not(main, .curseur, .signal) { display: none; }
-.carte { position: absolute !important; inset: 0; z-index: 0; isolation: isolate; }
+.carte { position: absolute !important; inset: 0; z-index: 0; isolation: isolate; opacity: 0; transition: opacity .9s; } .carte.prete { opacity: 1; }
+body:not(.pret) .village { visibility: hidden; }
 body[data-mode="accueil"] .carte { pointer-events: none; }
 .voile { position: absolute; inset: 0; pointer-events: none; transition: opacity 1.2s; background: linear-gradient(90deg, rgb(6 74 68 / .9), rgb(6 74 68 / .66) 28%, rgb(6 74 68 / .12) 47%, transparent 52%); }
 body[data-mode="essai"] .voile { opacity: 0; }
