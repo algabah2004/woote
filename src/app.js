@@ -45,7 +45,7 @@ function depuis(t) {
 
 const aConfirmer = () => {
   const l = etat().tickets.filter((t) => t.village === vue.village && t.statut === 'a_confirmer');
-  return l.find((t) => t.id === vue.rappel) ?? l[0] ?? null; // d'abord le ticket pour lequel la Mairie rappelle
+  return l.find((t) => t.id === vue.rappel) ?? l[0] ?? null; // d'abord le ticket pour lequel l'appel est lancé
 };
 
 // Le tracé d'un vocal : sa forme dépend du texte, pour que deux vocaux ne se ressemblent pas.
@@ -87,7 +87,7 @@ function rendreTelephone() {
   } else if (vue.fin) {
     contenu = `<div class="rond fini">${icone('coche')}</div><p>${html(vue.fin)}</p>`;
   } else {
-    contenu = `<div class="rond agent">${habitant('agent')}</div><p class="gros">La Mairie appelle</p><p>${aConfirmer() ? 'La réparation est-elle bien faite ?' : `L’appel de la semaine, pour ${html(nomVillage(vue.village))}`}</p>`;
+    contenu = `<div class="rond auto"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.5"/></svg></div><p class="gros">Appel automatique</p><p>${aConfirmer() ? 'La réparation est-elle bien faite ?' : `Les nouvelles de la semaine, pour ${html(nomVillage(vue.village))}`}</p>`;
   }
   $('ecran').className = `ecran ${vue.appel ? 'question' : 'centre'}`;
   $('ecran').innerHTML = contenu;
@@ -274,7 +274,7 @@ function ligneTicket(t, plus = '') {
   const bouton = {
     ouvert: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="transmis">Transmettre</button>`,
     transmis: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="a_confirmer">Réparé</button>`,
-    a_confirmer: `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">Rappeler</button>`,
+    a_confirmer: `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">Lancer l’appel</button>`,
     clos: '',
   }[t.statut];
   const n = ETAPES[t.statut], presse = t.urgence === 'haute' && n < 3;
@@ -297,7 +297,7 @@ function ficheVillage(id) {
   const derniere = semaines.at(-1);
   return `<button type="button" class="retour" data-action="voir" data-village="">${icone('retour')}Toute la commune</button>
     <h2>${html(v.nom)}</h2>
-    <button type="button" class="bouton fort entier" data-action="rappeler" data-village="${id}">Appeler ce village</button>
+    <button type="button" class="bouton fort entier" data-action="rappeler" data-village="${id}">Lancer un appel automatique</button>
     <section class="bloc"><h3>L’eau depuis six semaines</h3><p>${derniere === null ? 'Pas encore de réponse cette semaine.' : `${pluriel(derniere, 'jour')} d’eau sur 7 cette semaine.`}</p>
     <ol class="histoire">${semaines.map((j, i) => `<li class="${j !== null && j < 3 ? 'basse' : ''}" style="--n:${i}"><div aria-hidden="true">${Array.from({ length: 7 }, (_, n) => `<i${j !== null && n < j ? ' class="plein"' : ''}></i>`).join('')}</div><b>${j ?? '?'}</b></li>`).join('')}</ol></section>
     <h3 class="sous">Demandes en cours</h3>${liste([...tickets.map((t) => ligneTicket(t)), ...actes.map(ligneActe)], 'Rien en attente dans ce village.')}`;

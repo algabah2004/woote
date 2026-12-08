@@ -15,9 +15,13 @@
 
 Rien à installer, et cela marche aussi sur téléphone. Vos essais restent dans votre navigateur.
 
+## Des appels automatiques
+
+Chaque semaine, Woote appellera les chefs de village tout seul, sans que personne compose les numéros. Une voix enregistrée posera les questions dans leur langue. Dans la démo, ces appels sont simulés : c'est vous qui les lancez.
+
 ## Seul le village peut fermer un ticket
 
-La Mairie transmet une demande, puis note que la réparation est annoncée. Elle ne peut pas aller plus loin. Elle rappelle alors le chef de village : « Le problème est-il réglé ? » S'il répond non, le ticket se rouvre.
+La Mairie transmet une demande, puis note que la réparation est annoncée. Elle ne peut pas aller plus loin. Un appel automatique demande alors au chef de village : « Le problème est-il réglé ? » S'il répond non, le ticket se rouvre.
 
 On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la réparation confirmée par ceux qui la vivent.
 
@@ -81,6 +85,6 @@ Le serveur marche sans rien installer d'autre. `npm install` n'est utile que pou
 
 ## L'équipe
 
-Trois élèves ingénieurs de l'École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026, thème 2. « Woote » veut dire « l'appel » en wolof.
+Quatre élèves de l'École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026, thème 2 : informatique et intelligence artificielle, sciences mathématiques et physiques, et génie industriel pour deux d'entre eux. « Woote » veut dire « l'appel » en wolof.
 
 Photos satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3, CC BY 4.0. Villages, limite et plan : © contributeurs OpenStreetMap, ODbL, servis par OpenFreeMap. Carte : MapLibre GL, licence BSD. Personnages et objets : dessinés pour Woote, d'après la peinture sous verre sénégalaise. Icônes des boutons : Phosphor, licence MIT. Police Wix Madefor, licence OFL.

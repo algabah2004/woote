@@ -42,7 +42,7 @@ export function creerScenario(o) {
     pas = 0;
     o.preparer('lohene');
     o.montrer('village');
-    await etape('À Lohène, le téléphone du chef de village sonne. Un téléphone simple, sans internet.', 4400);
+    await etape('À Lohène, l’appel automatique de la semaine sonne. Un téléphone simple, sans internet.', 4400);
     await appuyer('#decrocher');
     await etape('Une voix lui demande des nouvelles : l’eau, les pistes, l’école, la santé, les naissances.', 4200);
     await appuyer('[data-touche="1"]');
@@ -58,7 +58,7 @@ export function creerScenario(o) {
     await appuyer(ticket, 1800);
     await etape('L’opérateur annonce que c’est réparé.', 1200);
     await appuyer(ticket, 1200);
-    await etape('Mais la Mairie ne peut pas fermer le ticket. Elle rappelle le village.', 2400);
+    await etape('Mais la Mairie ne peut pas fermer le ticket. Un appel automatique part au village.', 2400);
     await appuyer(ticket, 1000);
     o.montrer('village');
     await attendre(700);

@@ -40,7 +40,7 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 ## Questions fréquentes
 
 **Pourquoi un appel, et pas une application ?**
-Un appel marche sur tous les téléphones, sans internet, et sans savoir lire. C'est la Mairie qui appelle, donc le chef de village ne dépense rien.
+Un appel marche sur tous les téléphones, sans internet, et sans savoir lire. L'appel sera automatique et partira du système de la Mairie : le chef de village ne dépense rien.
 
 **Quelles langues ?**
 Wolof, pulaar, sérère et français. Les trois premières sont les plus parlées de la région, selon l'ANSD. La langue proposée pour un village est devinée d'après son nom (« Peul », « Sérèr ») : c'est un point de départ, et un bouton permet d'en changer. Nos phrases doivent encore être relues par des gens qui parlent ces langues.
