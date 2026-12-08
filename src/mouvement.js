@@ -58,3 +58,6 @@ export function quandVisible(e, faire, seuil = 0.35) {
   const o = new IntersectionObserver(([x]) => { if (x.isIntersecting) { o.disconnect(); faire(); } }, { threshold: seuil });
   o.observe(e);
 }
+
+/** Téléphone debout ou couché : une vue à la fois. Les mêmes seuils que dans style.css. */
+export const petitEcran = () => innerWidth <= 900 || innerHeight <= 480;

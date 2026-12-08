@@ -8,12 +8,12 @@
 
 ## En une minute
 
-1. Ouvrez la [démo](https://algabah2004.github.io/woote/) et cliquez sur **Voir la démonstration**. Elle se joue toute seule.
-2. Puis essayez vous-même : choisissez un village, **décrochez**, appuyez sur les touches.
+1. Ouvrez la [démo](https://algabah2004.github.io/woote/) et cliquez sur **Voir la démo**. Elle se joue toute seule.
+2. Puis cliquez sur **Essayer** : choisissez un village, **décrochez**, appuyez sur les touches.
 3. Passez sur **WhatsApp**, choisissez le wolof, le pulaar, le sérère ou le français, et envoyez un vocal d'exemple. Ou écrivez un SMS, avec des fautes.
-4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons. Les panneaux se replient pour laisser la carte seule.
+4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons. Le dernier bouton de la carte l'agrandit sur tout l'écran.
 
-Rien à installer. Vos essais restent dans votre navigateur.
+Rien à installer, et cela marche aussi sur téléphone. Vos essais restent dans votre navigateur.
 
 ## Seul le village peut fermer un ticket
 
@@ -21,9 +21,11 @@ La Mairie transmet une demande, puis note que la réparation est annoncée. Elle
 
 On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la réparation confirmée par ceux qui la vivent.
 
-## Chacun parle sa langue
+## Une IA pour les langues d'ici
 
-Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Woote est dessiné pour ces trois langues et le français. Les vocaux de la démo sont des exemples, et leur transcription est simulée : c'est le prochain chantier, avec des habitants.
+Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Le but : le villageois parle comme à la maison, l'IA écoute son vocal, le comprend et remplit la fiche pour la Mairie.
+
+Cette écoute n'existe pas encore. Les vocaux de la démo sont des exemples, et leur transcription est simulée. C'est la prochaine étape : entraîner l'IA avec des voix de la commune, en wolof, en pulaar et en sérère.
 
 ## Ce que voit la Mairie
 
@@ -34,8 +36,8 @@ Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et 
 
 | Un village vu du ciel | Les lieux que la carte ne nomme pas |
 |---|---|
-| ![Le village de Mboudaye Sérèr en photo satellite](medias/village.jpg) | ![10 163 bâtiments, dont 14 groupes sans nom entourés](medias/batiments.jpg) |
-| Ses maisons, son eau sur six semaines, ses demandes | 10 163 bâtiments, et 14 groupes de maisons sans nom, à identifier avec les chefs |
+| ![Le village de Mboudaye Sérèr en photo satellite](medias/village.jpg) | ![Les photos satellite de 14 lieux habités sans nom](medias/batiments.jpg) |
+| Ses maisons, son eau sur six semaines, ses demandes | 14 lieux habités, trouvés parmi 10 163 bâtiments, à identifier avec les chefs |
 
 ## Ce qui est réel, ce qui est simulé
 

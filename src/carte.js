@@ -4,7 +4,7 @@
 // Sans internet, il reste l'image Sentinel-2 du dossier medias/ : la carte marche, avec moins de détail.
 // Limite : © contributeurs OpenStreetMap (ODbL). Elle est à valider avec la Mairie.
 import { AttributionControl, Map as Carte, Marker, Popup } from '../maplibre/maplibre-gl.mjs';
-import { SANS_NOM, VILLAGES, parId } from './villages.js';
+import { VILLAGES, parId } from './villages.js';
 
 const COMMUNE = [[-16.1815,13.8757],[-16.1858,13.914],[-16.1937,13.9603],[-16.1776,13.9613],[-16.1699,13.9648],[-16.1678,13.9688],[-16.1699,13.9767],[-16.1687,13.9802],[-16.1562,13.9878],[-16.1515,13.9893],[-16.1361,13.9889],[-16.1304,13.9847],[-16.1166,13.97],[-16.1094,13.9709],[-16.1086,13.9782],[-16.1123,13.9896],[-16.1103,13.9909],[-16.1041,13.9908],[-16.0964,13.9799],[-16.0964,13.9714],[-16.0921,13.9604],[-16.0863,13.955],[-16.0791,13.9428],[-16.0788,13.9366],[-16.0943,13.9325],[-16.1002,13.9293],[-16.1014,13.9265],[-16.1002,13.9224],[-16.0912,13.9171],[-16.0891,13.9093],[-16.0903,13.9],[-16.0837,13.8952],[-16.0823,13.8916],[-16.0872,13.8853],[-16.1026,13.8848],[-16.1158,13.8702],[-16.1261,13.8643],[-16.1342,13.8705],[-16.144,13.8716],[-16.1501,13.8695],[-16.1588,13.8634],[-16.1666,13.8659],[-16.1777,13.8745],[-16.1815,13.8757]];
 
@@ -37,7 +37,6 @@ const STYLE = {
     commune: { type: 'geojson', data: objet('LineString', COMMUNE), lineMetrics: true, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
     dehors: { type: 'geojson', data: objet('Polygon', [MONDE, COMMUNE]) },
     batiments: { type: 'geojson', data: VIDE, attribution: 'Bâtiments : Google Open Buildings' },
-    'sans-nom': { type: 'geojson', data: groupe(SANS_NOM.map(([lon, lat, n]) => objet('Point', [lon, lat], { n }))) },
   },
   layers: [
     { id: 'sol', type: 'background', paint: { 'background-color': '#a38d68' } },
@@ -56,7 +55,6 @@ const STYLE = {
       'heatmap-weight': 0.5, 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.16, 12, 0.3, 14, 0.75], 'heatmap-radius': ['interpolate', ['exponential', 1.8], ['zoom'], 10, 8, 12, 20, 14, 44, 15.5, 80],
       'heatmap-opacity': RESPIRE(0.9) } },
     { id: 'batiments', type: 'circle', source: 'batiments', paint: { 'circle-color': PALE, 'circle-color-transition': { duration: 500, delay: 0 }, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 14.2, 0.9, 15.8, 0], 'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 0.6, 12, 1.4, 14, 2.8, 17, 8], 'circle-pitch-alignment': 'map' } },
-    { id: 'sans-nom', type: 'circle', source: 'sans-nom', layout: { visibility: 'none' }, paint: { 'circle-color': '#f7a8bd', 'circle-opacity': 0.25, 'circle-stroke-color': '#ffd0dd', 'circle-stroke-width': 2, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 60] } },
   ],
 };
 
@@ -70,16 +68,20 @@ const PAROLES = [
 
 /**
  * @param {HTMLElement} zone
- * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surRotation:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
+ * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surDeplacement:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
  */
-export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
-  let vue = null, cadre = '', accueil = null, parole = false, fond = 'satellite', batimentsVus = false;
+export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }) {
+  let vue = null, cadre = '', accueil = null, parole = false, fond = 'satellite', lieu = null;
   const centre = (id) => [parId[id].lon, parId[id].lat];
   const carte = new Carte({
     container: zone, style: STYLE, center: centre(PAROLES[0].id), zoom: 15.6, pitch: 54, bearing: -24,
     minZoom: 6, maxZoom: 19, maxPitch: 68, cancelPendingTileRequestsWhileZooming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
   });
-  carte.addControl(new AttributionControl({ compact: false }), 'bottom-left');
+  carte.addControl(new AttributionControl({ compact: true }), 'bottom-left');
+  // MapLibre déplie les crédits au départ : on les replie une fois. Ils s'ouvrent avec le bouton « i », et sont aussi en bas de page.
+  const credits = zone.querySelector('.maplibregl-ctrl-attrib');
+  new MutationObserver((_, o) => { if (credits.classList.contains('maplibregl-compact-show')) { o.disconnect(); credits.classList.remove('maplibregl-compact-show'); credits.removeAttribute('open'); } }).observe(credits, { attributes: true });
+  if (credits.classList.contains('maplibregl-compact-show')) credits.classList.add('maplibregl-compact');
   carte.on('error', () => {}); // Une photo qui ne vient pas n'est pas une panne : l'image du dossier est dessous.
 
   // En attendant les premières photos, la page montre une image fixe du même endroit.
@@ -101,9 +103,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
     return [v.id, { v, b, signe: b.firstElementChild, nom: b.lastElementChild, place: 0, largeur: 0, poids: 0 }];
   }));
   carte.on('click', (e) => {
-    const g = batimentsVus && carte.queryRenderedFeatures(e.point, { layers: ['sans-nom'] })[0];
-    if (g) new Popup({ offset: 14, closeButton: false }).setLngLat(g.geometry.coordinates).setHTML(`<b>Lieu sans nom</b>Environ ${g.properties.n} bâtiments. Comment s’appelle-t-il ?`).addTo(carte);
-    else surChoix(null);
+    if (!e.defaultPrevented) surChoix(null);
   });
 
   // Le nom du village, et dessous, en mots, ce qu'il attend.
@@ -135,7 +135,9 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
   // Place chaque nom à côté de son repère, sans jamais en couvrir un autre. Les plus importants d'abord.
   function placerNoms() {
     if (!vue || accueil) return;
-    const tous = [...reperes.values()].map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
+    distance();
+    for (const r of reperes.values()) if (loin && r.couleur !== OR && vue.choisi !== r.v.id) r.nom.classList.add('efface');
+    const tous = [...reperes.values()].filter((r) => !loin || r.couleur === OR || vue.choisi === r.v.id).map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
     const pris = tous.filter(({ r }) => r.couleur === OR).map(({ p }) => [p.x - 15, p.y - 5, p.x + 15, p.y + 5]); // un nom ne cache pas les maisons allumées
     const m = marges(), gauche = Math.max(4, m.left - 62), droite = zone.clientWidth - Math.max(4, m.right - 30); // jamais un nom coupé par un panneau
     const libre = (a) => a[0] > gauche && a[2] < droite && pris.every((q) => a[2] < q[0] || a[0] > q[2] || a[3] < q[1] || a[1] > q[3]);
@@ -156,7 +158,17 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
   let prevu = 0;
   const bientot = () => { prevu ||= requestAnimationFrame(() => { prevu = 0; placerNoms(); }); };
   carte.on('move', bientot);
-  carte.on('rotate', () => surRotation(carte.getBearing()));
+  // De loin, on ne lit que les villages qui attendent. Les autres noms viennent quand on s'approche.
+  let loin = null;
+  const distance = () => {
+    const l = carte.getZoom() < 13;
+    if (l === loin) return;
+    loin = l;
+    zone.classList.toggle('loin', l);
+    for (const r of reperes.values()) r.largeur = 0;
+  };
+  carte.on('zoom', distance);
+  carte.on('movestart', (e) => { if (e.originalEvent && !accueil) surDeplacement(true); });
   carte.on('resize', () => { if (!accueil && vue) { cadrer(true); bientot(); } });
   document.fonts?.ready.then(() => { for (const r of reperes.values()) r.largeur = 0; bientot(); });
 
@@ -173,6 +185,9 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
   }
 
   function cadrer(saut = false) {
+    surDeplacement(false);
+    lieu?.remove();
+    lieu = null;
     const padding = marges(), duration = saut || calme ? 0 : 1900;
     if (vue.zoom) { carte.flyTo({ center: centre(vue.zoom), zoom: 16, pitch: 52, bearing: -18, padding, duration, curve: 1.3 }); return; }
     carte.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
@@ -235,7 +250,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
       couches.plan.push(`plan-${l.id}`);
     }
     // Sur les photos : les pistes en fin trait blanc, et le nom des lieux autour de la commune.
-    carte.addLayer({ id: 'photo-pistes', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'path'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff6e4', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 0.22], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 5] } }, 'dehors');
+    carte.addLayer({ id: 'photo-pistes', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'path'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff6e4', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 0.16, 14, 0.3, 16, 0.2], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 5] } }, 'dehors');
     carte.addLayer({ id: 'photo-noms', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 8, filter: ['all', ['in', ['get', 'class'], ['step', ['zoom'], ['literal', ['city', 'town']], 13, ['literal', ['city', 'town', 'village']]]], ailleurs], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'village', 12, 15] }, paint: { 'text-color': '#ffffff', 'text-opacity': 0.8, 'text-halo-color': 'rgba(42,35,96,.7)', 'text-halo-width': 1.2 } });
     couches.satellite.push('photo-pistes', 'photo-noms');
     choisirFond(fond);
@@ -269,6 +284,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
   return {
     /** @param {{mode:string, zoom:string|null, choisi:string, recadrer:number, alerte:Function, jours:Function, attente:Function}} v */
     montrer(v) {
+      if (lieu && vue?.mode !== v.mode) cadre = '-'; // « Eau » se lit sur toute la commune
       vue = v;
       for (const r of reperes.values()) ecrireNom(r);
       allumer();
@@ -304,18 +320,19 @@ export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
       b.classList.toggle('regle', regle);
       setTimeout(() => b.classList.remove('onde', 'regle'), 2600);
     },
-    zoomer(n) { carte.easeTo({ zoom: carte.getZoom() + n, duration: calme ? 0 : 350 }); },
+    zoomer(n) { surDeplacement(true); carte.easeTo({ zoom: carte.getZoom() + n, duration: calme ? 0 : 350 }); },
     incliner() { const plat = carte.getPitch() < 20; carte.easeTo({ pitch: plat ? 58 : 0, bearing: plat ? -20 : 0, duration: calme ? 0 : 900 }); return plat; },
-    nord() { carte.easeTo({ bearing: 0, pitch: 0, duration: calme ? 0 : 600 }); },
     /** Passe au-dessus d'un village sans ouvrir sa fiche. */
-    montrerVillage(id) { carte.flyTo({ center: centre(id), zoom: 14.6, pitch: 40, bearing: -12, padding: marges(), duration: calme ? 0 : 1700, curve: 1.3 }); },
+    montrerVillage(id) { surDeplacement(true); carte.flyTo({ center: centre(id), zoom: 14.6, pitch: 40, bearing: -12, padding: marges(), duration: calme ? 0 : 1700, curve: 1.3 }); },
     cadrer() { cadrer(); },
     fond: choisirFond,
-    batiments(oui) {
-      batimentsVus = oui;
-      carte.setLayoutProperty('sans-nom', 'visibility', oui ? 'visible' : 'none');
-    },
     precharger(id) { demander(centre(id), [[15, 1, 1], [16, 2, 1], [17, 3, 2]]); },
-    redimensionner() { carte.resize(); },
+    /** Descend sur un lieu sans nom et dit ce qu'on en sait. */
+    montrerLieu([lon, lat, n]) {
+      surDeplacement(true);
+      carte.flyTo({ center: [lon, lat], zoom: 16, pitch: 45, bearing: -14, padding: marges(), duration: calme ? 0 : 2400 });
+      lieu?.remove();
+      lieu = new Popup({ closeButton: false, offset: 10 }).setLngLat([lon, lat]).setHTML(`<b>Lieu sans nom</b>Environ ${n} bâtiments`).addTo(carte);
+    },
   };
 }

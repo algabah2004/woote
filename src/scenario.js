@@ -1,4 +1,6 @@
 // La démonstration guidée : elle joue un parcours complet en appuyant sur les vrais boutons.
+import { petitEcran } from './mouvement.js';
+
 const $ = (s) => document.querySelector(s);
 
 /** @param {{montrer:Function, preparer:Function, precharger:Function, dire:(texte:string|null)=>void}} o */
@@ -15,7 +17,7 @@ export function creerScenario(o) {
   async function appuyer(selecteur, pause = 700) {
     const b = $(selecteur);
     if (!b) throw new Error(`Bouton introuvable : ${selecteur}`);
-    if (b.closest('.panneau')) b.scrollIntoView({ block: innerWidth <= 900 ? 'center' : 'nearest' });
+    if (b.closest('.panneau')) b.scrollIntoView({ block: petitEcran() ? 'center' : 'nearest' });
     // Une main glisse jusqu'au bouton : on voit qui appuie, et où.
     const main = $('#curseur'), r = b.getBoundingClientRect();
     main.hidden = false;

@@ -29,7 +29,8 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 | `src/gens.js`, `pictos.js` | Les personnages et les objets dessinés, et les icônes des boutons |
 | `src/mouvement.js` | Le trait de lumière entre le téléphone et le village, et les listes qui glissent |
 | `maplibre/` | La bibliothèque de carte MapLibre GL, copiée telle quelle |
-| `src/batiments.js`, `batiments-vue.js` | Les 10 163 bâtiments, et leur dessin |
+| `src/batiments.js` | Les 10 163 bâtiments |
+| `src/photos.js` | L'adresse de la photo satellite d'un village ou d'un lieu |
 | `src/app.js` | L'écran et les clics |
 | `src/scenario.js` | La démonstration qui se joue seule |
 | `src/source.js` | Choisir entre le navigateur et le serveur |
