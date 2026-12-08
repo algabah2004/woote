@@ -684,6 +684,8 @@ source.surChangement = () => {
   if (!vue.appel) rendreTelephone();
   rendreMairie();
 };
+// L'affiche de la vidéo passe après la carte : sur une connexion lente, les boutons répondent plus tôt.
+document.querySelector('.film video').poster = 'medias/affiche.jpg';
 // Un carreau de photo n'apparaît qu'une fois complet. S'il se perd en route, on le redemande.
 document.addEventListener('load', (e) => { if (e.target.matches?.('.vue img')) e.target.classList.add('la'); }, true);
 document.addEventListener('error', ({ target: i }) => {
