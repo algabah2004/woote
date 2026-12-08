@@ -1,8 +1,8 @@
 # Woote
 
-**Le village appelle, la Mairie agit.** Eau, pistes, écoles, santé, éclairage, naissances et décès : un chef de village donne des nouvelles avec un téléphone simple, sans internet et sans savoir lire. La Mairie de Ndiédieng voit aussitôt qui attend quoi, sur la carte.
+**Le village appelle, la Mairie agit.** Eau, pistes, écoles, santé, éclairage, naissances et décès : un chef de village donne des nouvelles avec un téléphone simple, sans internet et sans savoir lire. Ceux qui ont WhatsApp peuvent envoyer un vocal, dans leur langue. La Mairie de Ndiédieng voit aussitôt qui attend quoi, sur la carte.
 
-### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (1 min 30)](https://algabah2004.github.io/woote/medias/woote.mp4)
+### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (2 min)](https://algabah2004.github.io/woote/medias/woote.mp4)
 
 [![Un chef de village répond au téléphone, et sa demande arrive sur la carte de la Mairie](medias/apercu.webp)](https://algabah2004.github.io/woote/)
 
@@ -10,8 +10,8 @@
 
 1. Ouvrez la [démo](https://algabah2004.github.io/woote/) et cliquez sur **Voir la démonstration**. Elle se joue toute seule.
 2. Puis essayez vous-même : choisissez un village, **décrochez**, appuyez sur les touches.
-3. Passez sur **Message** et envoyez un message en wolof ou en français, avec des fautes.
-4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons.
+3. Passez sur **WhatsApp**, choisissez le wolof, le pulaar, le sérère ou le français, et envoyez un vocal d'exemple. Ou écrivez un SMS, avec des fautes.
+4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons. Les panneaux se replient pour laisser la carte seule.
 
 Rien à installer. Vos essais restent dans votre navigateur.
 
@@ -21,12 +21,16 @@ La Mairie transmet une demande, puis note que la réparation est annoncée. Elle
 
 On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la réparation confirmée par ceux qui la vivent.
 
+## Chacun parle sa langue
+
+Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Woote est dessiné pour ces trois langues et le français. Les vocaux de la démo sont des exemples, et leur transcription est simulée : c'est le prochain chantier, avec des habitants.
+
 ## Ce que voit la Mairie
 
 | Toute la commune | L'eau, village par village |
 |---|---|
-| ![Carte satellite avec un pictogramme par demande](medias/commune.jpg) | ![Chaque village est une bille d'eau dont le niveau montre les jours d'eau](medias/eau.jpg) |
-| Un pictogramme par besoin, les urgences en premier | Chaque village est une bille d'eau : son niveau montre les jours d'eau de la semaine |
+| ![Carte satellite où les maisons des villages qui attendent sont allumées](medias/commune.jpg) | ![Les jours d'eau de chaque village sur la carte, semaine après semaine](medias/eau.jpg) |
+| Les maisons d'un village qui attend s'allument, et les urgences passent en premier | Les jours d'eau de chaque village, et un curseur pour remonter six semaines |
 
 | Un village vu du ciel | Les lieux que la carte ne nomme pas |
 |---|---|
@@ -38,10 +42,10 @@ On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la répar
 | Réel | Simulé ou pas encore essayé en vrai |
 |---|---|
 | Les photos satellite, les bâtiments, la pluie, la position des villages | Les appels : le téléphone est dessiné à l'écran, aucun opérateur n'est branché |
-| Le tri des messages en français et en wolof, par des règles lisibles | Les demandes et les jours d'eau de la démo : ce sont des exemples inventés |
+| Le tri des messages écrits en français et en wolof, avec les premiers mots de pulaar et de sérère, par des règles lisibles | Les vocaux WhatsApp : ce sont des exemples, et leur transcription est simulée. Les demandes et les jours d'eau de la démo : ce sont des exemples inventés |
 | Le parcours d'une demande, de l'appel à la confirmation | La réception des SMS, le robot WhatsApp et le tri par IA : le code existe et passe des tests simulés, mais n'a pas encore servi avec un vrai téléphone, un vrai compte ou une vraie clé |
 
-Il reste aussi à enregistrer les questions en wolof, sérère et pulaar avec des voix de la commune, à faire corriger notre vocabulaire wolof par des habitants, et à charger les 58 villages. OpenStreetMap n'en nomme que 24 dans la limite que nous utilisons, et cette limite doit être validée par la Mairie.
+Il reste aussi à enregistrer les questions en wolof, sérère et pulaar avec des voix de la commune, à transcrire de vrais vocaux dans ces langues, à faire corriger toutes nos phrases par des habitants qui les parlent, et à charger les 58 villages. OpenStreetMap n'en nomme que 24 dans la limite que nous utilisons, et cette limite doit être validée par la Mairie.
 
 ## Comment ça marche
 
@@ -77,4 +81,4 @@ Le serveur marche sans rien installer d'autre. `npm install` n'est utile que pou
 
 Trois élèves ingénieurs de l'École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026, thème 2. « Woote » veut dire « l'appel » en wolof.
 
-Photos satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3, CC BY 4.0. Villages, limite et plan : © contributeurs OpenStreetMap, ODbL, servis par OpenFreeMap. Carte : MapLibre GL, licence BSD. Pictogrammes : Phosphor, licence MIT. Police Wix Madefor, licence OFL.
+Photos satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3, CC BY 4.0. Villages, limite et plan : © contributeurs OpenStreetMap, ODbL, servis par OpenFreeMap. Carte : MapLibre GL, licence BSD. Personnages et objets : dessinés pour Woote, d'après la peinture sous verre sénégalaise. Icônes des boutons : Phosphor, licence MIT. Police Wix Madefor, licence OFL.

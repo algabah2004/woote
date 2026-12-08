@@ -12,7 +12,7 @@ Le chef d'Arwal écrit « yoon bi yàqu na depuis hier ».
 
 1. **[tri.js](../src/tri.js)** met le texte en minuscules, sans accents. Il reconnaît `yoon` (la piste), `yaqu` (abîmé) et `hier` (1 jour). Il rend une fiche : piste abîmée, 1 jour, urgence moyenne, et les trois mots qui l'ont guidé.
 2. **[registre.js](../src/registre.js)** reçoit la fiche. Le village a-t-il déjà un ticket pour sa piste ? Si oui, il le complète. Sinon, il en ouvre un.
-3. **[app.js](../src/app.js)** redessine la liste, et **[carte.js](../src/carte.js)** pose un pictogramme sur Arwal.
+3. **[app.js](../src/app.js)** redessine la liste, et **[carte.js](../src/carte.js)** allume les maisons d'Arwal.
 
 Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arbre de questions : chaque touche mène à la question suivante, ou à une action.
 
@@ -24,8 +24,9 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 | `src/tri.js` | Comprendre un message écrit |
 | `src/appel.js` | Les questions posées au téléphone |
 | `src/assistant.js` | Répondre aux questions du Maire et préparer le bilan |
-| `src/villages.js` | Les villages suivis |
-| `src/carte.js`, `eau.js`, `pictos.js` | La carte, les billes d'eau et les pictogrammes |
+| `src/villages.js` | Les villages suivis, et la langue proposée pour chacun |
+| `src/carte.js`, `eau.js` | La carte, et les jours d'eau |
+| `src/gens.js`, `pictos.js` | Les personnages et les objets dessinés, et les icônes des boutons |
 | `src/mouvement.js` | Le trait de lumière entre le téléphone et le village, et les listes qui glissent |
 | `maplibre/` | La bibliothèque de carte MapLibre GL, copiée telle quelle |
 | `src/batiments.js`, `batiments-vue.js` | Les 10 163 bâtiments, et leur dessin |
@@ -39,6 +40,12 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 
 **Pourquoi un appel, et pas une application ?**
 Un appel marche sur tous les téléphones, sans internet, et sans savoir lire. C'est la Mairie qui appelle, donc le chef de village ne dépense rien.
+
+**Quelles langues ?**
+Wolof, pulaar, sérère et français. Les trois premières sont les plus parlées de la région, selon l'ANSD. La langue proposée pour un village est devinée d'après son nom (« Peul », « Sérèr ») : c'est un point de départ, et un bouton permet d'en changer. Nos phrases doivent encore être relues par des gens qui parlent ces langues.
+
+**Les vocaux WhatsApp marchent-ils vraiment ?**
+Pas encore. Dans la démo, le vocal est un exemple et son texte est déjà connu. Le tri de ce texte, lui, est réel. Sur le serveur, un vrai vocal est confié à un agent, qui rappelle.
 
 **Où est l'IA ?**
 Sur le serveur, en option. Elle lit les messages trop libres pour des règles et répond aux questions du Maire. La démo en ligne marche sans elle, avec des règles. Nous avons écrit et testé ce code avec un faux client ; il reste à l'essayer avec une vraie clé.
@@ -65,7 +72,7 @@ Le registre garde le village, pas le numéro. Les numéros des chefs sont dans u
 Sa liste de villages avec leur position, sa limite, les numéros des chefs, et une voix locale pour enregistrer les questions.
 
 **Qu'est-ce qui n'est pas prêt ?**
-Les vrais appels, l'essai des SMS et de WhatsApp avec de vrais téléphones, les enregistrements en langues locales, et les 58 villages.
+Les vrais appels, la transcription des vocaux, l'essai des SMS et de WhatsApp avec de vrais téléphones, les enregistrements en langues locales, et les 58 villages.
 
 ## Essayer soi-même
 

@@ -43,8 +43,8 @@ const STYLE = {
     { id: 'sol', type: 'background', paint: { 'background-color': '#a38d68' } },
     { id: 'photos-fond', type: 'raster', source: 'photos-fond', paint: { 'raster-saturation': -0.25, 'raster-brightness-min': 0.14, 'raster-fade-duration': 0 } },
     // L'image Sentinel du dossier : on la voit tout de suite, en attendant les photos, et elle reste si internet manque.
-    { id: 'secours-large', type: 'raster', source: 'secours-large', paint: { 'raster-saturation': -0.2, 'raster-fade-duration': 0 } },
-    { id: 'secours', type: 'raster', source: 'secours', paint: { 'raster-saturation': -0.2, 'raster-fade-duration': 0 } },
+    { id: 'secours-large', type: 'raster', source: 'secours-large', paint: { 'raster-brightness-min': 0.24, 'raster-contrast': -0.12, 'raster-saturation': 0.15, 'raster-fade-duration': 0 } },
+    { id: 'secours', type: 'raster', source: 'secours', paint: { 'raster-brightness-min': 0.24, 'raster-contrast': -0.12, 'raster-saturation': 0.15, 'raster-fade-duration': 0 } },
     { id: 'photos-loin', type: 'raster', source: 'photos-loin', paint: { ...photo, 'raster-fade-duration': 0 } },
     { id: 'photos', type: 'raster', source: 'photos', paint: photo },
     { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#2a2360', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.2, 15, 0.04] } },

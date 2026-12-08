@@ -12,6 +12,8 @@ Woote utilise l'API officielle de Meta, « WhatsApp Cloud API ». WhatsApp est �
 - **Pas encore testé avec un vrai compte WhatsApp** : l'inscription chez Meta, la réception et l'envoi réels, l'affichage du menu sur un téléphone.
 - Les formats ont été vérifiés dans la documentation de Meta en décembre 2026.
 
+La démo en ligne montre le but : un vocal en wolof, en pulaar ou en sérère, transcrit puis trié. Cette transcription est simulée. Sur le serveur, un vocal est confié à un agent.
+
 ## Étapes
 
 Les noms des menus de Meta peuvent changer. En cas de doute, suivre leur guide : https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started
