@@ -6,6 +6,9 @@ import { trier, trouverVillage, normaliser } from '../src/tri.js';
 // Messages écrits par l'équipe : à remplacer par de vrais messages recueillis sur le terrain.
 const CAS = [
   ['ndox amul ñetti fan', 'sans_eau', 3],
+  ['ndiyam alaa gila balɗe tati', 'sans_eau', 3],
+  ['laawol ngol bonii gila hanki', 'piste', 1],
+  ['foofi ñaka depuis trois jours', 'sans_eau', 3],
   ['Ndox amul ci Keur Madike, ñaari fan', 'sans_eau', 2, 'keur-madike'],
   ['amunu ndox depuis hier', 'sans_eau', 1],
   ['lohene ndox amul 3 fan, robinet bi dafa yàqu', 'sans_eau', 3],

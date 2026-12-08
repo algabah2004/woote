@@ -1,5 +1,5 @@
 // L'interface : une vraie carte en plein écran, le téléphone du chef de village à gauche, la Mairie à droite.
-import { VILLAGES, nomVillage, parId } from './villages.js';
+import { LANGUES, VILLAGES, langueDe, nomVillage, parId } from './villages.js';
 import { normaliser } from './tri.js';
 import { STATUTS, TYPES, actesADeclarer, chiffres, enAlerte, enAttente, joursCetteSemaine, parPriorite, ticketsOuverts } from './registre.js';
 import { creerAppel } from './appel.js';
@@ -7,22 +7,31 @@ import { EXEMPLES } from './assistant.js';
 import { creerCarte } from './carte.js';
 import { essaim, semaine } from './eau.js';
 import { besoin, icone } from './pictos.js';
+import { SCENE, TISSUS, habitant, objet } from './gens.js';
 import { glisser, quandVisible, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
 import { ouvrirSource } from './source.js';
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const ONGLETS = { commune: ['Commune', 'carte'], eau: ['Eau', 'eau'], pannes: ['Équipements', 'piste'], etatcivil: ['État civil', 'naissance'], messages: ['Messages', 'message'], assistant: ['Bilan', 'bilan'] };
-const LARGES = ['messages', 'assistant'];
+const ONGLETS = { commune: 'Demandes', messages: 'Messages', assistant: 'Bilan' };
+const FILTRES = { commune: ['Toutes', 'tout'], eau: ['Eau', 'eau'], pannes: ['Équipements', 'ecole'], etatcivil: ['État civil', 'naissance'] };
 const ETAPES = { ouvert: 1, transmis: 2, a_confirmer: 3, clos: 4 };
-const MESSAGES = ['ndox amul ñetti fan', 'le toit de l’école est cassé', 'naissance d’une fille ce matin', 'bonjour, rappelez-moi'];
-const URGENCES = { haute: 'Urgent', moyenne: 'À traiter vite', basse: 'Pas urgent', aucune: 'Rien à traiter' };
+// Phrases d'exemple par langue, à faire relire par des habitants.
+const PHRASES = {
+  wo: ['ndox amul ñetti fan', 'yoon bi yàqu na depuis hier'],
+  ff: ['laawol ngol bonii gila hanki', 'ndiyam alaa gila balɗe tati'],
+  srr: ['foofi ñaka depuis trois jours'],
+  fr: ['le toit de l’école est cassé', 'naissance d’une fille ce matin', 'bonjour, rappelez-moi'],
+};
+const QUI = { wo: 'chef', ff: 'berger', srr: 'vocal', fr: 'mere' }; // l'habitant dessiné pour chaque langue
+const URGENCES = { haute: 'urgent', moyenne: 'à traiter vite' };
 
 const source = await ouvrirSource();
 // « fiche » est le village ouvert sur la carte ; « village » est celui du téléphone.
-const vue = { village: 'lohene', onglet: 'commune', fiche: null, appareil: 'appel', appel: null, fin: null, fils: {}, echange: null, dernierVu: null, recadrer: 0 };
+const vue = { village: 'lohene', onglet: 'commune', fiche: null, appareil: 'appel', langue: 'wo', semaine: 5, appel: null, fin: null, fils: {}, echange: null, dernierVu: null, recadrer: 0 };
 const etat = () => source.etat;
 
 function depuis(t) {
@@ -38,18 +47,29 @@ const aConfirmer = () => {
   return l.find((t) => t.id === vue.rappel) ?? l[0] ?? null; // d'abord le ticket pour lequel la Mairie rappelle
 };
 
+// Le tracé d'un vocal : sa forme dépend du texte, pour que deux vocaux ne se ressemblent pas.
+const onde = (texte) => `<span class="trace">${Array.from({ length: 24 }, (_, i) => `<i style="--h:${20 + (texte.charCodeAt(i % texte.length) * (i + 3)) % 80}%;--n:${i}"></i>`).join('')}</span>`;
+
 function rendreTelephone() {
-  const message = vue.appareil === 'message';
+  const message = vue.appareil !== 'appel', whatsapp = vue.appareil === 'whatsapp';
+  $('village').dataset.langue = vue.langue;
+  $('nom-village').textContent = nomVillage(vue.village);
+  if ($('portrait').dataset.qui !== vue.langue) { $('portrait').dataset.qui = vue.langue; $('portrait').innerHTML = habitant(QUI[vue.langue]); }
+  for (const b of $('langues').children) b.setAttribute('aria-pressed', String(b.dataset.langue === vue.langue));
+  $('telephone').classList.toggle('tactile', whatsapp);
   $('mode-appel').hidden = message;
   $('mode-message').hidden = !message;
   for (const b of document.querySelectorAll('[data-appareil]')) b.setAttribute('aria-pressed', String(b.dataset.appareil === vue.appareil));
+  $('portrait').classList.toggle('parle', Boolean(vue.appel || vue.enregistre));
   if (message) {
-    const fil = vue.fils[vue.village] ?? [];
+    const fil = vue.fils[vue.village + vue.appareil] ?? [];
+    $('vocal').hidden = !whatsapp;
+    $('exemples').innerHTML = [...PHRASES[vue.langue], ...(whatsapp || vue.langue === 'fr' ? [] : PHRASES.fr.slice(-1))].map((m) => `<button type="button" data-texte="${html(m)}" lang="${vue.langue}">${whatsapp ? icone('lecture') : ''}${html(m)}</button>`).join('');
     $('ecran').className = 'ecran discussion';
     $('telephone').classList.remove('sonne');
-    $('ecran').innerHTML = `<p class="qui">Mairie de Ndiédieng</p>${fil.length
-      ? fil.map(([qui, texte], i) => `<p class="bulle ${qui}${i >= fil.length - 2 ? ' neuve' : ''}">${html(texte)}</p>`).join('')
-      : '<p class="bulle mairie">Que se passe-t-il au village ? Écrivez comme vous parlez.</p>'}`;
+    const bulle = ([qui, texte, vocal], i) => `<div class="bulle ${qui}${i >= fil.length - 2 ? ' neuve' : ''}">${vocal ? `<span class="note-vocale">${icone('lecture')}${onde(texte)}<small>0:0${3 + (texte.length % 6)}</small></span><q lang="${vocal}">${html(texte)}</q>` : html(texte)}</div>`;
+    $('ecran').innerHTML = `<p class="qui">Mairie de Ndiédieng</p>${fil.length ? fil.map(bulle).join('') : `<div class="bulle mairie">${whatsapp ? `Que se passe-t-il au village ? Envoyez un vocal en ${LANGUES[vue.langue][0].toLowerCase()}, ou écrivez.` : 'Que se passe-t-il au village ? Écrivez comme vous parlez.'}</div>`}
+      ${vue.enregistre ? `<div class="bulle moi enregistre"><span class="note-vocale">${icone('micro')}${onde(vue.enregistre)}</span></div>` : ''}`;
     $('ecran').scrollTop = $('ecran').scrollHeight;
     return;
   }
@@ -62,11 +82,11 @@ function rendreTelephone() {
       ? Object.entries(e.choix).map(([n, [libelle]]) => `<li><b>${n}</b>${html(libelle)}</li>`).join('')
       : `<li class="chiffre">Appuyez sur un chiffre, de ${e.nombre[0]} à ${e.nombre[1]}</li>`;
     utiles = e.choix ? Object.keys(e.choix) : Array.from({ length: e.nombre[1] - e.nombre[0] + 1 }, (_, i) => String(i + e.nombre[0]));
-    contenu = `<div class="onde-voix" aria-hidden="true">${'<i></i>'.repeat(18)}</div>${e.wolof ? `<p class="gros" lang="wo">${html(e.wolof)}</p><p>${html(e.texte)}</p>` : `<p class="gros fr">${html(e.texte)}</p>`}<ul>${choix}</ul>`;
+    contenu = `<div class="onde-voix" aria-hidden="true">${'<i></i>'.repeat(18)}</div>${e.dit?.[vue.langue] ? `<p class="gros" lang="${vue.langue}">${html(e.dit[vue.langue])}</p><p>${html(e.texte)}</p>` : `<p class="gros fr">${html(e.texte)}</p>`}<ul>${choix}</ul>`;
   } else if (vue.fin) {
     contenu = `<div class="rond fini">${icone('coche')}</div><p>${html(vue.fin)}</p>`;
   } else {
-    contenu = `<div class="rond">${icone('appel')}</div><p class="gros">La Mairie appelle</p><p>${aConfirmer() ? 'La réparation est-elle bien faite ?' : `L’appel de la semaine, pour ${html(nomVillage(vue.village))}`}</p>`;
+    contenu = `<div class="rond agent">${habitant('agent')}</div><p class="gros">La Mairie appelle</p><p>${aConfirmer() ? 'La réparation est-elle bien faite ?' : `L’appel de la semaine, pour ${html(nomVillage(vue.village))}`}</p>`;
   }
   $('ecran').className = `ecran ${vue.appel ? 'question' : 'centre'}`;
   $('ecran').innerHTML = contenu;
@@ -112,10 +132,10 @@ function direEtape() {
 
 function choisirVillage(id) {
   vue.village = id;
+  vue.langue = langueDe(id);
   vue.appel = null;
   vue.fin = null;
   dire('');
-  $('choix-village').value = id;
   rendreTout();
 }
 
@@ -139,45 +159,30 @@ async function appuyer(touche) {
   rendreTelephone();
 }
 
-async function envoyerMessage(canal) {
-  const texte = $('texte').value.trim();
+async function envoyerMessage(canal, vocal = null) {
+  const texte = vocal ?? $('texte').value.trim();
   if (!texte) { $('texte').focus(); return; }
   if (vue.envoi) return; // double clic
   vue.envoi = true;
   const village = vue.village;
-  const fil = (vue.fils[village] ??= []);
+  const fil = (vue.fils[village + vue.appareil] ??= []), langue = vocal && vue.langue;
   const r = await agir({ type: 'message', canal, texte, village });
   vue.envoi = false;
-  fil.push(['moi', texte], ['mairie', r ? r.reponse : 'Le message n’est pas parti. Réessayez.']);
+  fil.push(['moi', texte, langue], ['mairie', r ? r.reponse : 'Le message n’est pas parti. Réessayez.']);
   if (r) $('texte').value = '';
   rendreTelephone();
 }
 
-function noterDansLeFil(texte) {
-  (vue.fils[vue.village] ??= []).push(['mairie', texte]);
+// Un vocal d'exemple : on voit l'enregistrement, puis le message part. La transcription est simulée.
+function envoyerVocal(texte) {
+  if (vue.enregistre || vue.envoi) return;
+  const village = vue.village;
+  vue.enregistre = texte;
   rendreTelephone();
-}
-
-function preparerDictee() {
-  const Reconnaissance = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-  if (!Reconnaissance) return;
-  const bouton = $('dicter');
-  let ecoute = null;
-  bouton.hidden = false;
-  bouton.onclick = () => {
-    if (ecoute) { ecoute.stop(); return; }
-    ecoute = new Reconnaissance();
-    ecoute.lang = 'fr-FR';
-    ecoute.onresult = (e) => {
-      $('texte').value = e.results[0][0].transcript;
-      envoyerMessage('message vocal');
-    };
-    ecoute.onerror = () => noterDansLeFil('La dictée n’a pas marché. Vérifiez le micro, ou écrivez le message.');
-    ecoute.onend = () => { ecoute = null; bouton.classList.remove('ecoute'); };
-    bouton.classList.add('ecoute');
-    noterDansLeFil('Parlez en français. La dictée utilise le service vocal de votre navigateur.');
-    ecoute.start();
-  };
+  setTimeout(() => {
+    vue.enregistre = null;
+    if (vue.village === village && vue.appareil === 'whatsapp') envoyerMessage('vocal WhatsApp', texte); else rendreTelephone();
+  }, 2200);
 }
 
 /* ---------- À la Mairie ---------- */
@@ -232,9 +237,9 @@ function rendreDernier() {
   if (c) {
     const regle = c.statut === 'clos';
     zone.hidden = false;
-    zone.className = `dernier t-${regle ? 'naissance' : besoin(c)}`;
-    zone.innerHTML = `<div class="sceau${regle ? ' regle' : ''}">${regle ? '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M14 25l7 7 14-15"/></svg>' : icone('recommencer')}</div>
-      <div><p class="recu">${html(nomVillage(c.village))} a répondu</p><p class="fort">${regle ? 'Oui, c’est réglé. Le ticket est fermé.' : 'Non, ça continue. Le ticket est rouvert.'}</p></div>${FERMER}`;
+    zone.className = `dernier${regle ? ' regle' : ''}`;
+    zone.innerHTML = `${habitant(QUI[langueDe(c.village)])}
+      <div><p class="recu">${html(nomVillage(c.village))} a répondu</p><p class="fort">${regle ? 'Oui, c’est réglé.' : 'Non, ça continue.'}</p><p>${regle ? 'Le ticket est fermé.' : 'Le ticket est rouvert.'}</p></div>${FERMER}`;
     vue.dernierVu = null;
     return;
   }
@@ -245,36 +250,33 @@ function rendreDernier() {
   if (vue.dernierVu === cle) return;
   vue.dernierVu = cle;
   const f = m.fiche;
-  const puces = [[f.village ? nomVillage(f.village) : 'Village inconnu', 'village']];
-  if (!m.aVerifier) {
-    puces.push([f.libelle, besoin(f), 'nature']);
-    if (f.domaine === 'etatcivil') puces.push([`Avant le ${jourMois(etat().etatcivil.find((a) => a.id === m.suite)?.rappelAvant)}`, 'montre']);
-    else {
-      if (f.jours !== null && !['barometre', 'eau_ok'].includes(f.type)) puces.push([f.jours ? pluriel(f.jours, 'jour') : 'Aujourd’hui', 'montre']);
-      puces.push([URGENCES[f.urgence], 'alerte', f.urgence === 'haute' ? 'urgente' : '']);
-    }
+  const details = [];
+  if (f.domaine === 'etatcivil') details.push(`à déclarer avant le ${jourMois(etat().etatcivil.find((a) => a.id === m.suite)?.rappelAvant)}`);
+  else {
+    if (f.jours) details.push(`depuis ${pluriel(f.jours, 'jour')}`);
+    if (URGENCES[f.urgence]) details.push(URGENCES[f.urgence]);
   }
-  const titre = m.aVerifier ? 'Woote n’a pas compris, et ne devine pas' : { touches: 'Reçu par appel', agent: 'Classé par un agent', ia: `Reçu par ${m.canal}, lu par l’IA` }[f.methode] ?? `Reçu par ${m.canal}, compris par Woote`;
-  zone.className = `dernier t-${m.aVerifier ? 'equipement' : besoin(f)}`;
-  zone.innerHTML = `<div class="sceau">${icone(m.canal === 'appel' ? 'appel' : 'message')}</div>
+  const titre = `${f.village ? nomVillage(f.village) : 'Village inconnu'}, par ${m.canal}`;
+  zone.className = 'dernier';
+  zone.innerHTML = `${habitant(QUI[f.village === vue.village ? vue.langue : langueDe(f.village)])}
     <div><p class="recu">${html(titre)}</p><p class="fort">${f.methode === 'touches' ? html(f.texte) : `« ${souligner(f.texte, f.indices)} »`}</p>
-    <ul class="puces">${puces.map(([t, i, c = ''], n) => `<li class="${c}" style="--n:${n}">${icone(i)}${html(t)}</li>`).join('')}</ul>
+    <p>${m.aVerifier ? 'Woote n’a pas compris, et ne devine pas.' : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
     ${m.aVerifier ? '<button type="button" class="bouton doux" id="classer-dernier">Classer ce message</button>' : ''}</div>${FERMER}`;
   if ($('contenu').closest('main').dataset.vue === 'village') $('pastille').hidden = false;
 }
 
 const lienVillage = (id) => `<button type="button" class="lien" data-action="voir" data-village="${id}">${html(nomVillage(id))}</button>`;
-const signe = (x) => `<span class="pastille">${icone(besoin(x))}</span>`;
+const signe = (x) => objet(besoin(x));
 
 function ligneTicket(t, plus = '') {
   const bouton = {
     ouvert: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="transmis">Transmettre</button>`,
     transmis: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="a_confirmer">Réparation faite</button>`,
-    a_confirmer: `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">${icone('decrocher')}Rappeler</button>`,
+    a_confirmer: `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">Rappeler</button>`,
     clos: '',
   }[t.statut];
   const n = ETAPES[t.statut];
-  return `<li data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}" class="t-${besoin(t)}">${signe(t)}<div>${vue.fiche ? '' : `<h3>${lienVillage(t.village)}</h3>`}<p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div>
+  return `<li data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}" class="${t.urgence === 'haute' && n < 3 ? 'presse' : ''}">${signe(t)}<div>${vue.fiche ? '' : `<h3>${lienVillage(t.village)}</h3>`}<p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div>
     <div class="suite">${t.urgence === 'haute' && n < 3 ? '<span class="urgent">Urgent</span>' : ''}<span>${depuis(t.ouvertLe)}</span></div>${plus}
     <div class="pas" role="img" aria-label="Étape ${n} sur 4">${[1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="fait"' : ''}></i>`).join('')}</div>
     <div class="pied"><details data-cle="${t.id}"><summary>${STATUTS[t.statut]}${icone('bas')}</summary><ol>${t.suivi.map((x) => `<li>${html(x.quoi)}<span>${depuis(x.quand)}</span></li>`).join('')}</ol><small>Ticket ${t.id}${t.signalements > 1 ? `, signalé ${t.signalements} fois` : ''}</small></details>${bouton}</div></li>`;
@@ -283,7 +285,7 @@ function ligneTicket(t, plus = '') {
 const liste = (elements, vide) => (elements.length ? `<ul class="tickets">${elements.join('')}</ul>` : `<p class="vide-liste">${vide}</p>`);
 
 const jourMois = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-const ligneActe = (a) => `<li data-village="${a.village}" data-fiche="${a.id}" data-pas="${a.statut === 'declare' ? 2 : 1}" class="t-${besoin(a)}">${signe(a)}<div>${vue.fiche ? '' : `<h3>${lienVillage(a.village)}</h3>`}<p>${html(a.libelle)}</p></div>
+const ligneActe = (a) => `<li data-village="${a.village}" data-fiche="${a.id}" data-pas="${a.statut === 'declare' ? 2 : 1}">${signe(a)}<div>${vue.fiche ? '' : `<h3>${lienVillage(a.village)}</h3>`}<p>${html(a.libelle)}</p></div>
   <div class="suite"><span>${depuis(a.recuLe)}</span></div>
   <div class="pas" role="img" aria-label="${a.statut === 'declare' ? 'Déclaré' : 'À déclarer'}"><i class="fait"></i><i${a.statut === 'declare' ? ' class="fait"' : ''}></i></div>
   <div class="pied"><span>${a.statut === 'declare' ? 'Déclaré à la Mairie' : `À déclarer avant le ${jourMois(a.rappelAvant)}`}</span>${a.statut === 'declare' ? '' : `<button type="button" class="bouton doux" data-action="acte" data-id="${a.id}">C’est déclaré</button>`}</div></li>`;
@@ -297,24 +299,27 @@ function ficheVillage(id) {
   const derniere = semaines.at(-1);
   return `<button type="button" class="retour" data-action="voir" data-village="">${icone('retour')}Toute la commune</button>
     <h2>${html(v.nom)}</h2><p class="intro">Environ ${v.batiments.toLocaleString('fr-FR')} bâtiments à moins de 800 m.</p>
-    <button type="button" class="bouton fort entier" data-action="rappeler" data-village="${id}">${icone('decrocher')}Appeler ce village</button>
+    <button type="button" class="bouton fort entier" data-action="rappeler" data-village="${id}">Appeler ce village</button>
     <section class="bloc"><h3>L’eau depuis six semaines</h3><p>${derniere === null ? 'Pas encore de réponse cette semaine.' : `${pluriel(derniere, 'jour')} d’eau sur 7 cette semaine.`}</p>
     <ol class="histoire">${semaines.map((j, i) => `<li class="${j !== null && j < 3 ? 'basse' : ''}" style="--n:${i}"><div aria-hidden="true">${Array.from({ length: 7 }, (_, n) => `<i${j !== null && n < j ? ' class="plein"' : ''}></i>`).join('')}</div><b>${j ?? '?'}</b></li>`).join('')}</ol></section>
     <h3 class="sous">Demandes en cours</h3>${liste([...tickets.map((t) => ligneTicket(t)), ...actes.map(ligneActe)], 'Rien en attente dans ce village.')}`;
 }
 
-const NOMS = { eau: 'Eau', piste: 'Piste', ecole: 'École', sante: 'Santé', lumiere: 'Éclairage', equipement: 'Équipement', naissance: 'Naissance', deces: 'Décès' };
+// Les quatre filtres. La carte suit : elle n'allume que les villages concernés.
+const filtres = () => `<div class="filtres" role="group" aria-label="Filtrer les demandes">${Object.entries(FILTRES).map(([k, [nom, dessin]]) => {
+  const n = k === 'commune' ? ticketsOuverts(etat()).length + actesADeclarer(etat()).length : k === 'etatcivil' ? actesADeclarer(etat()).length : ticketsOuverts(etat(), k).length;
+  return `<button type="button" data-onglet="${k}" aria-pressed="${k === vue.onglet}">${objet(dessin)}<span>${nom}</span><b>${n}</b></button>`;
+}).join('')}</div>`;
 const compte = (n) => `<span class="compte">${n}</span>`;
+
+const quelleSemaine = () => (vue.semaine === 5 ? 'Cette semaine' : `Il y a ${pluriel(5 - vue.semaine, 'semaine')}`);
 
 const VUES = {
   commune() {
     const c = chiffres(etat());
     const tickets = parPriorite(etat(), ticketsOuverts(etat()));
     const actes = actesADeclarer(etat());
-    const besoins = {};
-    for (const x of [...tickets, ...actes]) (besoins[besoin(x)] ??= { x, n: 0 }).n++;
-    return `<h2>${c.attendent ? `${compte(c.attendent)} village${c.attendent > 1 ? 's attendent' : ' attend'} une réponse` : 'Aucun village n’attend'}</h2>
-      <div class="besoins">${Object.entries(besoins).map(([k, { x, n }]) => `<button type="button" class="t-${k}" data-onglet="${x.domaine}" aria-label="${NOMS[k]} : ${n}" data-nom="${NOMS[k]}">${icone(k)}${n}</button>`).join('')}</div>
+    return `${filtres()}<h2>${c.attendent ? `${compte(c.attendent)} village${c.attendent > 1 ? 's attendent' : ' attend'} une réponse` : 'Aucun village n’attend'}</h2>
       ${liste([...tickets.map((t) => ligneTicket(t)), ...actes.map(ligneActe)], 'Aucune demande en cours.')}`;
   },
   eau() {
@@ -322,21 +327,23 @@ const VUES = {
     const bilan = c.alertes === 0 ? 'Aucun village ne manque d’eau' : c.alertes === 1 ? `${compte(1)} village manque d’eau` : `${compte(c.alertes)} villages manquent d’eau`;
     const delai = c.delai === null ? '' : `Il faut en moyenne ${c.delai.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} jours entre le premier appel et la confirmation du village.`;
     const villages = VILLAGES.map((v) => ({ ...v, jours: joursCetteSemaine(etat(), v.id) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-    return `<h2>${bilan}</h2><section class="bloc"><h3>Jours d’eau cette semaine</h3><p>Une bille par village. ${c.reponses} villages sur ${c.suivis} ont répondu.</p>${essaim(villages)}</section>
+    return `${filtres()}<h2>${bilan}</h2><section class="bloc temps"><h3>L’eau sur la carte, semaine après semaine</h3>
+      <div><button type="button" class="bouton fort" data-action="jouer-semaines" aria-label="Voir défiler les six semaines">${icone('lecture')}</button><input type="range" id="semaine" min="0" max="5" value="${vue.semaine}" aria-label="Semaine affichée sur la carte"><output id="quelle-semaine">${quelleSemaine()}</output></div></section>
+      <section class="bloc"><h3>Jours d’eau cette semaine</h3><p>Un rond par village. ${c.reponses} villages sur ${c.suivis} ont répondu.</p>${essaim(villages)}</section>
       ${liste(parPriorite(etat(), ticketsOuverts(etat(), 'eau')).map((t) => ligneTicket(t, semaine(joursCetteSemaine(etat(), t.village)))), 'Aucun problème d’eau en cours.')}${delai ? `<p class="intro">${delai}</p>` : ''}`;
   },
   pannes() {
     const tickets = parPriorite(etat(), ticketsOuverts(etat(), 'pannes'));
-    return `<h2>${tickets.length ? `${compte(tickets.length)} équipement${tickets.length > 1 ? 's' : ''} à réparer` : 'Aucune panne en cours'}</h2><p class="intro">Pistes, écoles, postes de santé, éclairage.</p>${liste(tickets.map((t) => ligneTicket(t)), 'Tout est réparé.')}`;
+    return `${filtres()}<h2>${tickets.length ? `${compte(tickets.length)} équipement${tickets.length > 1 ? 's' : ''} à réparer` : 'Aucune panne en cours'}</h2><p class="intro">Pistes, écoles, postes de santé, éclairage.</p>${liste(tickets.map((t) => ligneTicket(t)), 'Tout est réparé.')}`;
   },
   etatcivil() {
     const n = actesADeclarer(etat()).length;
-    return `<h2>${n ? `${compte(n)} acte${n > 1 ? 's' : ''} à déclarer` : 'Tous les actes sont déclarés'}</h2><p class="intro">L’appel prévient la Mairie. La déclaration se fait toujours au guichet.</p>${liste(etat().etatcivil.map(ligneActe), 'Aucune annonce.')}`;
+    return `${filtres()}<h2>${n ? `${compte(n)} acte${n > 1 ? 's' : ''} à déclarer` : 'Tous les actes sont déclarés'}</h2><p class="intro">L’appel prévient la Mairie. La déclaration se fait toujours au guichet.</p>${liste(etat().etatcivil.map(ligneActe), 'Aucune annonce.')}`;
   },
   messages() {
     const options = (paires, choisi) => paires.map(([v, l]) => `<option value="${v}"${v === choisi ? ' selected' : ''}>${html(l)}</option>`).join('');
     const tous = [...etat().messages].sort((a, b) => Number(b.aVerifier) - Number(a.aVerifier)).slice(0, 60);
-    const lignes = tous.map((m) => `<li class="t-${m.aVerifier ? 'equipement' : besoin(m.fiche)}" data-fiche="m${m.id}"><span class="pastille">${icone(m.aVerifier ? 'message' : besoin(m.fiche))}</span><div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
+    const lignes = tous.map((m) => `<li data-fiche="m${m.id}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
       <div class="suite">${m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
       ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}</li>`);
     return `<h2>Messages reçus</h2><p class="intro">Quand Woote ne comprend pas, il ne devine pas : un agent classe le message ici.</p>${liste(lignes, 'Aucun message.')}`;
@@ -344,7 +351,7 @@ const VUES = {
   assistant() {
     const e = vue.echange;
     const c = chiffres(etat());
-    const chiffre = (k, n, t) => `<li class="t-${k}">${icone(k)}<b>${n}</b><span>${t}</span></li>`;
+    const chiffre = (k, n, t) => `<li>${objet(k)}<b>${n}</b><span>${t}</span></li>`;
     const note = e?.note && `<div class="note"><h3>${html(e.note.titre)}</h3><p>Commune de Ndiédieng, ${html(e.note.date)}${source.serveur ? '' : '. Données de démonstration.'}</p>
       <ul class="chiffres">${chiffre('eau', c.ouvertsEau, 'eau')}${chiffre('piste', c.pannes, 'équipements')}${chiffre('naissance', c.actes, 'état civil')}</ul>
       ${e.note.sections.map(([t, l]) => `<h4>${html(t)}</h4><ul>${l.map((x) => `<li>${html(x)}</li>`).join('')}</ul>`).join('')}<button type="button" class="bouton doux" data-action="imprimer">Imprimer</button></div>`;
@@ -358,11 +365,20 @@ const VUES = {
 let scenario = null;
 function marges() {
   const petit = innerWidth <= 900;
-  if (document.body.dataset.mode === 'accueil') return petit ? { left: 0, right: 0, top: 120, bottom: innerHeight * 0.5 } : { left: innerWidth * (innerWidth > 1180 ? 0.33 : 0.42), right: innerWidth * (innerWidth > 1180 ? 0.16 : 0.04), top: 180, bottom: 0 };
-  if (petit) return { left: 44, right: 44, top: 84, bottom: document.querySelector('main').dataset.vue === 'mairie' ? innerHeight * 0.56 + 50 : 100 };
-  return { left: $('telephone').getBoundingClientRect().width + 108, right: document.querySelector('.panneau').offsetWidth + 92, top: $('dernier').hidden ? 108 : $('dernier').offsetHeight + 124, bottom: scenario?.enCours ? 138 : 88 };
+  if (document.body.dataset.mode === 'accueil') return petit ? { left: 0, right: 0, top: 0, bottom: innerHeight * 0.66 } : { left: $('accueil').offsetWidth, right: 0, top: 0, bottom: 0 };
+  const demo = scenario?.enCours;
+  if (petit) return { left: 44, right: 44, top: 40, bottom: document.querySelector('main').dataset.vue === 'mairie' && !document.body.classList.contains('sans-panneau') ? innerHeight * 0.56 + 40 : 100 };
+  const plie = (c) => document.body.classList.contains(c);
+  return { left: (plie('sans-village') ? 0 : $('village').offsetWidth) + 70, right: (plie('sans-panneau') ? 0 : $('panneau').offsetWidth) + 84, top: 40, bottom: demo ? 130 : 64 };
 }
-const carte = creerCarte($('carte'), { surChoix: voirVillage, marges });
+const carte = creerCarte($('carte'), { surChoix: voirVillage, marges, surParole: fairePasserLaParole, surRotation: (a) => { document.querySelector('.boussole').style.rotate = `${-a}deg`; } });
+
+// À l'accueil, la carte vole vers un village et un habitant de la scène prend la parole.
+function fairePasserLaParole(p) {
+  for (const e of $('scene-gens').querySelectorAll('.perso')) e.classList.toggle('actif', e.dataset.qui === p?.qui);
+  $('parole').hidden = !p;
+  if (p) $('parole').innerHTML = `<span>${html(nomVillage(p.id))}, en ${p.langue}</span><p>${[...p.dit].map((c, n) => `<i style="--n:${n}">${html(c)}</i>`).join('')}</p><b style="--n:${p.dit.length}">${objet(p.nature)}${html(p.compris)}</b>`;
+}
 
 function rendreCarte() {
   const mode = vue.onglet === 'eau' ? 'eau' : 'commune';
@@ -372,8 +388,8 @@ function rendreCarte() {
     zoom: vue.fiche,
     recadrer: vue.recadrer,
     choisi: vue.fiche ?? vue.village,
-    alerte: (id) => (mode === 'eau' ? enAlerte(etat(), id) : enAttente(etat(), id).some((x) => x.urgence === 'haute' && x.statut !== 'a_confirmer')),
-    jours: (id) => joursCetteSemaine(etat(), id),
+    alerte: (id) => (mode === 'eau' ? vue.semaine === 5 && enAlerte(etat(), id) : enAttente(etat(), id).some((x) => x.urgence === 'haute' && x.statut !== 'a_confirmer')),
+    jours: (id) => (vue.semaine === 5 ? joursCetteSemaine(etat(), id) : etat().villages[id].semaines[vue.semaine]),
     attente: (id) => enAttente(etat(), id).filter((x) => !domaine || x.domaine === domaine),
   });
 }
@@ -393,15 +409,14 @@ function voirVillage(id) {
 
 function rendreMairie() {
   const aClasser = etat().messages.filter((m) => m.aVerifier).length;
-  if (!$('onglets').childElementCount) $('onglets').innerHTML = `<i class="glisse" aria-hidden="true"></i>${Object.entries(ONGLETS).map(([k, [l, i]]) => `<button type="button" data-onglet="${k}">${icone(i)}<span>${l}</span><em hidden></em></button>`).join('')}`;
+  if (!$('onglets').childElementCount) $('onglets').innerHTML = `<i class="glisse" aria-hidden="true"></i>${Object.entries(ONGLETS).map(([k, l]) => `<button type="button" data-onglet="${k}"><span>${l}</span><em hidden></em></button>`).join('')}`;
   for (const b of $('onglets').querySelectorAll('button')) {
-    if (b.dataset.onglet === vue.onglet) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    if (b.dataset.onglet === (vue.onglet in FILTRES ? 'commune' : vue.onglet)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
   const aLire = $('onglets').querySelector('[data-onglet="messages"] em');
   aLire.hidden = !aClasser;
   aLire.textContent = aClasser;
   placerGlisse();
-  document.querySelector('.panneau').classList.toggle('large', LARGES.includes(vue.onglet) && !vue.fiche);
   // Ce que l'agent est en train de remplir est gardé.
   const cleForm = (f) => f.dataset.id ?? f.id;
   const saisies = new Map([...$('contenu').querySelectorAll('form')].map((f) => [cleForm(f), [...f.elements].map((x) => x.value)]));
@@ -427,7 +442,6 @@ function placerGlisse() {
   const actif = $('onglets').querySelector('[aria-current]');
   if (!actif?.offsetWidth) return;
   Object.assign($('onglets').firstElementChild.style, { width: `${actif.offsetWidth}px`, translate: `${actif.offsetLeft}px` });
-  $('onglets').scrollLeft = actif.offsetLeft - 20; // sur un téléphone, les onglets défilent
 }
 
 function rendreTout() {
@@ -448,7 +462,7 @@ function montrer(cote) {
 function ouvrir(mode) {
   if (document.body.dataset.mode === mode) return;
   document.body.dataset.mode = mode;
-  for (const e of document.querySelectorAll('.village, .panneau, .outils, .fonds, .onglets, .bascule')) e.inert = mode === 'accueil';
+  for (const e of document.querySelectorAll('.village, .panneau, .outils, .fonds, .pli, .bascule')) e.inert = mode === 'accueil';
   $('accueil').inert = mode !== 'accueil';
   if (mode === 'essai') window.scrollTo({ top: 0, behavior: 'instant' });
   else { Object.assign(vue, { appel: null, fin: null }); fermerDernier(); montrer('village'); rendreTelephone(); }
@@ -468,9 +482,29 @@ async function demander(question) {
 
 /* ---------- Événements ---------- */
 
-$('choix-village').innerHTML = [...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => `<option value="${v.id}">${html(v.nom)}</option>`).join('');
-$('choix-village').value = vue.village;
-$('choix-village').onchange = (e) => choisirVillage(e.target.value);
+document.body.insertAdjacentHTML('afterbegin', TISSUS);
+$('scene-gens').innerHTML = SCENE;
+$('langues').innerHTML = Object.entries(LANGUES).map(([k, [l]]) => `<button type="button" data-langue="${k}">${l}</button>`).join('');
+$('langues').onclick = (e) => { const l = e.target.dataset.langue; if (l) { vue.langue = l; rendreTelephone(); } };
+
+// Choisir un village : une galerie, avec le plan des vraies maisons de chacun.
+let suiteChoix = null;
+function choisir(suite) {
+  suiteChoix = suite;
+  $('chercher').value = '';
+  $('vignettes').innerHTML = [...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => {
+    const x = parPriorite(etat(), enAttente(etat(), v.id).filter((y) => y.statut))[0];
+    return `<button type="button" data-village="${v.id}" class="${x ? 'attend' : ''}"><canvas width="264" height="176"></canvas><b>${html(v.nom)}</b><span>${x ? html(x.libelle) : 'Rien en attente'}</span></button>`;
+  }).join('');
+  $('choix').showModal();
+  import('./batiments-vue.js').then((m) => { for (const b of $('vignettes').children) m.dessinerVillage(b.firstElementChild, parId[b.dataset.village]); }, () => {});
+}
+$('choisir').onclick = () => choisir((id) => { choisirVillage(id); carte.montrerVillage(id); });
+$('vignettes').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('choix').close(); suiteChoix(b.dataset.village); } };
+$('chercher').oninput = () => { const t = normaliser($('chercher').value); for (const b of $('vignettes').children) b.hidden = !normaliser(nomVillage(b.dataset.village)).includes(t); };
+$('chercher').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vignettes').querySelector('button:not([hidden])')?.click(); } };
+$('fermer-choix').onclick = () => $('choix').close();
+$('choix').onclick = (e) => { if (e.target === $('choix')) $('choix').close(); };
 $('clavier').innerHTML = [...'123456789*0#'].map((t) => `<button type="button" data-touche="${t}"${t === '*' ? ' aria-label="Étoile, revenir au début"' : t === '#' ? ' aria-label="Dièse"' : ''}>${t}</button>`).join('');
 $('clavier').onclick = (e) => { const t = e.target.closest('button')?.dataset.touche; if (t) appuyer(t); };
 $('decrocher').onclick = () => { vue.fin = null; vue.appel = creerAppel(vue.village, aConfirmer()); rendreTelephone(); direEtape(); if (!scenario.enCours) $('clavier').querySelector('.utile').focus({ preventScroll: true }); };
@@ -480,9 +514,31 @@ document.addEventListener('keydown', (e) => {
 });
 $('raccrocher').onclick = () => { vue.appel = null; dire(''); rendreTelephone(); };
 $('son').onchange = () => { if (vue.appel) direEtape(); else dire(''); };
-$('mode-message').onsubmit = (e) => { e.preventDefault(); envoyerMessage('SMS'); };
-$('exemples').innerHTML = MESSAGES.map((m) => `<button type="button">${html(m)}</button>`).join('');
-$('exemples').onclick = (e) => { if (e.target.tagName === 'BUTTON') { $('texte').value = e.target.textContent; envoyerMessage('SMS'); } };
+$('mode-message').onsubmit = (e) => { e.preventDefault(); envoyerMessage(vue.appareil === 'whatsapp' ? 'WhatsApp' : 'SMS'); };
+$('exemples').onclick = (e) => {
+  const texte = e.target.closest('button')?.dataset.texte;
+  if (!texte) return;
+  if (vue.appareil === 'whatsapp') envoyerVocal(texte); else { $('texte').value = texte; envoyerMessage('SMS'); }
+};
+// En français, le micro écoute vraiment, avec le service vocal du navigateur. Dans les autres langues, un exemple part.
+const Reconnaissance = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+function dicter() {
+  if (vue.enregistre) return;
+  const ecoute = new Reconnaissance(), repondre = (texte) => (vue.fils[vue.village + vue.appareil] ??= []).push(['mairie', texte]);
+  let entendu = '';
+  ecoute.lang = 'fr-FR';
+  ecoute.onresult = (e) => { entendu = e.results[0][0].transcript; };
+  ecoute.onerror = () => { repondre('Le micro n’a pas marché. Choisissez un exemple, ou écrivez.'); };
+  ecoute.onend = () => { vue.enregistre = null; if (entendu) envoyerMessage('vocal WhatsApp', entendu); else rendreTelephone(); };
+  vue.enregistre = 'parlez maintenant';
+  rendreTelephone();
+  ecoute.start();
+}
+$('vocal').onclick = (e) => {
+  if (vue.langue === 'fr' && Reconnaissance && e.isTrusted) { dicter(); return; }
+  const faits = (vue.fils[vue.village + vue.appareil] ?? []).map((x) => x[1]);
+  envoyerVocal(PHRASES[vue.langue].find((x) => !faits.includes(x)) ?? PHRASES[vue.langue][0]);
+};
 $('onglets').onclick = (e) => { const o = e.target.closest('button')?.dataset.onglet; if (o) ouvrirOnglet(o); };
 document.querySelector('.appareils').onclick = (e) => {
   const a = e.target.closest('button')?.dataset.appareil;
@@ -491,7 +547,9 @@ document.querySelector('.appareils').onclick = (e) => {
 $('voir-mairie').onclick = () => montrer('mairie');
 document.querySelector('.bascule').onclick = (e) => { const v = e.target.closest('button')?.dataset.vue; if (v) montrer(v); };
 function ouvrirOnglet(o) {
-  Object.assign(vue, { onglet: o, fiche: null });
+  Object.assign(vue, { onglet: o, fiche: null, semaine: 5 });
+  clearInterval(defile);
+  fermerDernier();
   rendreMairie();
   $('contenu').scrollTop = 0;
 }
@@ -505,6 +563,7 @@ $('contenu').onclick = (e) => {
   const b = e.target.closest('button[data-action]');
   if (!b) return;
   const { action, id, statut, village } = b.dataset;
+  if (action === 'jouer-semaines') { defiler(); return; }
   // La liste est redessinée : on rend le clavier à la même demande.
   const reprendre = () => $('contenu').querySelector(`button[data-id="${id}"], [data-cle="${id}"] ~ button`)?.focus({ preventScroll: true });
   if (action === 'statut') agir({ type: 'statut', id, statut }).then(reprendre);
@@ -514,6 +573,19 @@ $('contenu').onclick = (e) => {
   else if (action === 'question') demander(b.textContent);
   else if (action === 'imprimer') window.print();
 };
+// L'eau dans le temps : la carte s'allume et s'éteint semaine après semaine.
+function voirSemaine(n) {
+  vue.semaine = n;
+  if ($('semaine')) { $('semaine').value = n; $('quelle-semaine').textContent = quelleSemaine(); }
+  rendreCarte();
+}
+let defile = 0;
+function defiler() {
+  clearInterval(defile);
+  voirSemaine(0);
+  defile = setInterval(() => { if (vue.semaine >= 5 || vue.onglet !== 'eau') { clearInterval(defile); voirSemaine(5); } else voirSemaine(vue.semaine + 1); }, 1100);
+}
+$('contenu').oninput = (e) => { if (e.target.id === 'semaine') { clearInterval(defile); voirSemaine(Number(e.target.value)); } };
 $('contenu').onsubmit = (e) => {
   e.preventDefault();
   const d = new FormData(e.target);
@@ -533,7 +605,7 @@ scenario = creerScenario({
   montrer,
   precharger: (id) => carte.precharger(id),
   preparer(village, { garder = false } = {}) {
-    if (!garder) { ouvrir('essai'); vue.appareil = 'appel'; remettreAZero(); }
+    if (!garder) { ouvrir('essai'); plier('village', false); plier('panneau', false); vue.appareil = 'appel'; remettreAZero(); }
     choisirVillage(village);
   },
   dire(texte, avance) {
@@ -560,7 +632,31 @@ $('outils').onclick = (e) => {
   else if (b?.dataset.outil === 'moins') carte.zoomer(-1);
   else if (b?.dataset.outil === 'cadrer') carte.cadrer();
   else if (b?.dataset.outil === 'incliner') carte.incliner();
+  else if (b?.dataset.outil === 'nord') carte.nord();
+  else if (b?.dataset.outil === 'chercher') choisir((id) => voirVillage(id));
+  else if (b?.dataset.outil === 'seule') { const seule = b.getAttribute('aria-pressed') !== 'true'; plier('village', seule); plier('panneau', seule); }
 };
+
+// Chaque panneau se replie, et celui de la Mairie s'élargit en tirant son bord : la carte prend la place libre.
+const plie = (cote) => document.body.classList.contains(`sans-${cote}`);
+function plier(cote, oui) {
+  if (plie(cote) === oui) return;
+  document.body.classList.toggle(`sans-${cote}`, oui);
+  $(cote).inert = oui;
+  $(`pli-${cote}`).setAttribute('aria-expanded', String(!oui));
+  presse(document.querySelector('[data-outil="seule"]'), plie('village') && plie('panneau'));
+  vue.recadrer++;
+  rendreCarte();
+}
+for (const cote of ['village', 'panneau']) $(`pli-${cote}`).onclick = () => plier(cote, !plie(cote));
+const elargir = (px) => { document.querySelector('main').style.setProperty('--panneau', `${Math.round(Math.max(340, Math.min(px, innerWidth - 640)))}px`); placerGlisse(); };
+$('largeur').onpointerdown = (e) => {
+  $('largeur').setPointerCapture(e.pointerId);
+  document.body.classList.add('tire');
+  $('largeur').onpointermove = (m) => elargir(innerWidth - m.clientX);
+  $('largeur').onpointerup = $('largeur').onpointercancel = () => { $('largeur').onpointermove = null; document.body.classList.remove('tire'); vue.recadrer++; rendreCarte(); };
+};
+$('largeur').onkeydown = (e) => { const d = { ArrowLeft: 30, ArrowRight: -30 }[e.key]; if (d) { elargir($('panneau').offsetWidth + d); vue.recadrer++; rendreCarte(); } };
 $('fonds').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -590,7 +686,6 @@ source.surChangement = () => {
   if (!vue.appel) rendreTelephone();
   rendreMairie();
 };
-preparerDictee();
 rendreTout();
 document.body.dataset.mode = '';
 ouvrir(source.serveur ? 'essai' : 'accueil');
@@ -599,6 +694,9 @@ document.body.classList.add('pret');
 if (!source.serveur) {
   import('./batiments-vue.js').then((m) => quandVisible($('batiments'), () => m.dessinerBatiments($('batiments')), 0.2), () => {});
   quandVisible(document.querySelector('.mois'), () => document.querySelector('.mois').classList.add('pousse'));
-  const gares = ['appel', 'message', 'envoyer', 'coche'].map((n, i) => `<g class="gare" transform="translate(${150 + i * 300} 120)"><circle r="38"/><svg x="-17" y="-17" width="34" height="34">${icone(n)}</svg></g>`).join('');
-  $('boucle').innerHTML = `<svg viewBox="0 0 1200 170" aria-hidden="true"><path class="rail" d="M150 120H1050"/><path class="rail retour" d="M1050 82C1040 6 900 14 600 14S160 6 150 82"/><text x="600" y="48">Non, ça continue</text>${gares}<circle class="jeton" r="10"/></svg>`;
+  const bulles = [['wo', 'Ndox amul'], ['ff', 'Ndiyam alaa'], ['srr', 'Foofi ñaka']];
+  $('parleurs').innerHTML = bulles.map(([l, dit]) => `<figure data-langue="${l}"><blockquote lang="${l}">${dit}</blockquote>${habitant(QUI[l])}<figcaption><b>${LANGUES[l][0]}</b>${LANGUES[l][1]} %</figcaption></figure>`).join('');
+  const etapes = [['vocal', 'Le village parle', 'Une touche, un SMS ou un vocal. Woote note le village, le besoin et l’urgence.'], ['agent', 'La Mairie transmet', 'Les urgences d’abord. Si un message n’est pas clair, un agent le lit.'], ['repare', 'On répare', 'L’opérateur de l’eau ou les services annoncent que c’est fait.'], ['chef', 'Le village confirme', 'La Mairie rappelle le chef. Lui seul peut dire oui, c’est réglé.']];
+  $('etapes').innerHTML = etapes.map(([qui, titre, texte]) => `<li>${habitant(qui)}<h3>${titre}</h3><p>${texte}</p></li>`).join('');
+  $('verite-dessin').innerHTML = habitant('eleve');
 }

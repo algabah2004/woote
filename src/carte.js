@@ -1,11 +1,10 @@
-// La carte : de vraies photos satellite qu'on déplace, zoome et incline, avec un repère par village.
+// La carte : de vraies photos satellite qu'on déplace, zoome et incline, sans rien de collé dessus.
+// Quand un village attend une réponse, ce sont ses vraies maisons qui s'allument.
 // Moteur : MapLibre (dossier maplibre/). Photos : Esri World Imagery. Plan : OpenFreeMap et OpenStreetMap.
 // Sans internet, il reste l'image Sentinel-2 du dossier medias/ : la carte marche, avec moins de détail.
 // Limite : © contributeurs OpenStreetMap (ODbL). Elle est à valider avec la Mairie.
 import { AttributionControl, Map as Carte, Marker, Popup } from '../maplibre/maplibre-gl.mjs';
 import { SANS_NOM, VILLAGES, parId } from './villages.js';
-import { jauge } from './eau.js';
-import { besoin, icone } from './pictos.js';
 
 const COMMUNE = [[-16.1815,13.8757],[-16.1858,13.914],[-16.1937,13.9603],[-16.1776,13.9613],[-16.1699,13.9648],[-16.1678,13.9688],[-16.1699,13.9767],[-16.1687,13.9802],[-16.1562,13.9878],[-16.1515,13.9893],[-16.1361,13.9889],[-16.1304,13.9847],[-16.1166,13.97],[-16.1094,13.9709],[-16.1086,13.9782],[-16.1123,13.9896],[-16.1103,13.9909],[-16.1041,13.9908],[-16.0964,13.9799],[-16.0964,13.9714],[-16.0921,13.9604],[-16.0863,13.955],[-16.0791,13.9428],[-16.0788,13.9366],[-16.0943,13.9325],[-16.1002,13.9293],[-16.1014,13.9265],[-16.1002,13.9224],[-16.0912,13.9171],[-16.0891,13.9093],[-16.0903,13.9],[-16.0837,13.8952],[-16.0823,13.8916],[-16.0872,13.8853],[-16.1026,13.8848],[-16.1158,13.8702],[-16.1261,13.8643],[-16.1342,13.8705],[-16.144,13.8716],[-16.1501,13.8695],[-16.1588,13.8634],[-16.1666,13.8659],[-16.1777,13.8745],[-16.1815,13.8757]];
 
@@ -15,10 +14,12 @@ const objet = (type, coordinates, properties = {}) => ({ type: 'Feature', proper
 const groupe = (features) => ({ type: 'FeatureCollection', features });
 const coins = (o, n, e, s) => [[o, n], [e, n], [e, s], [o, s]];
 const VIDE = groupe([]);
+const OR = '#fff3a0', EAU = '#8fe3ff', PALE = '#f3ead8';
+const RESPIRE = (force) => ['interpolate', ['linear'], ['zoom'], 13, force, 15, 0]; // la lueur s'efface quand on s'approche
 const MONDE = [[-40, -10], [10, -10], [10, 40], [-40, 40], [-40, -10]];
 // De loin, les photos sont ternes : on les éclaircit. De près, on les laisse telles quelles.
 const selon = (loin, pres) => ['interpolate', ['linear'], ['zoom'], 12.5, loin, 15, pres];
-const photo = { 'raster-saturation': selon(0.3, 0.1), 'raster-contrast': selon(0.2, 0.03), 'raster-brightness-min': selon(0.16, 0.04), 'raster-fade-duration': 350 };
+const photo = { 'raster-saturation': selon(0.36, 0.3), 'raster-contrast': selon(0.2, 0.05), 'raster-brightness-min': selon(0.16, 0.06), 'raster-fade-duration': 350 };
 
 const TUILES = ['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
 
@@ -40,48 +41,46 @@ const STYLE = {
   },
   layers: [
     { id: 'sol', type: 'background', paint: { 'background-color': '#a38d68' } },
-    { id: 'secours-large', type: 'raster', source: 'secours-large', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.35 } },
-    { id: 'secours', type: 'raster', source: 'secours', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.35 } },
     { id: 'photos-fond', type: 'raster', source: 'photos-fond', paint: { 'raster-saturation': -0.25, 'raster-brightness-min': 0.14, 'raster-fade-duration': 0 } },
+    // L'image Sentinel du dossier : on la voit tout de suite, en attendant les photos, et elle reste si internet manque.
+    { id: 'secours-large', type: 'raster', source: 'secours-large', paint: { 'raster-saturation': -0.2, 'raster-fade-duration': 0 } },
+    { id: 'secours', type: 'raster', source: 'secours', paint: { 'raster-saturation': -0.2, 'raster-fade-duration': 0 } },
     { id: 'photos-loin', type: 'raster', source: 'photos-loin', paint: { ...photo, 'raster-fade-duration': 0 } },
     { id: 'photos', type: 'raster', source: 'photos', paint: photo },
-    { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#12302d', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.4, 15, 0.1] } },
-    { id: 'limite-halo', type: 'line', source: 'commune', layout: { 'line-join': 'round' }, paint: { 'line-color': '#d9fff4', 'line-width': 12, 'line-blur': 12, 'line-opacity': 0.45 } },
+    { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#2a2360', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.2, 15, 0.04] } },
+    { id: 'limite-halo', type: 'line', source: 'commune', layout: { 'line-join': 'round' }, paint: { 'line-color': '#2a2360', 'line-width': 9, 'line-blur': 8, 'line-opacity': 0.5 } },
     { id: 'limite', type: 'line', source: 'commune', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': 2.5, 'line-gradient': ['step', ['line-progress'], '#ffffff', 1, '#ffffff'] } },
-    { id: 'batiments', type: 'circle', source: 'batiments', paint: { 'circle-color': '#c9fff0', 'circle-opacity': 0, 'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 0.9, 14, 2, 17, 7, 19, 20], 'circle-blur': 0.2, 'circle-pitch-alignment': 'map' } },
-    { id: 'sans-nom', type: 'circle', source: 'sans-nom', layout: { visibility: 'none' }, paint: { 'circle-color': '#ffd98f', 'circle-opacity': 0.22, 'circle-stroke-color': '#ffd98f', 'circle-stroke-width': 2, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 60] } },
+    // La lueur au sol sous un village qui attend, puis ses maisons une par une. De près, elles s'effacent pour laisser voir la photo.
+    { id: 'lueur', type: 'heatmap', source: 'batiments', maxzoom: 15.5, filter: ['in', ['get', 'v'], ['literal', []]], paint: {
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,200,69,0)', 0.3, 'rgba(255,200,69,.16)', 1, 'rgba(255,214,110,.5)'],
+      'heatmap-weight': 0.5, 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.16, 12, 0.3, 14, 0.75], 'heatmap-radius': ['interpolate', ['exponential', 1.8], ['zoom'], 10, 8, 12, 20, 14, 44, 15.5, 80],
+      'heatmap-opacity': RESPIRE(0.9) } },
+    { id: 'batiments', type: 'circle', source: 'batiments', paint: { 'circle-color': PALE, 'circle-color-transition': { duration: 500, delay: 0 }, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 14.2, 0.9, 15.8, 0], 'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 0.6, 12, 1.4, 14, 2.8, 17, 8], 'circle-pitch-alignment': 'map' } },
+    { id: 'sans-nom', type: 'circle', source: 'sans-nom', layout: { visibility: 'none' }, paint: { 'circle-color': '#f7a8bd', 'circle-opacity': 0.25, 'circle-stroke-color': '#ffd0dd', 'circle-stroke-width': 2, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 60] } },
   ],
 };
 
 // Ce que disent les villages pendant le survol de l'accueil. Messages d'exemple.
 const PAROLES = [
-  ['ngiagne', 'ecole', 'le toit de l’école est tombé', 'École à réparer'],
-  ['lohene', 'eau', 'ndox amul ñetti fan', 'Pas d’eau depuis trois jours'],
-  ['mboudaye-serer', 'sante', 'probleme au poste de santé', 'Poste de santé à réparer'],
-  ['taiba-nianghene', 'piste', 'la piste est coupé, les charette ne passe plus', 'Piste coupée'],
-  ['ndiobene', 'naissance', 'naissance d’une fille ce matin', 'Naissance à déclarer'],
+  { id: 'lohene', qui: 'chef', langue: 'wolof', nature: 'eau', dit: 'ndox amul ñetti fan', compris: 'Pas d’eau depuis trois jours' },
+  { id: 'ndondiaye-peul', qui: 'berger', langue: 'pulaar', nature: 'piste', dit: 'laawol ngol bonii gila hanki', compris: 'Piste abîmée depuis hier' },
+  { id: 'mboudaye-serer', qui: 'vocal', langue: 'sérère', nature: 'eau', dit: 'foofi ñaka depuis trois jours', compris: 'Pas d’eau depuis trois jours' },
+  { id: 'ndiobene', qui: 'mere', langue: 'français', nature: 'naissance', dit: 'naissance d’une fille ce matin', compris: 'Naissance à déclarer' },
 ];
 
 /**
  * @param {HTMLElement} zone
- * @param {{surChoix:(id:string|null)=>void, marges:()=>object}} o  « marges » dit la place prise par les panneaux posés sur la carte.
+ * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surRotation:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
  */
-export function creerCarte(zone, { surChoix, marges }) {
-  let vue = null, cadre = '', accueil = null, parole = null, fond = 'satellite', batimentsVus = false;
+export function creerCarte(zone, { surChoix, marges, surParole, surRotation }) {
+  let vue = null, cadre = '', accueil = null, parole = false, fond = 'satellite', batimentsVus = false;
   const centre = (id) => [parId[id].lon, parId[id].lat];
   const carte = new Carte({
-    container: zone, style: STYLE, center: centre(PAROLES[0][0]), zoom: 15.6, pitch: 54, bearing: -24,
+    container: zone, style: STYLE, center: centre(PAROLES[0].id), zoom: 15.6, pitch: 54, bearing: -24,
     minZoom: 6, maxZoom: 19, maxPitch: 68, cancelPendingTileRequestsWhileZooming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
   });
   carte.addControl(new AttributionControl({ compact: false }), 'bottom-left');
-  // Pas d'internet : l'image du dossier remplace les photos.
-  let photosVues = false, secours = false;
-  carte.on('data', (e) => { if (e.sourceId === 'photos' && e.tile?.state === 'loaded') photosVues = true; });
-  carte.on('error', (e) => {
-    if (e.sourceId !== 'photos' || photosVues || secours) return;
-    secours = true;
-    for (const id of ['secours-large', 'secours']) carte.setLayoutProperty(id, 'visibility', fond === 'satellite' ? 'visible' : 'none');
-  });
+  carte.on('error', () => {}); // Une photo qui ne vient pas n'est pas une panne : l'image du dossier est dessous.
 
   // En attendant les premières photos, la page montre une image fixe du même endroit.
   const prete = () => zone.classList.add('prete');
@@ -96,10 +95,10 @@ export function creerCarte(zone, { surChoix, marges }) {
     b.dataset.id = v.id;
     b.className = 'repere';
     b.style.setProperty('--rang', i);
-    b.innerHTML = `<span class="signe"></span><span class="nom">${v.nom}</span>`;
+    b.innerHTML = `<span class="signe"></span><span class="nom"><b>${v.nom}</b><span></span></span>`;
     b.addEventListener('click', (e) => { e.stopPropagation(); surChoix(v.id); });
     new Marker({ element: b }).setLngLat([v.lon, v.lat]).addTo(carte);
-    return [v.id, { v, b, signe: b.firstElementChild, nom: b.lastElementChild, place: 0, largeur: 0, taille: 10, poids: 0 }];
+    return [v.id, { v, b, signe: b.firstElementChild, nom: b.lastElementChild, place: 0, largeur: 0, poids: 0 }];
   }));
   carte.on('click', (e) => {
     const g = batimentsVus && carte.queryRenderedFeatures(e.point, { layers: ['sans-nom'] })[0];
@@ -107,34 +106,42 @@ export function creerCarte(zone, { surChoix, marges }) {
     else surChoix(null);
   });
 
-  function dessinerSigne(r) {
-    const { v, b, signe } = r;
+  // Le nom du village, et dessous, en mots, ce qu'il attend.
+  function ecrireNom(r) {
+    const { v, b, nom } = r, eau = vue.mode === 'eau';
     const jours = vue.jours(v.id), attente = vue.attente(v.id), alerte = vue.alerte(v.id), choisi = vue.choisi === v.id;
-    const besoins = [...new Map(attente.map((x) => [besoin(x), x])).entries()];
-    const eau = vue.mode === 'eau';
-    const dessin = eau ? jauge(jours) : besoins.map(([n, x]) => `<i class="pastille t-${n}${x.urgence === 'haute' && x.statut !== 'a_confirmer' ? ' pleine' : ''}">${icone(n)}</i>`).join('');
-    if (signe.dataset.dessin !== dessin) {
-      signe.innerHTML = dessin;
-      if (signe.dataset.dessin !== undefined && dessin) signe.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.18)', offset: 0.6 }, { transform: 'none' }], { duration: calme ? 0 : 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
-      signe.dataset.dessin = dessin;
-    }
-    b.className = `${[...b.classList].filter((c) => /^maplibre|^onde|^regle$/.test(c)).join(' ')} repere${alerte ? ' alerte' : ''}${choisi ? ' choisi' : ''}${dessin ? ' plein' : ''}${eau ? ' eau' : ''}`;
-    b.setAttribute('aria-label', `${v.nom} : ${attente.length ? `${attente.length} demande${attente.length > 1 ? 's' : ''} en cours` : 'rien en attente'}, ${jours === null ? 'pas encore de réponse sur l’eau' : `${jours} jour${jours > 1 ? 's' : ''} d’eau cette semaine`}`);
-    r.taille = eau ? 38 : dessin ? 40 : 12;
-    r.cote = eau ? 38 : dessin ? 40 + (besoins.length - 1) * 26 : 12;
-    r.poids = (choisi ? 8 : 0) + (v.id === 'ndiedieng' ? 4 : 0) + (alerte ? 2 : 0) + (dessin && !eau ? 1 : 0);
+    const x = attente[0], n = (j, mot) => `${j} ${mot}${j > 1 ? 's' : ''}`;
+    const quoi = eau ? (jours === null ? '' : `${n(jours, 'jour')} d’eau`) : x ? `${x.libelle}${x.jours ? `, ${n(x.jours, 'jour')}` : ''}${attente.length > 1 ? `, et ${attente.length - 1} autre${attente.length > 2 ? 's' : ''}` : ''}` : '';
+    if (nom.lastElementChild.textContent !== quoi) { nom.lastElementChild.textContent = quoi; r.largeur = 0; }
+    const allume = eau ? jours !== null && jours < 3 : Boolean(x);
+    b.className = `${[...b.classList].filter((c) => /^maplibre|^onde|^regle$/.test(c)).join(' ')} repere${alerte ? ' alerte' : ''}${choisi ? ' choisi' : ''}${allume ? ' allume' : ''}${eau ? ' eau' : ''}`;
+    b.setAttribute('aria-label', `${v.nom} : ${attente.length ? `${attente.length} demande${attente.length > 1 ? 's' : ''} en cours` : 'rien en attente'}, ${jours === null ? 'pas encore de réponse sur l’eau' : `${n(jours, 'jour')} d’eau cette semaine`}`);
+    r.poids = (choisi ? 8 : 0) + (v.id === 'ndiedieng' ? 4 : 0) + (alerte ? 3 : 0) + (allume ? 2 : 0);
+    r.couleur = allume ? OR : eau && jours !== null ? EAU : PALE;
   }
+
+  // Allume les maisons : en braise pour un village qui attend, bleu pour un village qui a de l'eau.
+  function allumer() {
+    if (!carte.getLayer('lueur')) return;
+    const par = (c) => VILLAGES.filter((v) => reperes.get(v.id).couleur === c).map((v) => v.id);
+    const plan = fond === 'plan', cas = [[OR, plan ? '#c62f66' : OR], [EAU, plan ? '#2f7fc9' : EAU]].flatMap(([c, teinte]) => (par(c).length ? [par(c), teinte] : []));
+    const reste = plan ? '#8d84c4' : PALE;
+    carte.setPaintProperty('batiments', 'circle-color', cas.length ? ['match', ['get', 'v'], ...cas, reste] : reste);
+    carte.setFilter('lueur', ['in', ['get', 'v'], ['literal', accueil ? [] : par(OR)]]);
+  }
+  // La lueur respire doucement.
+  if (!calme) setInterval(() => { if (!document.hidden && vue && !accueil && !carte.isMoving() && carte.getLayer('lueur')) carte.setPaintProperty('lueur', 'heatmap-opacity', RESPIRE(0.78 + 0.2 * Math.sin(performance.now() / 520)), { validate: false }); }, 90);
 
   // Place chaque nom à côté de son repère, sans jamais en couvrir un autre. Les plus importants d'abord.
   function placerNoms() {
     if (!vue || accueil) return;
     const tous = [...reperes.values()].map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
-    const pris = tous.map(({ r, p }) => [p.x - r.cote / 2, p.y - r.taille / 2, p.x + r.cote / 2, p.y + r.taille / 2]);
-    const m = marges(), gauche = Math.max(4, m.left - 60), droite = zone.clientWidth - Math.max(4, m.right - 60); // jamais un nom coupé par un panneau
+    const pris = tous.filter(({ r }) => r.couleur === OR).map(({ p }) => [p.x - 15, p.y - 5, p.x + 15, p.y + 5]); // un nom ne cache pas les maisons allumées
+    const m = marges(), gauche = Math.max(4, m.left - 62), droite = zone.clientWidth - Math.max(4, m.right - 30); // jamais un nom coupé par un panneau
     const libre = (a) => a[0] > gauche && a[2] < droite && pris.every((q) => a[2] < q[0] || a[0] > q[2] || a[3] < q[1] || a[1] > q[3]);
     for (const { r, p } of tous.sort((a, b) => b.r.poids - a.r.poids)) {
-      r.largeur ||= r.nom.offsetWidth;
-      const l = r.largeur + 4, h = 19, bas = r.taille / 2 + h / 2 + 4, cote = r.cote / 2 + l / 2 + 4;
+      if (!r.largeur) { r.largeur = r.nom.offsetWidth; r.hauteur = r.nom.offsetHeight; }
+      const l = r.largeur + 6, h = r.hauteur, bas = h / 2 + 8, cote = l / 2 + (r.couleur === OR ? 18 : 10);
       const essais = [[0, bas], [cote, 0], [-cote, 0], [0, -bas]];
       const ordre = [r.place, 0, 1, 2, 3]; // la place déjà prise d'abord, pour que les noms ne sautent pas
       const boite = ([dx, dy]) => [p.x + dx - l / 2, p.y + dy - h / 2, p.x + dx + l / 2, p.y + dy + h / 2];
@@ -149,6 +156,7 @@ export function creerCarte(zone, { surChoix, marges }) {
   let prevu = 0;
   const bientot = () => { prevu ||= requestAnimationFrame(() => { prevu = 0; placerNoms(); }); };
   carte.on('move', bientot);
+  carte.on('rotate', () => surRotation(carte.getBearing()));
   carte.on('resize', () => { if (!accueil && vue) { cadrer(true); bientot(); } });
   document.fonts?.ready.then(() => { for (const r of reperes.values()) r.largeur = 0; bientot(); });
 
@@ -166,7 +174,7 @@ export function creerCarte(zone, { surChoix, marges }) {
 
   function cadrer(saut = false) {
     const padding = marges(), duration = saut || calme ? 0 : 1900;
-    if (vue.zoom) { carte.flyTo({ center: centre(vue.zoom), zoom: 16.2, pitch: 52, bearing: -18, padding, duration, curve: 1.3 }); return; }
+    if (vue.zoom) { carte.flyTo({ center: centre(vue.zoom), zoom: 16, pitch: 52, bearing: -18, padding, duration, curve: 1.3 }); return; }
     carte.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     const c = carte.cameraForBounds(BORDS, { padding, bearing: 0 });
     if (c) carte.flyTo({ ...c, pitch: 0, bearing: 0, duration, curve: 1.2 });
@@ -178,25 +186,21 @@ export function creerCarte(zone, { surChoix, marges }) {
     const pause = (ms) => new Promise((ok, non) => { const t = setTimeout(ok, ms); fin.signal.addEventListener('abort', () => { clearTimeout(t); non(fin.signal.reason); }, { once: true }); });
     const tourner = async () => {
       for (let i = 0; ; i = (i + 1) % PAROLES.length) {
-        const [id, nature, dit, compris] = PAROLES[i];
-        const but = { center: centre(id), zoom: 15.7, pitch: 54, bearing: -24 + i * 31, padding: marges() };
-        if (i || parole) { parole?.remove(); carte.flyTo({ ...but, duration: 5200, curve: 1.15 }); await pause(4700); } else carte.jumpTo(but);
+        const p = PAROLES[i];
+        const but = { center: centre(p.id), zoom: 15.9, pitch: 54, bearing: -24 + i * 31, padding: marges() };
+        if (i || parole) { surParole(null); carte.flyTo({ ...but, duration: 5200, curve: 1.15 }); await pause(4700); } else carte.jumpTo(but);
         while (!zone.classList.contains('prete')) await pause(150); // la première photo d'abord, le vol ensuite
         await pause(700);
-        const e = document.createElement('div');
-        e.className = `parole t-${nature}`;
-        e.innerHTML = `<div><span>${parId[id].nom}</span><p>${[...dit].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('')}</p><b style="--n:${dit.length}">${icone(nature)}${compris}</b></div>`;
-        parole = new Marker({ element: e, anchor: 'bottom' }).setLngLat(centre(id)).addTo(carte);
+        parole = true;
+        surParole(p);
         if (calme) return;
         carte.easeTo({ bearing: but.bearing + 16, duration: 8000, easing: (t) => t });
-        demander(centre(PAROLES[(i + 1) % PAROLES.length][0]), [[14, 1, 1], [15, 2, 1], [16, 2, 2], [17, 2, 2]]); // le prochain arrêt
+        demander(centre(PAROLES[(i + 1) % PAROLES.length].id), [[14, 1, 1], [15, 2, 1], [16, 2, 2], [17, 2, 2]]); // le prochain arrêt
         await pause(7000);
-        e.classList.add('part');
-        await pause(350);
       }
     };
     tourner().catch(() => {});
-    return () => { fin.abort(new Error('fin')); parole?.remove(); parole = null; carte.stop(); };
+    return () => { fin.abort(new Error('fin')); parole = false; surParole(null); carte.stop(); };
   }
 
   // La limite de la commune se dessine, puis les repères se posent.
@@ -232,26 +236,32 @@ export function creerCarte(zone, { surChoix, marges }) {
     }
     // Sur les photos : les pistes en fin trait blanc, et le nom des lieux autour de la commune.
     carte.addLayer({ id: 'photo-pistes', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'path'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff6e4', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 0.22], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 5] } }, 'dehors');
-    carte.addLayer({ id: 'photo-noms', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 8, filter: ['all', ['in', ['get', 'class'], ['step', ['zoom'], ['literal', ['city', 'town']], 13, ['literal', ['city', 'town', 'village']]]], ailleurs], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'village', 12, 15] }, paint: { 'text-color': '#ffffff', 'text-opacity': 0.8, 'text-halo-color': 'rgba(18,48,45,.7)', 'text-halo-width': 1.2 } });
+    carte.addLayer({ id: 'photo-noms', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 8, filter: ['all', ['in', ['get', 'class'], ['step', ['zoom'], ['literal', ['city', 'town']], 13, ['literal', ['city', 'town', 'village']]]], ailleurs], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'village', 12, 15] }, paint: { 'text-color': '#ffffff', 'text-opacity': 0.8, 'text-halo-color': 'rgba(42,35,96,.7)', 'text-halo-width': 1.2 } });
     couches.satellite.push('photo-pistes', 'photo-noms');
     choisirFond(fond);
   }
   function choisirFond(f) {
     fond = f;
     zone.dataset.fond = f;
+    if (vue) allumer();
     if (!couches.plan.length) return; // le plan n'est pas encore là : il prendra ce choix en arrivant
     for (const [k, ids] of Object.entries(couches)) for (const id of ids) carte.setLayoutProperty(id, 'visibility', k === f ? 'visible' : 'none');
-    if (secours) for (const id of ['secours-large', 'secours']) carte.setLayoutProperty(id, 'visibility', f === 'satellite' ? 'visible' : 'none');
-    carte.setPaintProperty('dehors', 'fill-color', f === 'plan' ? '#9fc4ba' : '#12302d');
-    carte.setPaintProperty('limite-halo', 'line-color', f === 'plan' ? '#0e7c73' : '#d9fff4');
-    carte.setPaintProperty('batiments', 'circle-color', f === 'plan' ? '#0e7c73' : '#c9fff0');
+    for (const id of ['secours-large', 'secours']) carte.setLayoutProperty(id, 'visibility', f === 'satellite' ? 'visible' : 'none');
+    carte.setPaintProperty('dehors', 'fill-color', f === 'plan' ? '#b9aef0' : '#2a2360');
   }
   carte.on('load', () => {
     demander(centre('ndiedieng'), [[12, 2, 2], [13, 4, 3]]); // la vue d'ensemble, qui suit l'accueil
+    if (vue) allumer();
     chargerPlan().catch(() => {});
     import('./batiments.js').then(({ BATIMENTS: b }) => {
       const points = [];
-      for (let i = 0; i < b.length; i += 3) points.push(objet('Point', [-16.215 + b[i] / 108046, 14.007 - b[i + 1] / 110600]));
+      // Chaque maison appartient au village le plus proche, à moins d'un kilomètre.
+      const lieux = VILLAGES.map((v) => [v.id, (v.lon + 16.215) * 108046, (14.007 - v.lat) * 110600]);
+      for (let i = 0; i < b.length; i += 3) {
+        let v = '', d = 1000;
+        for (const [id, x, y] of lieux) { const e = Math.hypot(b[i] - x, b[i + 1] - y); if (e < d) { d = e; v = id; } }
+        points.push(objet('Point', [-16.215 + b[i] / 108046, 14.007 - b[i + 1] / 110600], { v }));
+      }
       carte.getSource('batiments').setData(groupe(points));
     }, () => {});
   });
@@ -260,7 +270,8 @@ export function creerCarte(zone, { surChoix, marges }) {
     /** @param {{mode:string, zoom:string|null, choisi:string, recadrer:number, alerte:Function, jours:Function, attente:Function}} v */
     montrer(v) {
       vue = v;
-      for (const r of reperes.values()) dessinerSigne(r);
+      for (const r of reperes.values()) ecrireNom(r);
+      allumer();
       // On ne bouge la caméra que si l'histoire change de lieu : sinon, elle reste où le visiteur l'a mise.
       const voulu = `${v.zoom} ${v.recadrer}`;
       if (!accueil && voulu !== cadre) cadrer(!cadre);
@@ -270,10 +281,11 @@ export function creerCarte(zone, { surChoix, marges }) {
     survoler(oui) {
       if (oui === Boolean(accueil)) { if (vue && !oui) { prete(); cadrer(true); } return; } // avec le serveur, on arrive sans passer par l'accueil
       zone.classList.toggle('en-accueil', oui);
-      if (oui) { accueil = survoler(); return; }
+      if (oui) { accueil = survoler(); if (vue) allumer(); return; }
       accueil();
       accueil = null;
       if (!vue) return;
+      allumer();
       cadre = `${vue.zoom} ${vue.recadrer}`;
       cadrer();
       reveler();
@@ -294,11 +306,13 @@ export function creerCarte(zone, { surChoix, marges }) {
     },
     zoomer(n) { carte.easeTo({ zoom: carte.getZoom() + n, duration: calme ? 0 : 350 }); },
     incliner() { const plat = carte.getPitch() < 20; carte.easeTo({ pitch: plat ? 58 : 0, bearing: plat ? -20 : 0, duration: calme ? 0 : 900 }); return plat; },
+    nord() { carte.easeTo({ bearing: 0, pitch: 0, duration: calme ? 0 : 600 }); },
+    /** Passe au-dessus d'un village sans ouvrir sa fiche. */
+    montrerVillage(id) { carte.flyTo({ center: centre(id), zoom: 14.6, pitch: 40, bearing: -12, padding: marges(), duration: calme ? 0 : 1700, curve: 1.3 }); },
     cadrer() { cadrer(); },
     fond: choisirFond,
     batiments(oui) {
       batimentsVus = oui;
-      carte.setPaintProperty('batiments', 'circle-opacity', oui ? 0.85 : 0);
       carte.setLayoutProperty('sans-nom', 'visibility', oui ? 'visible' : 'none');
     },
     precharger(id) { demander(centre(id), [[15, 1, 1], [16, 2, 1], [17, 3, 2]]); },

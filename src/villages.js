@@ -39,3 +39,8 @@ export const nomVillage = (id) => (estVillage(id) ? parId[id].nom : 'Village inc
 // Groupes d'au moins 20 bâtiments, à plus de 400 m de tout village nommé dans OpenStreetMap :
 // [longitude, latitude, bâtiments]. Leur nom est à demander à la Mairie.
 export const SANS_NOM = [[-16.1696, 13.8843, 258], [-16.1598, 13.9635, 124], [-16.09, 13.8931, 123], [-16.1717, 13.9477, 107], [-16.0999, 13.8957, 95], [-16.135, 13.8929, 84], [-16.1356, 13.9128, 79], [-16.1427, 13.9612, 76], [-16.1302, 13.9676, 67], [-16.1526, 13.9654, 67], [-16.1389, 13.8949, 51], [-16.1466, 13.9612, 48], [-16.1224, 13.8769, 47], [-16.1527, 13.9123, 42]];
+
+// Les langues les plus parlées dans la région de Kaolack : recensement RGPH-5 de 2023 (ANSD), population de 3 ans ou plus.
+export const LANGUES = { wo: ['Wolof', 69], ff: ['Pulaar', 16], srr: ['Sérère', 11], fr: ['Français', 0] };
+/** Langue proposée au départ. Le nom du village guide ; la vraie langue est à demander à chaque chef. */
+export const langueDe = (id) => (/serer/.test(id) ? 'srr' : /peul|diallo/.test(id) ? 'ff' : 'wo');

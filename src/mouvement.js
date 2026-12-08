@@ -29,8 +29,8 @@ export function signal(depart, cible, arrivee) {
       const [x, y] = point(u), force = 1 - i / 70;
       c.beginPath();
       c.arc(x, y, 1 + 5 * force * force, 0, 7);
-      c.fillStyle = `rgba(${i < 4 ? '255,255,255' : '178,255,234'},${force * force})`;
-      c.shadowColor = '#6ff0cf';
+      c.fillStyle = `rgba(${i < 4 ? '255,255,255' : '255,208,80'},${force * force})`;
+      c.shadowColor = '#ffb52e';
       c.shadowBlur = i < 12 ? 18 : 0;
       c.fill();
     }

@@ -35,7 +35,7 @@ const SERVICE = {
   eau: 'l’opérateur de l’eau et au comité de suivi',
   pannes: 'la voirie et aux équipements de la Mairie',
 };
-const CANAUX = ['appel', 'SMS', 'WhatsApp', 'message vocal', 'message'];
+const CANAUX = ['appel', 'SMS', 'WhatsApp', 'vocal WhatsApp', 'message vocal', 'message'];
 const RANG = { haute: 0, moyenne: 1, basse: 2, aucune: 3 };
 
 export function etatVide() {

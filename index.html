@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Woote, le village appelle, la Mairie agit</title>
-<meta name="description" content="Prototype pour la commune de Ndiédieng : un chef de village répond à un appel ou envoie un message, et la Mairie voit aussitôt ce qui manque : eau, pistes, écoles, santé, état civil.">
-<meta name="theme-color" content="#0e7c73">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230e7c73'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M21 41a16 16 0 0 1 0-18M43 23a16 16 0 0 1 0 18'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="description" content="Prototype pour la commune de Ndiédieng : un chef de village répond à un appel, écrit ou envoie un vocal WhatsApp dans sa langue, et la Mairie voit aussitôt ce qui manque : eau, pistes, écoles, santé, état civil.">
+<meta name="theme-color" content="#2a2360">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232a2360'/%3E%3Cg fill='none' stroke='%23ffc845' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M21 41a16 16 0 0 1 0-18M43 23a16 16 0 0 1 0 18'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffc845'/%3E%3C/svg%3E">
 <link rel="preload" href="polices/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="maplibre/maplibre-gl.css">
@@ -21,6 +21,7 @@
 <link rel="modulepreload" href="src/carte.js">
 <link rel="modulepreload" href="src/eau.js">
 <link rel="modulepreload" href="src/pictos.js">
+<link rel="modulepreload" href="src/gens.js">
 <link rel="modulepreload" href="src/scenario.js">
 <link rel="modulepreload" href="src/mouvement.js">
 <link rel="modulepreload" href="src/source.js">
@@ -28,26 +29,27 @@
 <body data-mode="accueil">
 <main class="scene" data-vue="village">
   <div class="carte" id="carte"></div>
-  <div class="voile" aria-hidden="true"></div>
-
-  <header class="barre">
-    <button type="button" class="logo" id="logo" aria-label="Woote, revenir à l’accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.500"/></svg>Woote</button>
-    <nav class="onglets" id="onglets" aria-label="Rubriques de la Mairie"></nav>
-    <button type="button" class="bouton clair" id="rejouer" data-icone="lecture">Démonstration</button>
-  </header>
 
   <section class="accueil" id="accueil">
+    <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.5"/></svg>Woote</div>
     <h1>Le village appelle, la&nbsp;Mairie agit.</h1>
-    <p>À Ndiédieng, un chef de village donne des nouvelles avec un téléphone simple, sans internet. Eau, piste, école, santé, naissance : la Mairie voit tout de suite qui attend quoi.</p>
-    <div class="appels"><button type="button" class="bouton fort" id="jouer" data-icone="lecture" disabled>Voir la démonstration</button><button type="button" class="bouton clair" id="essayer" disabled>Essayer moi-même</button></div>
+    <p>À Ndiédieng, on signale une panne d’eau, une piste coupée ou une naissance en parlant sa langue. Un téléphone simple suffit, un vocal WhatsApp marche aussi.</p>
+    <div class="appels"><button type="button" class="bouton fort" id="jouer" disabled>Voir la démonstration</button><button type="button" class="bouton clair" id="essayer" disabled>Essayer moi-même</button></div>
+    <div id="scene-gens"></div>
   </section>
+  <div class="parole" id="parole" hidden></div>
 
-  <section class="village" aria-label="Au village">
+  <section class="village" id="village" aria-label="Au village">
+    <header class="barre"><button type="button" class="logo" id="logo" aria-label="Woote, revenir à l’accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.500"/></svg>Woote</button>
+      <button type="button" class="bouton clair" id="rejouer">Démonstration</button></header>
+    <div class="portrait" id="portrait" aria-hidden="true"></div>
     <div class="qui-suis-je">
-      <label>Chef de village à <select id="choix-village"></select></label>
-      <div class="appareils" role="group" aria-label="Façon de répondre">
+      <button type="button" class="choisir" id="choisir" aria-haspopup="dialog"><span>Vous êtes à</span><b id="nom-village"></b><em>Changer</em></button>
+      <div class="langues" id="langues" role="group" aria-label="Langue parlée"></div>
+      <div class="appareils" role="group" aria-label="Façon de parler à la Mairie">
         <button type="button" data-appareil="appel" aria-pressed="true">Appel</button>
-        <button type="button" data-appareil="message" aria-pressed="false">Message</button>
+        <button type="button" data-appareil="message" aria-pressed="false">SMS</button>
+        <button type="button" data-appareil="whatsapp" aria-pressed="false">WhatsApp</button>
       </div>
     </div>
     <div class="telephone" id="telephone">
@@ -61,36 +63,49 @@
         <div class="clavier" id="clavier"></div>
       </div>
       <form id="mode-message" hidden>
-        <label class="cache" for="texte">Votre message, en wolof ou en français</label>
-        <div class="saisie"><textarea id="texte" rows="2" maxlength="500" placeholder="En wolof ou en français"></textarea>
-          <button type="button" class="dicter" id="dicter" data-icone="micro" aria-label="Dicter" hidden></button>
-          <button type="submit" class="decrocher" id="envoyer" data-icone="envoyer" aria-label="Envoyer"></button></div>
+        <label class="cache" for="texte">Votre message</label>
+        <div class="saisie"><textarea id="texte" rows="1" maxlength="500" placeholder="Écrire"></textarea>
+          <button type="submit" class="envoyer" id="envoyer" data-icone="envoyer" aria-label="Envoyer"></button>
+          <button type="button" class="vocal" id="vocal" data-icone="micro" aria-label="Envoyer un vocal d’exemple"></button></div>
         <div class="exemples" id="exemples" aria-label="Messages d’exemple"></div>
       </form>
     </div>
     <label class="son"><input type="checkbox" id="son"> Son et voix en français</label>
     <button type="button" class="bouton fort voir-mairie" id="voir-mairie" hidden>Voir ce que reçoit la Mairie</button>
   </section>
+  <button type="button" class="pli" id="pli-village" aria-controls="village" aria-expanded="true" aria-label="Replier le téléphone" data-icone="bas"></button>
 
-  <div class="dernier" id="dernier" aria-live="polite" hidden></div>
-
-  <section class="panneau" aria-label="À la Mairie"><div id="contenu"></div>
+  <section class="panneau" id="panneau" aria-label="À la Mairie">
+    <div class="largeur" id="largeur" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"></div>
+    <nav class="onglets" id="onglets" aria-label="Rubriques de la Mairie"></nav>
+    <div class="dernier" id="dernier" aria-live="polite" hidden></div>
+    <div id="contenu"></div>
     <p class="mode"><span id="mode">Appels simulés, demandes fictives.</span> <button type="button" class="lien" id="recommencer">Remettre à zéro</button></p></section>
+  <button type="button" class="pli" id="pli-panneau" aria-controls="panneau" aria-expanded="true" aria-label="Replier la Mairie" data-icone="bas"></button>
 
   <div class="outils" id="outils" role="group" aria-label="Commandes de la carte">
-    <div class="pile"><button type="button" data-outil="plus" data-icone="plus" aria-label="Zoomer"></button><button type="button" data-outil="moins" data-icone="moins" aria-label="Dézoomer"></button></div>
-    <div class="pile"><button type="button" data-outil="incliner" data-icone="cube" aria-label="Incliner la carte" aria-pressed="false"></button><button type="button" data-outil="cadrer" data-icone="cadrer" aria-label="Revoir toute la zone"></button></div>
+    <button type="button" data-outil="chercher" data-icone="loupe" aria-label="Chercher un village" title="Chercher un village"></button>
+    <button type="button" data-outil="plus" data-icone="plus" aria-label="Zoomer" title="Zoomer"></button><button type="button" data-outil="moins" data-icone="moins" aria-label="Dézoomer" title="Dézoomer"></button>
+    <button type="button" data-outil="nord" aria-label="Remettre le nord en haut" title="Remettre le nord en haut"><svg class="boussole" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l6 13H10Z" fill="#c62f66"/><path d="M16 29l6-13H10Z" fill="#b9aef0"/></svg></button>
+    <button type="button" data-outil="incliner" aria-label="Voir en relief" title="Voir en relief">3D</button><button type="button" data-outil="cadrer" data-icone="cadrer" aria-label="Revoir toute la zone" title="Revoir toute la zone"></button>
+    <button type="button" data-outil="seule" data-icone="agrandir" aria-pressed="false" aria-label="Carte seule" title="Carte seule"></button>
   </div>
   <div class="fonds" id="fonds" role="group" aria-label="Fond de carte">
-    <button type="button" data-fond="satellite" aria-pressed="true">Satellite</button><button type="button" data-fond="plan" aria-pressed="false">Plan</button><button type="button" data-batiments aria-pressed="false">Bâtiments</button>
+    <button type="button" data-fond="satellite" aria-pressed="true">Satellite</button><button type="button" data-fond="plan" aria-pressed="false">Plan</button><button type="button" data-batiments aria-pressed="false">Lieux sans nom</button>
   </div>
 
   <div class="bascule" role="group" aria-label="Choisir la vue">
-    <button type="button" data-vue="village" data-icone="decrocher" aria-pressed="true">Au village</button>
-    <button type="button" data-vue="mairie" data-icone="carte" aria-pressed="false">À la Mairie<span id="pastille" hidden><span class="cache"> (nouveau)</span></span></button>
+    <button type="button" data-vue="village" aria-pressed="true">Au village</button>
+    <button type="button" data-vue="mairie" aria-pressed="false">À la Mairie<span id="pastille" hidden><span class="cache"> (nouveau)</span></span></button>
   </div>
   <div class="sous-titre" id="sous-titre" hidden><p aria-live="polite"></p><button type="button" id="arreter">Arrêter</button><i aria-hidden="true"></i></div>
 </main>
+
+<dialog class="choix" id="choix" aria-labelledby="choix-titre">
+  <header><h2 id="choix-titre">Quel village ?</h2><input type="search" id="chercher" placeholder="Chercher un nom" aria-label="Chercher un village" autocomplete="off"><button type="button" class="fermer" id="fermer-choix" data-icone="fermer" aria-label="Fermer"></button></header>
+  <div class="vignettes" id="vignettes"></div>
+  <p>Chaque dessin montre les vraies maisons du village, repérées par satellite.</p>
+</dialog>
 
 <article class="projet">
   <section class="film">
@@ -98,16 +113,18 @@
     <video controls playsinline preload="none" poster="medias/affiche.jpg" width="1920" height="1080"><source src="medias/woote.mp4" type="video/mp4"><a href="medias/woote.mp4">Voir la vidéo</a></video>
   </section>
 
+  <section class="parlers">
+    <div class="parlers-texte"><h2>Chacun parle sa langue</h2><p>« Il n’y a pas d’eau » se dit autrement d’un village à l’autre. Au téléphone, par SMS ou dans un vocal WhatsApp, Woote doit comprendre les trois langues les plus parlées de la région.</p></div>
+    <div class="parleurs" id="parleurs"></div>
+    <small>Part des habitants de la région de Kaolack qui parlent surtout cette langue. Source : ANSD, recensement de 2023. Les chiffres de la commune seule ne sont pas publiés, mais des villages s’y appellent Mboudaye Sérèr ou Ndondiaye Peul. Phrases à faire relire par des habitants.</small>
+  </section>
+
   <section class="regle">
     <div class="regle-texte"><h2>Seul le village peut fermer un ticket</h2>
     <p>Un problème n’est pas réglé quand un bureau le dit. Il est réglé quand l’eau coule, quand la piste passe, quand l’école a retrouvé son toit.</p></div>
-    <div class="boucle" id="boucle"></div>
-    <ol>
-      <li><h3>Le chef répond</h3><p>Une touche ou un SMS. Un téléphone simple suffit, sans savoir lire.</p></li>
-      <li><h3>Woote classe</h3><p>Village, besoin, durée, urgence. Si ce n’est pas clair, un agent lit le message.</p></li>
-      <li><h3>La Mairie transmet</h3><p>Les urgences d’abord : l’eau à l’opérateur, le reste aux services.</p></li>
-      <li><h3>Le village confirme</h3><p>La Mairie rappelle. Si le chef dit non, le ticket se rouvre.</p></li>
-    </ol>
+    <ol id="etapes"></ol>
+    <svg class="retour-non" viewBox="0 0 1200 90" aria-hidden="true"><path d="M1050 6C1050 84 900 62 750 62S450 84 450 14"/><path d="M438 28l12-16 13 15"/></svg>
+    <p class="non">Si le chef répond non, le ticket repart à la Mairie.</p>
   </section>
 
   <section class="reel"><div class="reel-texte">
@@ -136,10 +153,11 @@
   </section>
 
   <section class="verite">
+    <div class="verite-dessin" id="verite-dessin"></div>
     <div>
       <h2>Ce qui marche déjà</h2>
       <ul class="fait">
-        <li>Le tri des messages en français et en wolof courant, avec les fautes</li>
+        <li>Le tri des messages en français et en wolof courant, avec les fautes, et les premiers mots de pulaar et de sérère</li>
         <li>Le suivi d’un problème, du signalement à la confirmation</li>
         <li>La carte, l’ordre des priorités et le bilan de la semaine</li>
         <li>Le code du serveur pour les SMS, WhatsApp et le tri par IA, vérifié par des tests simulés</li>
@@ -149,7 +167,8 @@
       <h2>Ce qui reste à faire</h2>
       <ul>
         <li>Brancher de vrais appels, avec un opérateur téléphonique</li>
-        <li>Enregistrer les questions en wolof, sérère et pulaar avec des voix de la commune</li>
+        <li>Enregistrer les questions en wolof, pulaar et sérère avec des voix de la commune</li>
+        <li>Transcrire de vrais vocaux WhatsApp dans ces langues : ceux de la démo sont des exemples</li>
         <li>Charger les 58 villages : OpenStreetMap n’en nomme que 24</li>
         <li>Tester avec les chefs de village et corriger le vocabulaire avec eux</li>
       </ul>
@@ -160,7 +179,7 @@
 <footer>
   <p class="signature">Woote veut dire « l’appel » en wolof.</p>
   <p>Projet de trois élèves ingénieurs de l’École Polytechnique de Thiès pour le hackathon des Journées du Développement Local 2026. <a href="https://github.com/algabah2004/woote">Le code est sur GitHub.</a></p>
-  <p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photos : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p>
+  <p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photos : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Langues : ANSD, RGPH-5. Dessins : faits pour Woote, d’après la peinture sous verre sénégalaise. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p>
 </footer>
 <div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>
 <noscript>Cette démonstration a besoin de JavaScript.</noscript>

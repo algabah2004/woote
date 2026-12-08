@@ -28,16 +28,16 @@ export function dessinerBatiments(toile) {
       const u = Math.min(1, Math.max(0, (avance - p.retard) / 0.65)), v = 1 - (1 - u) ** 4;
       const x = (p.x0 + (p.x - p.x0) * v - GAUCHE) * k, y = (p.y0 + (p.y - p.y0) * v - HAUT) * k;
       c.globalAlpha = v * 0.85;
-      c.fillStyle = p.seul ? '#ffcf7d' : '#bff3e4';
+      c.fillStyle = p.seul ? '#ffc845' : '#b9aef0';
       const t2 = p.seul ? 2.4 : 1.7;
       c.fillRect(x - t2 / 2, y - t2 / 2, t2, t2);
     }
     const fin = Math.max(0, (avance - 0.7) / 0.3);
     c.globalAlpha = fin;
-    c.strokeStyle = '#ffcf7d';
+    c.strokeStyle = '#ffc845';
     c.lineWidth = 1.5;
     for (const [a, b, r] of GROUPES) { c.beginPath(); c.arc((a - GAUCHE) * k, (b - HAUT) * k, (r * k + 7) * (2 - fin), 0, 7); c.stroke(); }
-    c.fillStyle = '#e6fbf5';
+    c.fillStyle = '#fffdf8';
     c.font = '600 13px "Wix Madefor Text", sans-serif';
     c.textAlign = 'center';
     for (const id of L < 500 ? ['ndiedieng', 'ngiagne'] : ['ndiedieng', 'ngiagne', 'mboudaye-serer', 'taiba-nianghene', 'darou-mbiteyene']) {
@@ -49,4 +49,14 @@ export function dessinerBatiments(toile) {
   };
   requestAnimationFrame(image);
   new ResizeObserver(() => { if (performance.now() - debut > DUREE) image(performance.now()); }).observe(toile);
+}
+
+/** La vignette d'un village : ses maisons, à moins de 700 m du centre. */
+export function dessinerVillage(toile, v) {
+  const c = toile.getContext('2d'), [x0, y0] = metres(v.lon, v.lat), k = toile.width / 1400;
+  c.fillStyle = getComputedStyle(toile).color;
+  for (let i = 0; i < BATIMENTS.length; i += 3) {
+    const x = (BATIMENTS[i] - x0) * k + toile.width / 2, y = (BATIMENTS[i + 1] - y0) * k + toile.height / 2, cote = Math.max(2.4, BATIMENTS[i + 2] * k * 1.3);
+    if (x > -9 && y > -9 && x < toile.width + 9 && y < toile.height + 9) c.fillRect(x - cote / 2, y - cote / 2, cote, cote);
+  }
 }

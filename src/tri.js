@@ -1,4 +1,4 @@
-// Tri des messages : transforme un texte libre (français, wolof, ou mélange des deux)
+// Tri des messages : transforme un texte libre (français, wolof, quelques mots de pulaar et de sérère, souvent mélangés)
 // en fiche structurée. Règles simples et lisibles : chaque décision garde les mots
 // qui l'ont provoquée (« indices »), pour qu'un agent puisse la vérifier.
 import { VILLAGES } from './villages.js';
@@ -7,7 +7,7 @@ export function normaliser(texte) {
   return String(texte ?? '')
     .toLowerCase()
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/ŋ/g, 'ng').replace(/œ/g, 'oe')
+    .replace(/ŋ/g, 'ng').replace(/œ/g, 'oe').replace(/ɗ/g, 'd').replace(/ɓ/g, 'b').replace(/ƴ/g, 'y') // lettres du pulaar et du sérère
     .replace(/[’'`´-]/g, ' ')
     .replace(/[^a-z0-9 ]+/g, ' ')
     .replace(/\b([ld])(eau|ecole|electricite|eclairage)\b/g, '$1 $2') // « leau », « lecole »
@@ -17,25 +17,26 @@ export function normaliser(texte) {
 
 const motif = (...mots) => new RegExp(`\\b(?:${mots.join('|')})\\b`);
 
-// Vocabulaire. Les mots wolof sont à faire valider et compléter avec les habitants.
+// Vocabulaire. Les mots wolof, pulaar et sérères sont à faire valider et compléter avec les habitants.
 const MOTS = {
-  eau: motif('eau', 'eaux', 'ndox', 'ndokh', 'robinets?', 'robine', 'bornes? fontaines?', 'forages?', 'foras', 'pompes?', 'chateau d eau', 'puits', 'conduites?', 'tuyaux?'),
-  sansEau: motif('pas encore (?:d |de l )?eau', 'eau n est (?:toujours )?pas (?:encore )?revenue?', '(?:ndox|ndokh)(?: \\w+){0,1} (?:newul|dikkul)', '(?:pas?|plus|manque|sans|ni) (?:d |de l |de )?eau', 'eau (?:est |a ete )?coupee?', 'coupures? d eau', '(?:eau|robinets?) (?:ne )?(?:coule|coulent|vient|vien|sort) (?:pas?|plus)', '(?:ndox|ndokh)(?: \\w+){0,2} (?:amul|amoul)', '(?:amunu|amounou|amul|amoul)(?: \\w+){0,1} (?:ndox|ndokh)', 'robinets? (?:est |sont )?(?:a )?secs?'),
+  eau: motif('eau', 'eaux', 'ndox', 'ndokh', 'ndiyam', 'foofi', 'robinets?', 'robine', 'bornes? fontaines?', 'forages?', 'foras', 'pompes?', 'chateau d eau', 'puits', 'conduites?', 'tuyaux?'),
+  sansEau: motif('pas encore (?:d |de l )?eau', 'eau n est (?:toujours )?pas (?:encore )?revenue?', '(?:ndox|ndokh)(?: \\w+){0,1} (?:newul|dikkul)', '(?:pas?|plus|manque|sans|ni) (?:d |de l |de )?eau', 'eau (?:est |a ete )?coupee?', 'coupures? d eau', '(?:eau|robinets?) (?:ne )?(?:coule|coulent|vient|vien|sort) (?:pas?|plus)', '(?:ndox|ndokh)(?: \\w+){0,2} (?:amul|amoul)', '(?:amunu|amounou|amul|amoul)(?: \\w+){0,1} (?:ndox|ndokh)', 'robinets? (?:est |sont )?(?:a )?secs?',
+    'ndiyam(?: \\w+){0,1} alaa', 'alaa ndiyam', 'foofi naka', 'naka foofi', 'jegee foofi'), // pulaar, puis sérère
   retour: motif('eau (?:est |a ete )?(?:revenue?|retablie)', '(?:ndox|ndokh)(?: \\w+){0,1} (?:niow na|dikk na)'),
   // Seulement si la phrase s'arrête là : « l'eau vient pa », « il y a de l'eau dans la classe » vont à un agent.
   eauRevenue: motif('(?:eau (?:coule|marche|vient)(?: bien)?|il y a (?:de l |d )?eau|(?:on|nous) (?:a|avons) (?:de l |d )eau|(?:ndox|ndokh)(?: \\w+){0,1} am na|am na (?:ndox|ndokh))(?= (?:tey|aujourd hui|maintenant|merci|a|ci)\\b(?! \\w)|$)'),
-  panne: motif('pannes?', 'casse(?:e|es|s)?', 'gate(?:e|es|s)?', 'abime(?:e|es|s)?', 'arret(?:e|ee)?', '(?:marche|fonctionne|tourne)(?:nt)? (?:pas|plus)', 'yaqu', 'yakhou', 'yaxu', 'doxul', 'dokhoul'),
+  panne: motif('pannes?', 'casse(?:e|es|s)?', 'gate(?:e|es|s)?', 'abime(?:e|es|s)?', 'arret(?:e|ee)?', '(?:marche|fonctionne|tourne)(?:nt)? (?:pas|plus)', 'yaqu', 'yakhou', 'yaxu', 'doxul', 'dokhoul', 'bonii?'),
   sale: motif('salee?s?', 'gout de sel', 'xorom', 'khorom'),
   sale2: motif('eau (?:est )?(?:trouble|sale|rouge|jaune)', 'mauvaise odeur', 'pas potable'),
   fuite: motif('fuites?', 'fuit', 'tuyaux? (?:est )?(?:perce|casse)s?'),
   facture: motif('factures?', 'facturation', 'trop cher'),
-  piste: motif('pistes?', '(?<!en )routes?', 'ponts?', '(?<!naari |netti |benn )yoon', 'yone'),
+  piste: motif('pistes?', '(?<!en )routes?', 'ponts?', '(?<!naari |netti |benn )yoon', 'yone', 'laawol'),
   coupee: motif('coupee?s?', 'bloquee?s?', 'inondee?s?', 'impraticables?', 'passe(?:r)? (?:pas|plus)', 'effondree?s?'),
   lumiere: motif('lampadaires?', 'lampes?', 'lumieres?', 'eclairage', 'electricite', '(?<!au )courant', 'kurang', 'kouran'),
-  ecole: motif('ecoles?', 'classes?', 'ekool', 'daaras?'),
+  ecole: motif('ecoles?', 'classes?', 'ekool', 'daaras?', 'dudal'),
   sante: motif('cases? de sante', 'postes? de sante', 'maternite', 'dispensaire'),
   equipement: motif('marche couvert', 'foirail', 'magasin', 'moulin'),
-  naissance: motif('naissances?', 'nouveau nes?', 'est nee?', 'sont nees?', 'a accouche', 'juddu', 'diouddou'),
+  naissance: motif('naissances?', 'nouveau nes?', 'est nee?', 'sont nees?', 'a accouche', 'juddu', 'diouddou', 'jibinaama'),
   deces: motif('deces', 'decedee?s?', 'est morte?', 'faatu na', '(?:ku|dafa) faatu', 'fatou na'),
   garcon: motif('garcons?', 'fils', 'goor', 'gour'),
   fille: motif('filles?', 'jigeen', 'diguene', 'jigen'),
@@ -72,9 +73,11 @@ export function lireDuree(t) {
     const unite = /^(sem|ayu)/.test(m[2]) ? 7 : /^(mois|weer)/.test(m[2]) ? 30 : 1;
     return { jours: valeur(m[1]) * unite, mot: m[0] };
   }
-  const passe = t.match(/\b(avant hier|berki demb|hier|demb|ce matin|aujourd hui|tey)\b/);
+  const pulaar = t.match(/\bbalde (didi|tati|nayi?|joyi|jowi)\b/); // en pulaar, le nombre suit le mot « jours »
+  if (pulaar) return { jours: { d: 2, t: 3, n: 4, j: 5 }[pulaar[1][0]], mot: pulaar[0] };
+  const passe = t.match(/\b(avant hier|berki demb|hier|demb|hanki|ce matin|aujourd hui|tey|hannde)\b/);
   if (!passe) return null;
-  const jours = /avant|berki/.test(passe[1]) ? 2 : /hier|demb/.test(passe[1]) ? 1 : 0;
+  const jours = /avant|berki/.test(passe[1]) ? 2 : /hier|demb|hanki/.test(passe[1]) ? 1 : 0;
   return { jours, mot: passe[0] };
 }
 

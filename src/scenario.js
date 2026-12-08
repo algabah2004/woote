@@ -29,7 +29,7 @@ export function creerScenario(o) {
   }
 
   let pas = 0;
-  const dire = (texte) => o.dire(texte, ++pas / 17);
+  const dire = (texte) => o.dire(texte, ++pas / 20);
 
   async function etape(texte, ms) {
     dire(texte);
@@ -65,17 +65,21 @@ export function creerScenario(o) {
     await appuyer('[data-touche="1"]');
     await etape('Oui. Le ticket est fermé.', 2400);
 
-    o.preparer('arwal', { garder: true });
-    $('[data-appareil="message"]').click();
-    dire('À Arwal, la piste est abîmée. Le chef l’écrit en wolof, comme il parle.');
-    const texte = 'yoon bi yàqu na depuis hier';
-    for (let i = 1; i <= texte.length; i++) {
-      $('#texte').value = texte.slice(0, i);
-      await attendre(65);
-    }
-    await appuyer('#envoyer');
+    o.preparer('ndondiaye-peul', { garder: true });
+    await appuyer('[data-appareil="whatsapp"]', 900);
+    await etape('À Ndondiaye Peul, on a WhatsApp. Un vocal en pulaar suffit.', 2200);
+    await appuyer('#vocal');
+    await attendre(2400);
     o.montrer('mairie');
-    await etape('Woote comprend, et montre les mots qui l’ont guidé.', 5000);
+    await etape('Woote transcrit, comprend que la piste est abîmée, et montre les mots qui l’ont guidé.', 5600);
+
+    o.montrer('village');
+    o.preparer('mboudaye-serer', { garder: true });
+    await etape('À Mboudaye Sérèr, le vocal est en sérère. Chacun parle sa langue.', 2400);
+    await appuyer('#vocal');
+    await attendre(2400);
+    o.montrer('mairie');
+    await etape('Pas d’eau depuis trois jours. Les maisons du village s’allument sur la carte.', 5200);
 
     o.montrer('village');
     $('[data-appareil="appel"]').click();
@@ -89,7 +93,13 @@ export function creerScenario(o) {
     await etape('La Mairie sait qu’il y a un acte à établir, et pour quelle date.', 4600);
 
     await appuyer('.repere[data-id="mboudaye-serer"] .signe', 900);
-    await etape('D’un clic, l’agent ouvre un village : ses bâtiments vus du ciel, son eau, ses demandes.', 6500);
+    await etape('D’un clic, l’agent descend sur un village : ses maisons vues du ciel, son eau, ses demandes.', 6500);
+
+    await appuyer('#onglets [data-onglet="commune"]');
+    await appuyer('.filtres [data-onglet="eau"]');
+    dire('L’eau se lit aussi dans le temps, semaine après semaine.');
+    await appuyer('[data-action="jouer-semaines"]', 900);
+    await attendre(7200);
 
     await appuyer('[data-onglet="assistant"]');
     await appuyer('button[data-action="question"]', 1300);

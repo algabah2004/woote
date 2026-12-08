@@ -101,7 +101,7 @@ export function creerConversation({ envoyer, villageDe, ficheDe, modifier, dejaR
     const idQuestion = randomBytes(4).toString('hex');
     sessions.set(cle, { appel, idQuestion, expire: horloge() + DUREE_SESSION });
     const ecran = appel.ecran();
-    const question = ecran.wolof ? `${ecran.wolof}\n${ecran.texte}` : ecran.texte;
+    const question = ecran.dit ? `${ecran.dit.wo}\n${ecran.texte}` : ecran.texte;
     return enQuestion(avant + question, ecran, idQuestion);
   }
 

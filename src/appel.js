@@ -1,15 +1,16 @@
 // Le serveur vocal simulé : un arbre de questions auquel on répond avec les touches.
 // En production, chaque question sera un enregistrement fait par une voix du terrain.
+// Wolof (wo), pulaar (ff) et sérère (srr) : phrases à faire relire par des habitants.
 import { TYPES } from './registre.js';
 
 const ETAPES = {
   racine: {
-    wolof: 'Lu bees ci dëkk bi ?',
+    dit: { wo: 'Lu bees ci dëkk bi ?', ff: 'No wuro ngo wayi ?', srr: 'Nam fi’o ?' },
     texte: 'Quoi de neuf au village ?',
     choix: { 1: ['L’eau', 'eau'], 2: ['Piste, école, santé', 'panne'], 3: ['Naissance ou décès', 'famille'] },
   },
   eau: {
-    wolof: 'Ndox am na tey ?',
+    dit: { wo: 'Ndox am na tey ?', ff: 'Ndiyam ina woodi hannde ?', srr: 'Foofi jega ?' },
     texte: 'Y a-t-il de l’eau aujourd’hui ?',
     choix: { 1: ['Oui', 'jours'], 2: ['Non', 'depuis'], 3: ['Forage en panne', 'panne_eau'] },
   },
