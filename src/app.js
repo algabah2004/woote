@@ -7,7 +7,7 @@ import { EXEMPLES } from './assistant.js';
 import { creerCarte } from './carte.js';
 import { essaim, semaine } from './eau.js';
 import { besoin, icone } from './pictos.js';
-import { photo, recul } from './photos.js';
+import { photo, preparer } from './photos.js';
 import { SCENE, TISSUS, habitant, objet } from './gens.js';
 import { glisser, petitEcran, quandVisible, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
@@ -491,15 +491,14 @@ $('langues').onclick = (e) => { const l = e.target.dataset.langue; if (l) { vue.
 
 // Choisir un village : une galerie de vraies photos.
 let suiteChoix = null, photosPretes = null;
-const photoVillage = (v) => photo(v.lon, v.lat, recul(v.batiments));
 // Chargées d'avance, pour que la galerie s'ouvre déjà remplie.
-function preparerPhotos() { photosPretes ??= VILLAGES.map((v) => Object.assign(new Image(), { src: photoVillage(v) })); }
+function preparerPhotos() { photosPretes ??= preparer([...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => [v.lon, v.lat, v.batiments])); }
 function choisir(suite) {
   suiteChoix = suite;
   $('chercher').value = '';
   $('vignettes').innerHTML = [...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => {
     const x = parPriorite(etat(), enAttente(etat(), v.id).filter((y) => y.statut))[0];
-    return `<button type="button" data-village="${v.id}" ><i class="vue"><img src="${photoVillage(v)}" alt="" width="400" height="266"></i><b>${html(v.nom)}</b>${x ? `<span>${html(x.libelle)}</span>` : ''}</button>`;
+    return `<button type="button" data-village="${v.id}" >${photo(v.lon, v.lat, v.batiments)}<b>${html(v.nom)}</b>${x ? `<span>${html(x.libelle)}</span>` : ''}</button>`;
   }).join('');
   $('choix').showModal();
 }
@@ -685,8 +684,13 @@ source.surChangement = () => {
   if (!vue.appel) rendreTelephone();
   rendreMairie();
 };
-// Une photo n'apparaît qu'une fois complète.
-document.addEventListener('load', (e) => { if (e.target.matches?.('.vignettes img, .lieux img')) e.target.classList.add('la'); }, true);
+// Un carreau de photo n'apparaît qu'une fois complet. S'il se perd en route, on le redemande.
+document.addEventListener('load', (e) => { if (e.target.matches?.('.vue img')) e.target.classList.add('la'); }, true);
+document.addEventListener('error', ({ target: i }) => {
+  if (!i.matches?.('.vue img') || i.dataset.essais > 2) return;
+  i.dataset.essais = Number(i.dataset.essais ?? 0) + 1;
+  setTimeout(() => { i.src = `${i.src.split('?')[0]}?${i.dataset.essais}`; }, 1500 * i.dataset.essais);
+}, true);
 rendreTout();
 document.body.dataset.mode = '';
 ouvrir(source.serveur ? 'essai' : 'accueil');
@@ -694,7 +698,7 @@ document.body.classList.add('pret');
 
 if (!source.serveur) {
 // Les lieux sans nom, en photo. Un clic y descend.
-  $('lieux').innerHTML = SANS_NOM.map(([lon, lat, n], i) => `<button type="button" data-lieu="${i}" aria-label="Voir sur la carte ce lieu sans nom, environ ${n} bâtiments"><i class="vue"><img src="${photo(lon, lat, recul(n) * 0.8, 360, 360)}" alt="" loading="lazy" width="360" height="360"></i><span>${n} bâtiments</span></button>`).join('');
+  $('lieux').innerHTML = SANS_NOM.map(([lon, lat, n], i) => `<button type="button" data-lieu="${i}" aria-label="Voir sur la carte ce lieu sans nom, environ ${n} bâtiments">${photo(lon, lat, n, 1)}<span>${n} bâtiments</span></button>`).join('');
   $('lieux').onclick = (e) => { const b = e.target.closest('button'); if (b) { ouvrir('essai'); montrer('mairie'); carte.montrerLieu(SANS_NOM[b.dataset.lieu]); } };
   quandVisible(document.querySelector('.mois'), () => document.querySelector('.mois').classList.add('pousse'));
 // Ce que fera l'IA, sur un exemple par langue : écouter, comprendre, remplir la fiche.
