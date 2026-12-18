@@ -3,7 +3,6 @@
 // Moteur : MapLibre (dossier maplibre/). Photos : Esri World Imagery. Plan : OpenFreeMap et OpenStreetMap.
 // Sans internet, il reste l'image Sentinel-2 du dossier medias/ : la carte marche, avec moins de détail.
 // Limite : © contributeurs OpenStreetMap (ODbL). Elle est à valider avec la Mairie.
-import { AttributionControl, Map as Carte, Marker, Popup } from '../maplibre/maplibre-gl.mjs';
 import { groupesVisibles } from './groupes.js';
 import { VILLAGES, parId } from './villages.js';
 
@@ -273,7 +272,11 @@ function carteLegere(zone, { surChoix, surParole, marges, surDeplacement }) {
  * @param {HTMLElement} zone
  * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surDeplacement:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
  */
-export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }) {
+export async function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }) {
+  // Le registre est utilisable même si la bibliothèque graphique ne peut pas charger.
+  const moteur = await import('../maplibre/maplibre-gl.mjs').catch(() => null);
+  if (!moteur) return carteLegere(zone, { surChoix, surParole, marges, surDeplacement });
+  const { AttributionControl, Map: Carte, Marker, Popup } = moteur;
   let vue = null, cadre = '', accueil = null, fond = 'satellite', lieu = null;
   const centre = (id) => [parId[id].lon, parId[id].lat];
   let carte;

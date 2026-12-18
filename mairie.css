@@ -518,3 +518,6 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   .atlas:has(button[data-nombre]:not(.regroupe)) .legende-mairie .groupes { font-size:0; }
   .atlas:has(button[data-nombre]:not(.regroupe)) .legende-mairie .groupes::after { content:"Groupe"; font-size:12px; }
 }
+.atlas[aria-busy=true] .outils button[data-outil]:not([data-outil=chercher],[data-outil=seule]),
+.atlas[aria-busy=true] :is(.fonds,.legende-mairie) { display:none!important; }
+.atlas[aria-busy=true] .etat-carte { bottom:auto; top:50%; transform:translateY(-50%); max-width:calc(100% - 82px); font-size:14px; }

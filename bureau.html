@@ -11,24 +11,23 @@
 <link rel="preload" href="polices/text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="maplibre/maplibre-gl.css">
 <script src="src/theme.js"></script>
-<link rel="stylesheet" href="style.css?v=20261218">
-<link rel="stylesheet" href="mairie.css?v=20261218">
+<link rel="stylesheet" href="style.css?v=20261218b">
+<link rel="stylesheet" href="mairie.css?v=20261218b">
 <link rel="stylesheet" href="oral.css">
 <link rel="stylesheet" href="theme.css">
-<link rel="modulepreload" href="src/app.js?v=20261218">
-<link rel="modulepreload" href="src/console.js?v=20261218">
+<link rel="modulepreload" href="src/app.js?v=20261218b">
+<link rel="modulepreload" href="src/console.js?v=20261218b">
 <link rel="modulepreload" href="src/oral.js">
-<link rel="modulepreload" href="maplibre/maplibre-gl.mjs">
 <link rel="modulepreload" href="src/villages.js">
 <link rel="modulepreload" href="src/tri.js">
 <link rel="modulepreload" href="src/registre.js">
 <link rel="modulepreload" href="src/appel.js">
 <link rel="modulepreload" href="src/assistant.js">
-<link rel="modulepreload" href="src/carte.js?v=20261218">
+<link rel="modulepreload" href="src/carte.js?v=20261218b">
 <link rel="modulepreload" href="src/eau.js">
 <link rel="modulepreload" href="src/pictos.js">
 <link rel="modulepreload" href="src/gens.js">
-<link rel="modulepreload" href="src/photos.js?v=20261218">
+<link rel="modulepreload" href="src/photos.js?v=20261218b">
 <link rel="modulepreload" href="src/scenario.js">
 <link rel="modulepreload" href="src/mouvement.js">
 <link rel="modulepreload" href="src/source.js">
@@ -64,7 +63,7 @@
   }, {once:true});
 </script>
 <main class="scene" data-vue="mairie" inert>
-  <section class="atlas" aria-label="Carte des villages">
+  <section class="atlas" aria-busy="true" aria-label="Carte des villages">
   <div class="carte" id="carte"></div>
   <div class="outils" id="outils" role="group" aria-label="Commandes de la carte">
     <button type="button" data-outil="chercher" data-icone="loupe" aria-label="Chercher un village" title="Chercher un village"></button>
@@ -80,7 +79,7 @@
     <button type="button" class="nord" title="Orienter vers le nord" aria-label="Orienter vers le nord" hidden>
       <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#de4438" d="M16 2 23 18 16 15 9 18Z"/><path fill="currentColor" d="M16 30 9 18 16 15 23 18Z"/></svg>
     </button>
-    <div class="etat-carte" role="status" hidden></div>
+    <div class="etat-carte" role="status">Ouverture de la carte…</div>
     <a class="sources-carte" href="credits.html" target="_blank" rel="noopener">Sources</a>
   </section>
 
@@ -147,7 +146,7 @@
 
 <div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>
 <noscript><style>#ouverture,main{display:none!important}</style>Activez JavaScript pour ouvrir la mairie.</noscript>
-<script type="module" src="src/app.js?v=20261218"></script>
+<script type="module" src="src/app.js?v=20261218b"></script>
 <script type="module" src="src/participation.js"></script>
 </body>
 </html>

@@ -4,14 +4,14 @@ import { normaliser } from './tri.js';
 import { STATUTS, TYPES, actesADeclarer, chiffres, enAlerte, enAttente, joursCetteSemaine, parPriorite, ticketsOuverts } from './registre.js';
 import { creerAppel } from './appel.js';
 import { EXEMPLES } from './assistant.js';
-import { creerCarte } from './carte.js?v=20261218';
+import { creerCarte } from './carte.js?v=20261218b';
 import { essaim, semaine } from './eau.js';
 import { besoin, icone } from './pictos.js';
-import { photo } from './photos.js?v=20261218';
+import { photo } from './photos.js?v=20261218b';
 import { TISSUS, habitant, objet } from './gens.js';
 import { glisser, petitEcran, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
-import { installer as installerConsole } from './console.js?v=20261218';
+import { installer as installerConsole } from './console.js?v=20261218b';
 import { installer as installerOral } from './oral.js';
 import { ouvrirSource } from './source.js';
 
@@ -203,8 +203,8 @@ async function agir(action) {
     if (r.reponse) {
       const village = r.ticket?.village ?? r.message?.fiche.village;
       montrerFiche((r.ticket ?? r.acte)?.id);
-      const arrivee = () => { if (village) carte.onde(village, r.ticket?.statut === 'clos'); };
-      if (village && action.type !== 'corriger') signal($('ecran'), () => carte.position(village), arrivee); else arrivee();
+      const arrivee = () => { if (village) carte?.onde(village, r.ticket?.statut === 'clos'); };
+      if (carte && simulation && village && action.type !== 'corriger') signal($('ecran'), () => carte.position(village), arrivee); else arrivee();
       $('voir-mairie').hidden = false;
       clearTimeout(vue.minuteur); // sur un téléphone, la fiche laisse vite la place à la carte
       if (petitEcran()) vue.minuteur = setTimeout(() => { if (document.querySelector('main').dataset.vue === 'mairie' && !etat().messages[0]?.aVerifier) fermerDernier(); }, 7000);
@@ -469,9 +469,10 @@ function marges() {
   const bord = Math.min(70, (innerWidth - gauche - droite) * 0.06); // sur un écran étroit, la commune prend toute la place
   return { left: gauche + bord, right: droite + bord * 1.2, top: 40, bottom: demo ? 130 : 64 };
 }
-const carte = creerCarte($('carte'), { surChoix: voirVillage, marges, surDeplacement: (oui) => document.body.classList.toggle('deplacee', oui) });
+let carte, villageEnAttente;
 
 function rendreCarte() {
+  if (!carte) return;
   const mode = vue.onglet === 'eau' ? 'eau' : 'commune';
   const domaine = { pannes: 'pannes', etatcivil: 'etatcivil' }[vue.onglet];
   carte.montrer({
@@ -561,7 +562,7 @@ async function demander(question) {
     rendreMairie();
     if (vue.onglet === 'assistant' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const lieu = VILLAGES.find(v => vue.echange.texte.includes(v.nom));
-      if (lieu) carte.montrerVillage(lieu.id);
+      if (lieu) carte?.montrerVillage(lieu.id);
     }
   } catch (e) {
     signalerErreur(e.message);
@@ -589,7 +590,7 @@ function choisir(suite) {
   $('choix').showModal();
   $('chercher').focus({preventScroll:true});
 }
-$('choisir').onclick = () => choisir((id) => { choisirVillage(id); carte.montrerVillage(id); });
+$('choisir').onclick = () => choisir((id) => { choisirVillage(id); carte?.montrerVillage(id); });
 $('vignettes').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('choix').close(); suiteChoix(b.dataset.village); } };
 $('chercher').oninput = () => { const t = normaliser($('chercher').value); for (const b of $('vignettes').children) b.hidden = !normaliser(nomVillage(b.dataset.village)).includes(t); };
 $('chercher').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vignettes').querySelector('button:not([hidden])')?.click(); } };
@@ -711,7 +712,7 @@ $('recommencer').onclick = () => {
 
 scenario = creerScenario({
   montrer,
-  precharger: (id) => carte.precharger(id),
+  precharger: (id) => carte?.precharger(id),
   preparer(village, { garder = false } = {}) {
     if (!garder) { plier('village', false); plier('panneau', false); vue.appareil = 'appel'; remettreAZero(); }
     choisirVillage(village);
@@ -733,10 +734,10 @@ for (const geste of ['click', 'input']) {
 const presse = (b, oui) => b.setAttribute('aria-pressed', String(oui));
 $('outils').onclick = (e) => {
   const b = e.target.closest('button');
-  if (b?.dataset.outil === 'plus') carte.zoomer(1);
-  else if (b?.dataset.outil === 'moins') carte.zoomer(-1);
-  else if (b?.dataset.outil === 'cadrer') { if (vue.fiche) voirVillage(null); else carte.cadrer(); }
-  else if (b?.dataset.outil === 'incliner') carte.incliner();
+  if (b?.dataset.outil === 'plus') carte?.zoomer(1);
+  else if (b?.dataset.outil === 'moins') carte?.zoomer(-1);
+  else if (b?.dataset.outil === 'cadrer') { if (vue.fiche) voirVillage(null); else carte?.cadrer(); }
+  else if (b?.dataset.outil === 'incliner') carte?.incliner();
   else if (b?.dataset.outil === 'chercher') choisir((id) => voirVillage(id));
   else if (b?.dataset.outil === 'seule') { const seule = b.getAttribute('aria-pressed') !== 'true'; plier('village', !simulation || seule); plier('panneau', seule); }
 };
@@ -793,7 +794,7 @@ $('largeur').onkeydown = (e) => { const d = { ArrowLeft: 30, ArrowRight: -30 }[e
 $('fonds').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  carte.fond(b.dataset.fond);
+  carte?.fond(b.dataset.fond);
   for (const x of $('fonds').querySelectorAll('[data-fond]')) presse(x, x === b);
 };
 addEventListener('resize', () => {
@@ -805,7 +806,7 @@ document.addEventListener('keydown', e => {
   if (plie('panneau')) plier('panneau',false);
   else if (document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
   else if (vue.fiche) voirVillage(null);
-  else carte.cadrer();
+  else carte?.cadrer();
 });
 for (const b of document.querySelectorAll('[data-icone]')) b.insertAdjacentHTML('afterbegin', icone(b.dataset.icone));
 $('arreter').onclick = () => scenario.arreter();
@@ -837,8 +838,8 @@ source.surChangement = () => {
   const id = message?.fiche.village;
   if (nouveau && id && parId[id] && document.body.dataset.mode === 'essai') {
     if (!$('contenu').contains(document.activeElement)) etendreSuivi(false);
-    carte.montrerVillage(id);
-    carte.onde(id, false);
+    if (!carte) villageEnAttente = id;
+    else { carte.montrerVillage(id); carte.onde(id, false); }
   }
 };
 // Un carreau de photo n'apparaît qu'une fois complet. S'il se perd en route, on le redemande.
@@ -861,7 +862,31 @@ if (!simulation) {
   installerConsole(actions);
   installerOral(actions);
 }
-carte.survoler(false);
 document.querySelector('main').inert = false;
 document.body.classList.add('pret');
 window.dispatchEvent(new Event('woote-pret'));
+
+// Le premier rendu du registre précède le chargement et la compilation de MapLibre.
+// On applique l'état courant à l'arrivée du moteur, y compris une fiche déjà ouverte.
+async function ouvrirCarte() {
+  const atlas = document.querySelector('.atlas');
+  const indication = atlas.querySelector('.etat-carte');
+  try {
+    carte = await creerCarte($('carte'), {
+      surChoix: voirVillage, marges,
+      surDeplacement: oui => document.body.classList.toggle('deplacee',oui),
+    });
+    rendreCarte();
+    carte.survoler(false);
+    if (villageEnAttente && !vue.fiche) {
+      carte.montrerVillage(villageEnAttente);
+      carte.onde(villageEnAttente);
+    }
+    indication.hidden = true;
+    atlas.setAttribute('aria-busy','false');
+  } catch (erreur) {
+    indication.textContent = 'Carte indisponible. Le registre reste accessible.';
+    console.error('Chargement de la carte', erreur);
+  }
+}
+requestAnimationFrame(() => setTimeout(ouvrirCarte, 0));

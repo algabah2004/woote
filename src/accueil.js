@@ -109,10 +109,10 @@ async function chargerCarte() {
   css.rel = 'stylesheet';
   css.href = 'maplibre/maplibre-gl.css';
   document.head.append(css);
-  const { creerCarte } = await import('./carte.js?v=20261218');
+  const { creerCarte } = await import('./carte.js?v=20261218b');
   const fond = document.querySelector('.fond-carte');
   document.querySelector('.commune').classList.add('chargee');
-  const carte = creerCarte($('carte'), {
+  const carte = await creerCarte($('carte'), {
     surChoix() {}, surDeplacement() {},
     marges: () => ({left:innerWidth > 700 ? Math.round(innerWidth * .33) : 0, right:0, top:0, bottom:0}),
     surParole(p,i,n) {

@@ -153,16 +153,14 @@ export function installer({ etat, ouvrirOnglet }) {
     if (!compteur.hidden) defilement.scrollTop = 0;
   };
   champ.addEventListener('input', filtrer);
-  const plan = document.querySelector('.plan-local');
+  const zone = document.getElementById('carte');
   // Le lien entre fiche et géographie reste visible au survol comme au clavier.
   let cible;
   function reperer(ligne) {
     cible?.classList.remove('situe');
     const id = ligne?.dataset.village;
     if (!id) return;
-    cible = plan
-      ? [...plan.children].find(point => point.textContent === nomVillage(id))
-      : document.querySelector('.repere[data-id="' + CSS.escape(id) + '"]');
+    cible = zone.querySelector('[data-id="' + CSS.escape(id) + '"]');
     if (cible?.dataset.parent) cible = document.querySelector('.atlas [data-id="' + CSS.escape(cible.dataset.parent) + '"]');
     cible?.classList.add('situe');
   }
@@ -173,9 +171,14 @@ export function installer({ etat, ouvrirOnglet }) {
   contenu.addEventListener('focusout', () => reperer(null));
   let placement;
   function etiquette() {
-    placement ||= requestAnimationFrame(() => { placement = null; nommerPoints(plan); });
+    if (!zone.classList.contains('legere')) return;
+    placement ||= requestAnimationFrame(() => {
+      placement = null;
+      const plan = zone.querySelector('.plan-local');
+      if (plan) nommerPoints(plan);
+    });
   }
-  if (plan) plan.parentElement.addEventListener('vue-locale', etiquette);
+  zone.addEventListener('vue-locale', etiquette);
   let precedent = '';
   function actualiser() {
     reperer(null);
@@ -191,7 +194,7 @@ export function installer({ etat, ouvrirOnglet }) {
     resume.firstElementChild.textContent = urgence === 1 ? '1 urgence' : urgence + ' urgences';
     resume.lastElementChild.textContent = aTraiter + ' à traiter';
     legende.hidden = vue === 'eau';
-    if (plan) etiquette();
+    etiquette();
     for (const ligne of contenu.querySelectorAll('li[data-domaine]')) {
       if (!ligne.querySelector('.outil-mairie') && !ligne.querySelector('.pas')) {
         ligne.insertAdjacentHTML('afterbegin', icone(ligne.dataset.domaine));

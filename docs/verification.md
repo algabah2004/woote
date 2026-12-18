@@ -29,6 +29,7 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 ## Contrôle du bureau et de la carte après adaptation aux petits écrans
 
 - Lors d’un chargement volontairement bloqué avant le script principal, seul l’écran d’ouverture est visible. Le simulateur téléphonique reste accessible avec son lien dédié.
+- Avec le chargement de MapLibre suspendu sur un écran de 390 × 844 px, les 9 demandes et les 11 messages du jeu de test restent consultables. À la reprise, les 24 repères se chargent sans changer d’onglet.
 - Contrôle de 40 dimensions, avec des fenêtres hautes, très larges et des téléphones en paysage. Vérification des zones réellement cliquables, du micro, du lien de signalement, des commandes de carte, de la navigation et du défilement de la liste.
 - Vérification de la vue satellite détaillée, du plan, du passage de la commune à un village et du changement de taille en WebGL. En mode de secours, contrôle du regroupement, du zoom par pincement simulé, du recentrage et de l’affichage plein écran.
 - Les groupes de villages à l’écran respectent la priorité des alertes. Le décompte représente des villages, plusieurs demandes pouvant concerner un même lieu. L’échelle représente une distance approximative au sol.

@@ -7,6 +7,7 @@ import { VILLAGES } from '../src/villages.js';
 test('Le bureau ne possède plus d’ancien accueil à peindre avant le script', () => {
   const page = readFileSync(new URL('../bureau.html', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /id="accueil"|class="projet"|id="essayer"|id="parcours"/);
+  assert.doesNotMatch(page, /rel="modulepreload"[^>]+maplibre-gl\.mjs/);
   assert.match(page, /<body[^>]+class="serveur bureau-mairie sans-village"/);
   assert.match(page, /<main class="scene" data-vue="mairie" inert>/);
   assert.match(page, /id="ouverture" role="status"/);
