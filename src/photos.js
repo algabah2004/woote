@@ -18,7 +18,7 @@ const recul = (batiments) => 440 + Math.sqrt(batiments) * 22;
 
 export function photo(lon, lat, batiments, rapport = 1.5) {
   // Un peu plus grands que leur place, pour ne pas laisser de trait entre deux carreaux.
-  return `<i class="vue" style="aspect-ratio:${rapport}"><i>${carreaux(lon, lat, recul(batiments), rapport).map((c) => `<img src="${c.adresse}" alt="" loading="lazy" style="left:${c.gauche.toFixed(2)}%;top:${c.haut.toFixed(2)}%;width:${(c.largeur + 0.6).toFixed(2)}%;height:${(c.hauteur + 0.6).toFixed(2)}%">`).join('')}</i></i>`;
+  return `<i class="vue" style="aspect-ratio:${rapport}"><i>${carreaux(lon, lat, recul(batiments), rapport).map((c) => `<img loading="lazy" decoding="async" src="${c.adresse}" alt="" style="left:${c.gauche.toFixed(2)}%;top:${c.haut.toFixed(2)}%;width:${(c.largeur + 0.6).toFixed(2)}%;height:${(c.hauteur + 0.6).toFixed(2)}%">`).join('')}</i></i>`;
 }
 /** Charge d'avance les photos de ces lieux. */
 export const preparer = (lieux) => lieux.flatMap(([lon, lat, n]) => carreaux(lon, lat, recul(n), 1.5)).map((c) => Object.assign(new Image(), { src: c.adresse }));

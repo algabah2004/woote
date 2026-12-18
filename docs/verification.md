@@ -4,7 +4,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 122 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 125 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
@@ -25,3 +25,10 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 2. Ouvrir le bureau et le formulaire sur le même serveur. Suivre le [guide du jury](jury.md) avec des données fictives.
 3. Tester aussi le parcours sur un téléphone avec le QR de la mairie du jury, en particulier le consentement au microphone et la compréhension des langues locales.
 4. Après toute modification des diapositives ou du film, relancer `python3 outils/presentation.py`. Le fichier autonome est écrit dans `sortie/Woote.html` et son archive publique dans `medias/Woote-jury.zip`.
+
+## Contrôle du bureau et de la carte après adaptation aux petits écrans
+
+- Lors d’un chargement volontairement bloqué avant le script principal, seul l’écran d’ouverture est visible. Le simulateur téléphonique reste accessible avec son lien dédié.
+- Contrôle de 40 dimensions, avec des fenêtres hautes, très larges et des téléphones en paysage. Vérification des zones réellement cliquables, du micro, du lien de signalement, des commandes de carte, de la navigation et du défilement de la liste.
+- Vérification de la vue satellite détaillée, du plan, du passage de la commune à un village et du changement de taille en WebGL. En mode de secours, contrôle du regroupement, du zoom par pincement simulé, du recentrage et de l’affichage plein écran.
+- Les groupes de villages à l’écran respectent la priorité des alertes. Le décompte représente des villages, plusieurs demandes pouvant concerner un même lieu. L’échelle représente une distance approximative au sol.

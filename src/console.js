@@ -46,25 +46,32 @@ function rapport(donnees) {
 
 // La carte légère n’a pas le moteur de placement de MapLibre.
 // On garde tous les points et on n’affiche que les noms qui tiennent entre eux.
-function nommerPoints(plan, urgences) {
-  const points = [...plan.children];
-  const { width, height } = plan.getBoundingClientRect();
+function nommerPoints(plan) {
+  const points = [...plan.querySelectorAll('button:not(.regroupe)')];
+  const { left, top, width, height } = plan.parentElement.getBoundingClientRect();
   const positions = points.map(b => {
     b.dataset.nom = b.textContent;
-    const urgence = urgences.has(b.textContent) && b.classList.contains('demande');
-    b.classList.toggle('prioritaire', urgence);
-    return { b, x: b.offsetLeft, y: b.offsetTop,
+    const urgence = b.classList.contains('prioritaire');
+    const r = b.getBoundingClientRect();
+    return { b, x: r.x + r.width/2 - left, y: r.y + r.height/2 - top,
       rang: (b.classList.contains('selection') ? 8 : 0) + (urgence ? 4 : 0)
         + (b.classList.contains('demande') ? 2 : 0) + (b.textContent === 'Ndiédieng' ? 1 : 0) };
   });
-  const prises = positions.map(({x,y}) => [x-8,y-8,x+8,y+8]);
+  const prises = positions.map(({x,y,b}) => {
+    const r = b.dataset.nombre ? 17 : 10;
+    return [x-r,y-r,x+r,y+r];
+  });
+  for (const o of document.querySelectorAll('.atlas .outils, .atlas .legende-mairie, .atlas .sources-carte, .atlas .mesure')) {
+    const r = o.getBoundingClientRect();
+    if (r.width) prises.push([r.x-left-4,r.y-top-4,r.right-left+4,r.bottom-top+4]);
+  }
   for (const {b,x,y,rang} of positions.sort((a,b) => b.rang - a.rang)) {
     delete b.dataset.place;
-    if (!rang && width < 420) continue;
-    const l = 12 + b.textContent.length * 7.6;
-    for (const [place, dx, dy] of [['bas',-l/2,10],['haut',-l/2,-35],['droite',11,-13],['gauche',-l-11,-13]]) {
+    if (b.dataset.nombre || (!rang && height<200)) continue;
+    const l = 15 + b.textContent.length * 7.1;
+    for (const [place, dx, dy] of [['bas',-l/2,13],['haut',-l/2,-38],['droite',13,-13],['gauche',-l-13,-13]]) {
       const a = x+dx, c = y+dy;
-      if (a < 0 || a+l > width || c < 0 || c+25 > height) continue;
+      if (a < 0 || a+l > width || c < 0 || c+25 > height-15) continue;
       if (prises.some(([x1,y1,x2,y2]) => a < x2 && a+l > x1 && c < y2 && c+25 > y1)) continue;
       b.dataset.place = place;
       prises.push([a-3,c-3,a+l+3,c+28]);
@@ -103,7 +110,7 @@ export function installer({ etat, ouvrirOnglet }) {
   resume.firstElementChild.onclick = () => ouvrirOnglet('commune', 'urgent');
   const legende = document.createElement('div');
   legende.className = 'legende-mairie';
-  legende.innerHTML = '<span>Urgence</span><span>Demande</span><span>Village</span>';
+  legende.innerHTML = '<span>Urgence</span><span>Demande</span><span>Village</span><span class="groupes">Villages groupés</span>';
   document.getElementById('fonds').after(legende);
   barre.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -156,6 +163,7 @@ export function installer({ etat, ouvrirOnglet }) {
     cible = plan
       ? [...plan.children].find(point => point.textContent === nomVillage(id))
       : document.querySelector('.repere[data-id="' + CSS.escape(id) + '"]');
+    if (cible?.dataset.parent) cible = document.querySelector('.atlas [data-id="' + CSS.escape(cible.dataset.parent) + '"]');
     cible?.classList.add('situe');
   }
   for (const type of ['pointerover', 'focusin']) {
@@ -163,11 +171,11 @@ export function installer({ etat, ouvrirOnglet }) {
   }
   contenu.addEventListener('pointerleave', () => reperer(null));
   contenu.addEventListener('focusout', () => reperer(null));
+  let placement;
   function etiquette() {
-    const urgences = ticketsOuverts(etat()).filter(t => t.urgence === 'haute' && t.statut !== 'a_confirmer');
-    nommerPoints(plan, new Set(urgences.map(t => nomVillage(t.village))));
+    placement ||= requestAnimationFrame(() => { placement = null; nommerPoints(plan); });
   }
-  if (plan) new ResizeObserver(etiquette).observe(plan);
+  if (plan) plan.parentElement.addEventListener('vue-locale', etiquette);
   let precedent = '';
   function actualiser() {
     reperer(null);
@@ -202,8 +210,7 @@ export function installer({ etat, ouvrirOnglet }) {
   }
   new MutationObserver(actualiser).observe(contenu, {childList:true});
   actualiser();
-  // La nouvelle disposition réserve une colonne à la liste avant de cadrer les villages.
-  document.querySelector('[data-outil="cadrer"]').click();
+
 
   const imprimer = () => {
     document.getElementById('rapport-commune')?.remove();

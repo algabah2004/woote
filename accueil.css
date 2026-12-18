@@ -267,3 +267,89 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
 .chargee .fond-carte {background:url(medias/satellite.jpg) center/cover}
 .position {pointer-events:none;transform:translate(-50%,-50%);background:var(--or);width:18px;height:18px;border:3px solid white;box-shadow:0 0 0 9px #ffc45235,0 0 0 1px #101d39;border-radius:50%}
 @media(max-width:700px){.commune {--point-x:50%}}
+
+/* La place au-dessus du pli dépend aussi de la hauteur et des encoches. */
+.large { width:min(calc(100% - max(10%,env(safe-area-inset-left)*2,env(safe-area-inset-right)*2)),1440px); }
+@media(min-width:1121px) { .large { width:min(87%,1440px); } }
+header.large { padding-top:env(safe-area-inset-top); }
+@media(max-width:700px) and (orientation:portrait) {
+  .une { min-height:100svh; }
+  .accroche { padding-top:clamp(158px,26svh,300px); }
+  .portrait { height:67%; object-position:66% 42%; }
+  .accroche .actions { gap:clamp(8px,3.4vw,20px); width:100%; }
+  .emission strong { text-wrap:pretty; }
+}
+@media(max-width:424px) and (orientation:portrait) {
+  .accroche .actions { gap:4px; }
+  .accroche { padding-top:clamp(150px,23svh,236px); }
+}
+@media(max-width:479px) and (max-height:725px) {
+  .une { min-height:100svh; }
+  header { min-height:62px; }
+  .accroche { padding-block:clamp(118px,22svh,165px) 14px; }
+  .intro { font-size:clamp(.92rem,3.95vw,1rem); line-height:1.42; margin-top:13px; }
+  .accroche .actions { margin-top:16px; gap:2px 12px; }
+  .accroche .film { min-height:43px; }
+  .accroche .principal { min-height:50px; }
+  .local { margin-bottom:10px; }
+  .bande { padding-block:14px; }
+}
+@media(min-width:701px) and (max-height:780px) {
+  .une { min-height:100svh; }
+  .accroche { padding-block:clamp(28px,6svh,52px); }
+  .local { margin-bottom:16px; }
+  h1 { font-size:min(7.35vw,13svh,7rem); }
+  .intro { margin-top:20px; font-size:clamp(1rem,1.4vw,1.23rem); }
+  .accroche .actions { margin-top:26px; }
+  .bande { padding-block:20px; }
+  header { min-height:76px; }
+}
+@media(min-width:480px) and (max-height:610px) and (orientation:landscape) {
+  .une { min-height:100svh; }
+  .portrait { height:100%; object-position:76% 37%; }
+  .une:after { background:linear-gradient(90deg,#08142cf5,#08142ca6 43%,transparent 82%),linear-gradient(#08142c6e,transparent 40%,#08142cd9); }
+  header { min-height:clamp(55px,12svh,72px); }
+  .accroche { padding-block:clamp(14px,4svh,28px); justify-content:center; }
+  .accroche h1 { font-size:min(7.5vw,13svh,4.6rem); }
+  .local { margin-bottom:9px; font-size:.82rem; }
+  .intro { max-width:min(56vw,31em); font-size:clamp(.91rem,2.4vw,1rem); margin-top:12px; line-height:1.4; }
+  .accroche .actions { margin-top:16px; gap:16px; }
+  .accroche .principal { min-height:46px; font-size:.96rem; padding:0 15px; }
+  .accroche .film { font-size:.94rem; gap:5px; }
+  .accroche .film svg { width:25px; height:25px; padding:4px; }
+  .bande { display:flex; align-items:center; gap:10px; padding:13px 0; }
+  .emission strong { font-size:1.02rem; }
+  .bande .forme { height:28px; }
+  .bande .temps { flex:none; }
+  .bande .jouer { width:44px; height:44px; }
+  .decouvrir,#numero { display:none; }
+}
+@media(min-width:480px) and (max-height:390px) {
+  .local { display:none; }
+  .accroche { padding-block:14px; }
+  .intro { max-width:60vw; margin-top:10px; }
+  .accroche .actions { margin-top:12px; }
+  .accroche h1 { font-size:min(7.05vw,12.6svh); }
+}
+@media(min-width:1800px) and (min-aspect-ratio:2/1) {
+  .une .large { width:min(84%,1860px); }
+  .portrait { object-position:76% 36%; }
+}
+@media(min-width:701px) and (max-width:990px) {
+  .entete {gap:16px}
+  .reportage {padding-block:68px}
+  .scene {grid-template-columns:1fr}
+  .photo {min-height:385px}
+  .photo img {object-position:50% 57%}
+}
+@media(max-width:359px) {
+  .rond.theme {width:40px}
+  .accroche h1 {font-size:11.65vw}
+  .defiler {gap:1px}
+  .bande {gap:8px}
+}
+@media(min-width:701px) and (max-aspect-ratio:4/5) {
+  .une { min-height:100svh; }
+  .portrait { object-position:81% 43%; }
+  .intro { max-width:48vw; }
+}

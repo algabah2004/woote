@@ -4,6 +4,7 @@
 // Sans internet, il reste l'image Sentinel-2 du dossier medias/ : la carte marche, avec moins de détail.
 // Limite : © contributeurs OpenStreetMap (ODbL). Elle est à valider avec la Mairie.
 import { AttributionControl, Map as Carte, Marker, Popup } from '../maplibre/maplibre-gl.mjs';
+import { groupesVisibles } from './groupes.js';
 import { VILLAGES, parId } from './villages.js';
 
 const COMMUNE = [[-16.1815,13.8757],[-16.1858,13.914],[-16.1937,13.9603],[-16.1776,13.9613],[-16.1699,13.9648],[-16.1678,13.9688],[-16.1699,13.9767],[-16.1687,13.9802],[-16.1562,13.9878],[-16.1515,13.9893],[-16.1361,13.9889],[-16.1304,13.9847],[-16.1166,13.97],[-16.1094,13.9709],[-16.1086,13.9782],[-16.1123,13.9896],[-16.1103,13.9909],[-16.1041,13.9908],[-16.0964,13.9799],[-16.0964,13.9714],[-16.0921,13.9604],[-16.0863,13.955],[-16.0791,13.9428],[-16.0788,13.9366],[-16.0943,13.9325],[-16.1002,13.9293],[-16.1014,13.9265],[-16.1002,13.9224],[-16.0912,13.9171],[-16.0891,13.9093],[-16.0903,13.9],[-16.0837,13.8952],[-16.0823,13.8916],[-16.0872,13.8853],[-16.1026,13.8848],[-16.1158,13.8702],[-16.1261,13.8643],[-16.1342,13.8705],[-16.144,13.8716],[-16.1501,13.8695],[-16.1588,13.8634],[-16.1666,13.8659],[-16.1777,13.8745],[-16.1815,13.8757]];
@@ -19,7 +20,7 @@ const RESPIRE = (force) => ['interpolate', ['linear'], ['zoom'], 13, force, 15, 
 const MONDE = [[-40, -10], [10, -10], [10, 40], [-40, 40], [-40, -10]];
 // De loin, les photos sont ternes : on les éclaircit. De près, on les laisse telles quelles.
 const selon = (loin, pres) => ['interpolate', ['linear'], ['zoom'], 12.5, loin, 15, pres];
-const photo = { 'raster-saturation': selon(0.36, 0.3), 'raster-contrast': selon(0.2, 0.05), 'raster-brightness-min': selon(0.16, 0.06), 'raster-fade-duration': 350 };
+const photo = { 'raster-saturation': selon(0.14, 0.06), 'raster-contrast': selon(0.14, 0.05), 'raster-brightness-min': selon(0.085, 0.02), 'raster-fade-duration': 350 };
 
 const TUILES = ['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
 
@@ -46,12 +47,12 @@ const STYLE = {
     { id: 'secours', type: 'raster', source: 'secours', paint: { 'raster-brightness-min': 0.24, 'raster-contrast': -0.12, 'raster-saturation': 0.15, 'raster-fade-duration': 0 } },
     { id: 'photos-loin', type: 'raster', source: 'photos-loin', paint: { ...photo, 'raster-fade-duration': 0 } },
     { id: 'photos', type: 'raster', source: 'photos', paint: photo },
-    { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#2a2360', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.2, 15, 0.04] } },
-    { id: 'limite-halo', type: 'line', source: 'commune', layout: { 'line-join': 'round' }, paint: { 'line-color': '#2a2360', 'line-width': 9, 'line-blur': 8, 'line-opacity': 0.5 } },
-    { id: 'limite', type: 'line', source: 'commune', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': 2.5, 'line-gradient': ['step', ['line-progress'], '#ffffff', 1, '#ffffff'] } },
+    { id: 'dehors', type: 'fill', source: 'dehors', paint: { 'fill-color': '#0c1b34', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11.5, 0.2, 15, 0.04] } },
+    { id: 'limite-halo', type: 'line', source: 'commune', layout: { 'line-join': 'round' }, paint: { 'line-color': '#0c1b34', 'line-width': 9, 'line-blur': 8, 'line-opacity': 0.5 } },
+    { id: 'limite', type: 'line', source: 'commune', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': 1.7, 'line-gradient': ['step', ['line-progress'], '#ffffff', 1, '#ffffff'] } },
     // La lueur au sol sous un village qui attend, puis ses maisons une par une. De près, elles s'effacent pour laisser voir la photo.
     { id: 'lueur', type: 'heatmap', source: 'batiments', maxzoom: 15.5, filter: ['in', ['get', 'v'], ['literal', []]], paint: {
-      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,200,69,0)', 0.3, 'rgba(255,200,69,.16)', 1, 'rgba(255,214,110,.5)'],
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,200,69,0)', 0.3, 'rgba(255,200,69,.10)', 1, 'rgba(255,214,110,.5)'],
       'heatmap-weight': 0.5, 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.16, 12, 0.3, 14, 0.75], 'heatmap-radius': ['interpolate', ['exponential', 1.8], ['zoom'], 10, 8, 12, 20, 14, 44, 15.5, 80],
       'heatmap-opacity': RESPIRE(0.9) } },
     { id: 'batiments', type: 'circle', source: 'batiments', paint: { 'circle-color': PALE, 'circle-color-transition': { duration: 500, delay: 0 }, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 14.2, 0.9, 15.8, 0], 'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 0.6, 12, 1.4, 14, 2.8, 17, 8], 'circle-pitch-alignment': 'map' } },
@@ -66,58 +67,204 @@ const PAROLES = [
   { id: 'ndiobene', qui: 'mere', langue: 'français', nature: 'naissance', dit: 'naissance d’une fille ce matin', compris: 'Naissance à déclarer' },
 ];
 
-// Téléphones sans WebGL2. L’image Sentinel et les coordonnées sont embarquées.
-function carteLegere(zone, { surChoix, surParole, marges }) {
+function rapprocher(points, mobile) {
+  const cercles = groupesVisibles(points.map(({x,y,b}) => ({
+    x,y,b,
+    priorite: (b.classList.contains('alerte') || b.classList.contains('prioritaire') ? 8 : 0)
+      + (b.classList.contains('allume') || b.classList.contains('demande') ? 4 : 0)
+      + (b.classList.contains('choisi') || b.classList.contains('selection') ? 2 : 0),
+  })), mobile ? 32 : 27);
+  for (const { b, membres } of cercles) {
+    for (const membre of membres) {
+      const el = membre.b;
+      el.classList.toggle('regroupe', el !== b);
+      if (el !== b) el.dataset.parent = b.dataset.id;
+      else delete el.dataset.parent;
+    }
+    if (membres.length === 1) {
+      if (b.dataset.nombre) {
+        delete b.dataset.nombre;
+        b.removeAttribute('title');
+        b.setAttribute('aria-label', b.dataset.description);
+      }
+      continue;
+    }
+    const noms = membres.map(({b}) => parId[b.dataset.id].nom).join(', ');
+    if (+b.dataset.nombre !== membres.length) b.dataset.nombre = membres.length;
+    if (b.title !== 'Agrandir · ' + noms) b.title = 'Agrandir · ' + noms;
+    b.setAttribute('aria-label', 'Agrandir le groupe de ' + membres.length + ' villages, ' + noms);
+  }
+}
+
+// Barre d’échelle des deux moteurs, calculée à la latitude de la commune.
+function mesurer(zone, metresParPixel) {
+  const echelle = zone.parentElement.querySelector('.mesure');
+  if (!echelle || !(metresParPixel > 0)) return;
+  const maximum = metresParPixel * 95;
+  const puissance = 10 ** Math.floor(Math.log10(maximum));
+  const metres = [5, 2, 1].find(n => n * puissance <= maximum) * puissance;
+  echelle.style.setProperty('--metres', Math.round(metres / metresParPixel) + 'px');
+  echelle.textContent = metres >= 1000 ? (metres / 1000) + ' km' : metres + ' m';
+}
+
+// Sans WebGL, la photo Sentinel et les marqueurs partagent la même projection locale.
+// La largeur des points et des noms reste constante même quand la photo s'agrandit.
+function carteLegere(zone, { surChoix, surParole, marges, surDeplacement }) {
   zone.replaceChildren();
   zone.className = 'carte prete legere';
   document.body.classList.add('sans-relief');
   const plan = document.createElement('div');
   plan.className = 'plan-local';
   zone.append(plan);
+  const x = lon => (lon + 16.215) / .158;
+  const y = lat => (14.007 - lat) / .161;
+  const commune = COMMUNE.map(([lon,lat]) => [x(lon)*1000,y(lat)*1000].join(',')).join(' ');
+  plan.innerHTML = `<img alt="" class="detail-local" src="medias/satellite.jpg" draggable="false">
+    <svg aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+      <polygon points="${commune}" fill="none" stroke="#10244755" stroke-width="4" vector-effect="non-scaling-stroke"/>
+      <polygon points="${commune}" fill="none" stroke="#fff9e7" stroke-width="1.7" vector-effect="non-scaling-stroke"/>
+    </svg>`;
   const points = new Map();
   for (const village of VILLAGES) {
     const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.id = village.id;
     b.textContent = village.nom;
-    b.style.left = (village.lon + 16.215) / 0.158 * 100 + '%';
-    b.style.top = (14.007 - village.lat) / 0.161 * 100 + '%';
-    b.onclick = () => surChoix(village.id);
+    b.style.left = x(village.lon)*100 + '%';
+    b.style.top = y(village.lat)*100 + '%';
+    b.onclick = () => {
+      if (b.dataset.nombre) zoomer(1.3, gauche + x(village.lon)*largeur, haut + y(village.lat)*largeur*ratio);
+      else surChoix(village.id);
+    };
     plan.append(b);
-    points.set(village.id, b);
+    points.set(village.id,b);
   }
-  let indice = 0, vue;
+  let indice = 0, vue, precedent;
   function changer(decalage) {
     indice = (indice + decalage + PAROLES.length) % PAROLES.length;
     surParole(PAROLES[indice], indice, PAROLES.length);
   }
-  document.getElementById('precedent').onclick = () => changer(-1);
-  document.getElementById('suivant').onclick = () => changer(1);
-  document.getElementById('pause-vol').hidden = true;
-  function cadrer() {
-    if (!vue || zone.classList.contains('en-accueil')) return;
-    const { left, right, top, bottom } = marges();
-    const w = zone.clientWidth - left - right;
-    const h = zone.clientHeight - top - bottom;
-    const taille = Math.max(120, Math.min(w, h));
-    Object.assign(plan.style, { left: left + (w - taille) / 2 + 'px', top: top + (h - taille) / 2 + 'px', width: taille + 'px', height: taille + 'px' });
-    for (const [id, b] of points) {
-      b.classList.toggle('selection', vue.choisi === id);
-      b.classList.toggle('demande', !!vue.attente(id).length);
-    }
+  if (surParole) {
+    document.getElementById('precedent').onclick = () => changer(-1);
+    document.getElementById('suivant').onclick = () => changer(1);
+    document.getElementById('pause-vol').hidden = true;
   }
-  window.addEventListener('resize', cadrer);
-  const montrerVillage = id => points.get(id)?.classList.add('selection');
+
+  const borner = (n,a,b) => Math.max(a, Math.min(b,n));
+  let largeur, gauche, haut, minimum;
+  const ratio = (.161*110600) / (.158*108046);
+  function grouper() {
+    if (!surParole && largeur) rapprocher(VILLAGES.map(v => ({
+      b:points.get(v.id),x:x(v.lon)*largeur,y:y(v.lat)*largeur*ratio,
+    })),zone.clientWidth<680);
+  }
+  function placer(taille, a, b) {
+    const h = taille * ratio;
+    largeur = taille;
+    gauche = borner(a, zone.clientWidth*.5 - taille, zone.clientWidth*.5);
+    haut = borner(b, zone.clientHeight*.5 - h, zone.clientHeight*.5);
+    Object.assign(plan.style, { left:gauche+'px',top:haut+'px',width:largeur+'px',height:h+'px' });
+    mesurer(zone, .158*108046 / largeur);
+    grouper();
+    zone.dispatchEvent(new Event('vue-locale'));
+  }
+  function cadrer(id = vue?.zoom) {
+    if (!vue || zone.classList.contains('en-accueil') || !zone.clientWidth) return;
+    const {left,right,top,bottom} = marges();
+    const w = Math.max(80,zone.clientWidth - left - right);
+    const h = Math.max(80,zone.clientHeight - top - bottom);
+    const [[ouest,sud],[est,nord]] = BORDS;
+    const v = parId[id];
+    minimum = Math.min(w/(x(est)-x(ouest)),h/(ratio*(y(sud)-y(nord))));
+    const taille = v ? Math.max(minimum, Math.min(minimum*3, 2300)) : minimum;
+    placer(taille, left+w/2-taille*x(v?.lon ?? (ouest+est)/2), top+h/2-taille*ratio*y(v?.lat ?? (sud+nord)/2));
+    surDeplacement(!!v);
+  }
+  function zoomer(n, cx=zone.clientWidth/2, cy=zone.clientHeight/2) {
+    const taille = borner(largeur * 2**n,minimum,Math.max(3200,minimum*1.5));
+    placer(taille,cx-(cx-gauche)*taille/largeur,cy-(cy-haut)*taille/largeur);
+    surDeplacement(true);
+  }
+  const contacts = new Map();
+  let mouvement = false;
+  function centreContacts() {
+    const [a,b=a] = [...contacts.values()];
+    return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])];
+  }
+  const position = e => {
+    const r = zone.getBoundingClientRect();
+    return [e.clientX-r.left,e.clientY-r.top];
+  };
+  zone.onpointerdown = e => {
+    if (e.button !== 0 || !vue) return;
+    if (!contacts.size) mouvement = false;
+    contacts.set(e.pointerId,position(e));
+    e.target.setPointerCapture(e.pointerId);
+  };
+  zone.onpointermove = e => {
+    if (!contacts.has(e.pointerId)) return;
+    const [ax,ay,avant] = centreContacts();
+    const p = position(e);
+    if (!mouvement && contacts.size===1 && Math.hypot(p[0]-ax,p[1]-ay)<4) return;
+    mouvement = true;
+    contacts.set(e.pointerId,p);
+    const [bx,by,apres] = centreContacts();
+    if (avant > 4 && apres > 4) zoomer(Math.log2(apres/avant),ax,ay);
+    placer(largeur, gauche+bx-ax, haut+by-ay);
+    surDeplacement(true);
+  };
+  zone.onpointerup = zone.onpointercancel = e => contacts.delete(e.pointerId);
+  zone.addEventListener('click',e => {
+    if (mouvement && e.detail) { e.stopPropagation(); mouvement=false; return; }
+    if (!e.target.closest('button')) surChoix(null);
+  },true);
+  zone.addEventListener('wheel', e => {
+    if (!vue || e.ctrlKey) return;
+    e.preventDefault();
+    zoomer(borner(-e.deltaY/380,-.7,.7), ...position(e));
+  }, {passive:false});
+  if (!surParole) {
+    zone.tabIndex = 0;
+    zone.setAttribute('role','region');
+    zone.setAttribute('aria-label','Carte satellite, flèches pour déplacer, plus et moins pour zoomer');
+    zone.onkeydown = e => {
+      const delta = {ArrowRight:[-48,0],ArrowLeft:[48,0],ArrowUp:[0,48],ArrowDown:[0,-48]}[e.key];
+      if (delta) { e.preventDefault(); placer(largeur,gauche+delta[0],haut+delta[1]); }
+      if (e.key==='+' || e.key==='-') zoomer(e.key==='+' ? .5 : -.5);
+      if (e.key==='Home') cadrer(null);
+    };
+    new ResizeObserver(()=>cadrer()).observe(zone);
+  }
+  function onde(id) {
+    const b = points.get(id);
+    b?.classList.add('situe');
+    setTimeout(()=>b?.classList.remove('situe'),2400);
+  }
   return {
     survoler(oui) {
       zone.classList.toggle('en-accueil', oui);
       zone.inert = oui;
       if (oui) changer(0); else cadrer();
     },
-    montrer(v) { vue = v; cadrer(); },
+    montrer(v) {
+      vue = v;
+      for (const [id,b] of points) {
+        b.classList.toggle('selection', v.choisi === id);
+        b.classList.toggle('demande', v.mode === 'eau' ? v.jours(id) !== null && v.jours(id)<3 : !!v.attente(id).length);
+        b.classList.toggle('prioritaire', v.alerte(id));
+        b.dataset.description = parId[id].nom + (v.alerte(id) ? ', urgence' : v.attente(id).length ? ', demande en cours' : '');
+        b.setAttribute('aria-label', b.dataset.description);
+      }
+      grouper();
+      const cadre = v.zoom + ':' + v.recadrer;
+      if (precedent !== cadre) cadrer();
+      precedent = cadre;
+    },
     position(id) {
       const r = points.get(id).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     },
-    montrerVillage, cadrer, onde: montrerVillage,
+    montrerVillage: id => cadrer(id), cadrer: () => cadrer(null), onde, zoomer,
     precharger() {}, montrerLieu() {},
   };
 }
@@ -132,14 +279,40 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
   let carte;
   try {
     carte = new Carte({
-    container: zone, style: STYLE, center: centre(PAROLES[0].id), zoom: 15.6, pitch: 54, bearing: -24,
-    minZoom: 6, maxZoom: 19, maxPitch: 68, cancelPendingTileRequestsWhileZooming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
+    container: zone, style: STYLE, center: centre(surParole ? PAROLES[0].id : 'ndiedieng'),
+    zoom: surParole ? 15.3 : 11, pitch: surParole ? 47 : 0, bearing: surParole ? -24 : 0,
+    minZoom: 7, maxZoom: 17, maxPitch: 62, collectResourceTiming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
     });
   } catch {
-    return carteLegere(zone, { surChoix, surParole, marges });
+    return carteLegere(zone, { surChoix, surParole, marges, surDeplacement });
   }
   carte.addControl(new AttributionControl({ compact: true }), 'bottom-left');
   // MapLibre déplie les crédits au départ : on les replie une fois. Ils s'ouvrent avec le bouton « i », et sont aussi en bas de page.
+  const atlas = zone.closest('.atlas');
+  const boutonPlan = atlas?.querySelector('[data-fond="plan"]');
+  const boutonIncliner = atlas?.querySelector('[data-outil="incliner"]');
+  const nord = atlas?.querySelector('.nord');
+  if (nord) {
+    nord.onclick = () => carte.resetNorth({duration:calme ? 0 : 350});
+    function orientation() {
+      const angle = carte.getBearing(), incline = carte.getPitch() > 5;
+      nord.hidden = Math.abs(angle)<.1;
+      nord.firstElementChild.style.transform = 'rotate(' + (-angle) + 'deg)';
+      boutonIncliner.setAttribute('aria-pressed',String(incline));
+      boutonIncliner.title = incline ? 'Vue de dessus' : 'Incliner la carte';
+      boutonIncliner.setAttribute('aria-label',boutonIncliner.title);
+    }
+    carte.on('rotate',orientation);
+    carte.on('pitch',orientation);
+    const echelle = () => {
+      // Distance au sol à proximité de la barre, également en vue inclinée.
+      const y = Math.max(0,zone.clientHeight-42);
+      mesurer(zone,carte.unproject([14,y]).distanceTo(carte.unproject([114,y])) / 100);
+    };
+    carte.on('move',echelle);
+    carte.on('resize',echelle);
+    echelle();
+  }
   const credits = zone.querySelector('.maplibregl-ctrl-attrib');
   new MutationObserver((_, o) => { if (credits.classList.contains('maplibregl-compact-show')) { o.disconnect(); credits.classList.remove('maplibregl-compact-show'); credits.removeAttribute('open'); } }).observe(credits, { attributes: true });
   if (credits.classList.contains('maplibregl-compact-show')) credits.classList.add('maplibregl-compact');
@@ -163,7 +336,19 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     b.className = 'repere';
     b.style.setProperty('--rang', i);
     b.innerHTML = `<span class="signe"></span><span class="nom"><b>${v.nom}</b><span></span></span>`;
-    b.addEventListener('click', (e) => { e.stopPropagation(); surChoix(v.id); });
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (b.dataset.nombre) {
+        surDeplacement(true);
+        carte.easeTo({ center:[v.lon,v.lat], zoom:Math.min(17,carte.getZoom()+1.45), duration:calme ? 0 : 300 });
+      } else surChoix(v.id);
+    });
+    b.addEventListener('focus', () => {
+      const p = carte.project([v.lon,v.lat]);
+      if (!b.matches(':focus-visible') || (p.x>16 && p.y>16 && p.x<zone.clientWidth-16 && p.y<zone.clientHeight-16)) return;
+      carte.jumpTo({center:[v.lon,v.lat]});
+      surDeplacement(true);
+    });
     new Marker({ element: b }).setLngLat([v.lon, v.lat]).addTo(carte);
     return [v.id, { v, b, signe: b.firstElementChild, nom: b.lastElementChild, place: 0, largeur: 0, poids: 0 }];
   }));
@@ -181,7 +366,8 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     const allume = eau ? jours !== null && jours < 3 : Boolean(x);
     b.className = `${[...b.classList].filter((c) => /^maplibre|^onde|^regle$/.test(c)).join(' ')} repere${alerte ? ' alerte' : ''}${choisi ? ' choisi' : ''}${allume ? ' allume' : ''}${eau ? ' eau' : ''}`;
     b.setAttribute('aria-label', `${v.nom} : ${attente.length ? `${attente.length} demande${attente.length > 1 ? 's' : ''} en cours` : 'rien en attente'}, ${jours === null ? 'pas encore de réponse sur l’eau' : `${n(jours, 'jour')} d’eau cette semaine`}`);
-    if (r.choisi !== choisi) { r.largeur = 0; r.choisi = choisi; }
+    b.dataset.description = b.getAttribute('aria-label');
+    if (r.choisi !== choisi || r.attente !== allume) { r.largeur = 0; r.choisi = choisi; r.attente = allume; }
     r.poids = (choisi ? 8 : 0) + (v.id === 'ndiedieng' ? 4 : 0) + (alerte ? 3 : 0) + (allume ? 2 : 0);
     r.couleur = allume ? OR : eau && jours !== null ? EAU : PALE;
   }
@@ -190,8 +376,8 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
   function allumer() {
     if (!carte.getLayer('lueur')) return;
     const par = (c) => VILLAGES.filter((v) => reperes.get(v.id).couleur === c).map((v) => v.id);
-    const plan = fond === 'plan', cas = [[OR, plan ? '#c62f66' : OR], [EAU, plan ? '#2f7fc9' : EAU]].flatMap(([c, teinte]) => (par(c).length ? [par(c), teinte] : []));
-    const reste = plan ? '#8d84c4' : PALE;
+    const plan = fond === 'plan', cas = [[OR, plan ? '#d6552e' : OR], [EAU, plan ? '#2260c7' : EAU]].flatMap(([c, teinte]) => (par(c).length ? [par(c), teinte] : []));
+    const reste = plan ? '#8397b1' : PALE;
     carte.setPaintProperty('batiments', 'circle-color', cas.length ? ['match', ['get', 'v'], ...cas, reste] : reste);
     carte.setFilter('lueur', ['in', ['get', 'v'], ['literal', accueil ? [] : par(OR)]]);
   }
@@ -202,17 +388,32 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
   function placerNoms() {
     if (!vue || accueil) return;
     distance();
-    const lisible = r => !loin || r.couleur === OR || vue.choisi === r.v.id || zone.clientWidth > 500 &&
-      ['ndiedieng','lohene','ndawene','arwal','darou-mbiteyene','keur-madike','mboudaye-serer'].includes(r.v.id);
+    if (atlas) rapprocher([...reperes.values()].map(r => {
+      const p = carte.project([r.v.lon,r.v.lat]);
+      return {x:p.x,y:p.y,b:r.b};
+    }),zone.clientWidth<680);
+    const lisible = r => !r.b.dataset.nombre && !r.b.classList.contains('regroupe') && (!loin || atlas || r.couleur === OR || vue.choisi === r.v.id || zone.clientWidth > 500 &&
+      ['ndiedieng','lohene','ndawene','arwal','darou-mbiteyene','keur-madike','mboudaye-serer'].includes(r.v.id));
     for (const r of reperes.values()) if (!lisible(r)) r.nom.classList.add('efface');
     const tous = [...reperes.values()].filter(lisible).map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
-    const pris = tous.filter(({ r }) => r.couleur === OR).map(({ p }) => [p.x - 15, p.y - 5, p.x + 15, p.y + 5]); // un nom ne cache pas les maisons allumées
+    const pris = [...reperes.values()].map(r => {
+      const p = carte.project([r.v.lon,r.v.lat]);
+      const libre = r.b.dataset.nombre ? 17 : r.couleur === OR ? 10 : 6;
+      return [p.x-libre,p.y-libre,p.x+libre,p.y+libre];
+    });
+    if (atlas) {
+      const origine = atlas.getBoundingClientRect();
+      for (const el of atlas.querySelectorAll('.outils,.fonds,.legende-mairie,.mesure,.sources-carte,.nord')) {
+        const r = el.getBoundingClientRect();
+        if (r.width) pris.push([r.left-origine.left-3,r.top-origine.top-3,r.right-origine.left+3,r.bottom-origine.top+3]);
+      }
+    }
     const m = marges(), gauche = Math.max(4, m.left - 62), droite = zone.clientWidth - Math.max(4, m.right - 30); // jamais un nom coupé par un panneau
-    const basVisible = zone.clientHeight - m.bottom - (m.bottom > 100 && zone.clientWidth <= 900 ? 40 : 0);
+    const basVisible = zone.clientHeight - (atlas ? 17 : m.bottom);
     const libre = (a) => a[1] > 0 && a[3] < basVisible && a[0] > gauche && a[2] < droite && pris.every((q) => a[2] < q[0] || a[0] > q[2] || a[3] < q[1] || a[1] > q[3]);
     for (const { r, p } of tous.sort((a, b) => b.r.poids - a.r.poids)) {
       if (!r.largeur) { r.largeur = r.nom.offsetWidth; r.hauteur = r.nom.offsetHeight; }
-      const l = r.largeur + 6, h = r.hauteur, bas = h / 2 + 8, cote = l / 2 + (r.couleur === OR ? 18 : 10);
+      const l = r.largeur + 8, h = r.hauteur + 4, bas = h / 2 + 11, cote = l / 2 + 11;
       const essais = [[0, bas], [cote, 0], [-cote, 0], [0, -bas]];
       const ordre = [r.place, 0, 1, 2, 3]; // la place déjà prise d'abord, pour que les noms ne sautent pas
       const boite = ([dx, dy]) => [p.x + dx - l / 2, p.y + dy - h / 2, p.x + dx + l / 2, p.y + dy + h / 2];
@@ -238,7 +439,16 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
   };
   carte.on('zoom', distance);
   carte.on('movestart', (e) => { if (e.originalEvent && !accueil) surDeplacement(true); });
-  carte.on('resize', () => { if (!accueil && vue) { cadrer(true); bientot(); } });
+  carte.on('resize', () => {
+    if (accueil || !vue) return;
+    for (const r of reperes.values()) r.largeur = 0;
+    if (!document.body.classList.contains('deplacee')) cadrer(true);
+    bientot();
+  });
+  // Élargir le registre ou passer en plein écran change le conteneur sans redimensionner la fenêtre.
+  if (atlas) new ResizeObserver(() => {
+    if (zone.clientWidth && zone.clientHeight) carte.resize();
+  }).observe(zone);
   document.fonts?.ready.then(() => { for (const r of reperes.values()) r.largeur = 0; bientot(); });
 
   /* ---------- La caméra ---------- */
@@ -257,8 +467,8 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     surDeplacement(false);
     lieu?.remove();
     lieu = null;
-    const padding = marges(), duration = saut || calme ? 0 : 1900;
-    if (vue.zoom) { carte.flyTo({ center: centre(vue.zoom), zoom: 16, pitch: 52, bearing: -18, padding, duration, curve: 1.3 }); return; }
+    const padding = marges(), duration = saut || calme ? 0 : 850;
+    if (vue.zoom) { carte.flyTo({ center: centre(vue.zoom), zoom: 15.85, pitch: 42, bearing: -12, padding, duration, curve: 1.22 }); return; }
     carte.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     const c = carte.cameraForBounds(BORDS, { padding, bearing: 0 });
     if (c) carte.flyTo({ ...c, pitch: 0, bearing: 0, duration, curve: 1.2 });
@@ -340,7 +550,9 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
   const couches = { plan: [], satellite: ['photos-fond', 'photos-loin', 'photos'] };
   const ailleurs = ['!', ['within', { type: 'Polygon', coordinates: [COMMUNE] }]]; // nos repères nomment déjà les villages
   async function chargerPlan() {
-    const s = await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json();
+    const reponse = await fetch('https://tiles.openfreemap.org/styles/liberty', {signal:AbortSignal.timeout(12000)});
+    if (!reponse.ok) throw new Error('Plan indisponible');
+    const s = await reponse.json();
     carte.setGlyphs(s.glyphs);
     carte.setSprite(s.sprite);
     carte.addSource('openmaptiles', s.sources.openmaptiles);
@@ -355,6 +567,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     carte.addLayer({ id: 'photo-noms', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 8, filter: ['all', ['in', ['get', 'class'], ['step', ['zoom'], ['literal', ['city', 'town']], 13, ['literal', ['city', 'town', 'village']]]], ailleurs], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'village', 12, 15] }, paint: { 'text-color': '#ffffff', 'text-opacity': 0.8, 'text-halo-color': 'rgba(42,35,96,.7)', 'text-halo-width': 1.2 } });
     couches.satellite.push('photo-pistes', 'photo-noms');
     choisirFond(fond);
+    if (boutonPlan) boutonPlan.disabled = false;
   }
   function choisirFond(f) {
     fond = f;
@@ -363,12 +576,17 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     if (!couches.plan.length) return; // le plan n'est pas encore là : il prendra ce choix en arrivant
     for (const [k, ids] of Object.entries(couches)) for (const id of ids) carte.setLayoutProperty(id, 'visibility', k === f ? 'visible' : 'none');
     for (const id of ['secours-large', 'secours']) carte.setLayoutProperty(id, 'visibility', f === 'satellite' ? 'visible' : 'none');
-    carte.setPaintProperty('dehors', 'fill-color', f === 'plan' ? '#b9aef0' : '#2a2360');
+    carte.setPaintProperty('dehors', 'fill-color', f === 'plan' ? '#94a7c7' : '#0c1b34');
   }
   carte.on('load', () => {
-    demander(centre('ndiedieng'), [[12, 2, 2], [13, 4, 3]]); // la vue d'ensemble, qui suit l'accueil
+    if (surParole) return; // Le survol n’utilise ni les données de bâtiments ni le plan.
     if (vue) allumer();
-    chargerPlan().catch(() => {});
+    chargerPlan().catch(() => {
+      if (boutonPlan) {
+        boutonPlan.title = 'Plan des routes indisponible';
+        boutonPlan.closest('.fonds').hidden = true;
+      }
+    });
     import('./batiments.js').then(({ BATIMENTS: b }) => {
       const points = [];
       // Chaque maison appartient au village le plus proche, à moins d'un kilomètre.
@@ -422,10 +640,17 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
       b.classList.toggle('regle', regle);
       setTimeout(() => b.classList.remove('onde', 'regle'), 2600);
     },
-    zoomer(n) { surDeplacement(true); carte.easeTo({ zoom: carte.getZoom() + n, duration: calme ? 0 : 350 }); },
-    incliner() { const plat = carte.getPitch() < 20; carte.easeTo({ pitch: plat ? 58 : 0, bearing: plat ? -20 : 0, duration: calme ? 0 : 900 }); return plat; },
+    zoomer(n) {
+      surDeplacement(true);
+      carte.easeTo({zoom:carte.getZoom()+n,duration:calme ? 0 : 235});
+    },
+    incliner() {
+      surDeplacement(true);
+      const plat = carte.getPitch() <= 5;
+      carte.easeTo({pitch:plat ? 50 : 0, bearing:plat ? -16 : 0, duration:calme ? 0 : 480});
+    },
     /** Passe au-dessus d'un village sans ouvrir sa fiche. */
-    montrerVillage(id) { surDeplacement(true); carte.flyTo({ center: centre(id), zoom: 14.6, pitch: 40, bearing: -12, padding: marges(), duration: calme ? 0 : 1700, curve: 1.3 }); },
+    montrerVillage(id) { surDeplacement(true); carte.flyTo({ center: centre(id), zoom: 14.6, pitch: 40, bearing: -12, padding: marges(), duration: calme ? 0 : 950, curve: 1.3 }); },
     cadrer() { cadrer(); },
     fond: choisirFond,
     precharger(id) { demander(centre(id), [[15, 1, 1], [16, 2, 1], [17, 3, 2]]); },

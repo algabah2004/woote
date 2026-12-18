@@ -1,16 +1,18 @@
 // L'interface : une vraie carte en plein écran, le téléphone du chef de village à gauche, la Mairie à droite.
-import { LANGUES, SANS_NOM, VILLAGES, langueDe, nomVillage, parId } from './villages.js';
+import { LANGUES, VILLAGES, langueDe, nomVillage, parId } from './villages.js';
 import { normaliser } from './tri.js';
 import { STATUTS, TYPES, actesADeclarer, chiffres, enAlerte, enAttente, joursCetteSemaine, parPriorite, ticketsOuverts } from './registre.js';
 import { creerAppel } from './appel.js';
 import { EXEMPLES } from './assistant.js';
-import { creerCarte } from './carte.js';
+import { creerCarte } from './carte.js?v=20261218';
 import { essaim, semaine } from './eau.js';
 import { besoin, icone } from './pictos.js';
-import { photo, preparer } from './photos.js';
+import { photo } from './photos.js?v=20261218';
 import { TISSUS, habitant, objet } from './gens.js';
-import { glisser, petitEcran, quandVisible, signal } from './mouvement.js';
+import { glisser, petitEcran, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
+import { installer as installerConsole } from './console.js?v=20261218';
+import { installer as installerOral } from './oral.js';
 import { ouvrirSource } from './source.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +32,7 @@ const PHRASES = {
 const QUI = { wo: 'chef', ff: 'berger', srr: 'vocal', fr: 'mere' }; // l'habitant dessiné pour chaque langue
 const URGENCES = { haute: 'urgent', moyenne: 'à traiter vite' };
 
+const simulation = document.body.classList.contains('simulateur');
 const source = await ouvrirSource();
 // « fiche » est le village ouvert sur la carte ; « village » est celui du téléphone.
 const vue = { village: 'lohene', onglet: 'commune', fiche: null, appareil: 'appel', langue: 'wo', semaine: 5, appel: null, fin: null, fils: {}, echange: null, dernierVu: null, recadrer: 0 };
@@ -446,24 +449,17 @@ const VUES = {
 let scenario = null;
 function marges() {
   const petit = petitEcran(), couche = petit && innerWidth >= 560 && innerHeight <= 480;
-  if (document.body.dataset.mode === 'accueil') {
-    const point = document.querySelector('.balise').getBoundingClientRect();
-    const scene = $('accueil').getBoundingClientRect();
-    const x = 2 * (point.x - scene.x + point.width/2) - scene.width;
-    const y = 2 * (point.y - scene.y + point.height/2) - scene.height;
-    return { left: Math.max(0,x), right: Math.max(0,-x), top: Math.max(0,y), bottom: Math.max(0,-y) };
-  }
-  if (document.body.classList.contains('bureau-mairie')) {
-    const barre = $('onglets');
-    const masque = document.body.classList.contains('sans-panneau');
-    const marge = $('entete-carte').offsetHeight;
-    const bas = barre.offsetWidth === innerWidth ? barre.offsetHeight : 0;
-    if (bas && !couche) {
-      const outils = $('fonds').offsetHeight ? 54 : 8;
-      return { left: 16, right: 54, top: marge + outils, bottom: masque ? bas + 54 : Math.floor(innerHeight * .58) + 15 };
-    }
-    const gauche = masque ? (bas ? 0 : barre.offsetWidth) : $('panneau').offsetLeft + $('panneau').offsetWidth;
-    return { left: gauche + 26, right: 66, top: marge + (couche ? 20 : 62), bottom: bas + (couche ? 55 : 70) };
+  if (!simulation) {
+    // Dans la mairie, le conteneur a déjà les dimensions de la surface visible.
+    const zone = $('carte');
+    const h = zone.clientHeight, w = zone.clientWidth;
+    const reduite = h < 330;
+    return {
+      left: w < 420 ? 14 : 30,
+      right: w < 340 ? 40 : 58,
+      top: reduite ? 12 : h < 480 ? 30 : 76,
+      bottom: reduite ? 23 : h < 480 ? 43 : 66,
+    };
   }
   const demo = scenario?.enCours;
   if (couche) return { left: 24, right: document.querySelector('main').dataset.vue === 'mairie' && !document.body.classList.contains('sans-panneau') ? innerWidth - $('panneau').offsetLeft + 70 : 84, top: 48, bottom: scenario?.enCours ? 106 : 84 };
@@ -473,26 +469,7 @@ function marges() {
   const bord = Math.min(70, (innerWidth - gauche - droite) * 0.06); // sur un écran étroit, la commune prend toute la place
   return { left: gauche + bord, right: droite + bord * 1.2, top: 40, bottom: demo ? 130 : 64 };
 }
-const carte = creerCarte($('carte'), { surChoix: voirVillage, marges, surParole: fairePasserLaParole, surDeplacement: (oui) => document.body.classList.toggle('deplacee', oui) });
-
-// Exemple illustratif. Aucune demande n'est créée pendant le survol.
-function fairePasserLaParole(p, index, nombre) {
-  const onde = [4,8,13,6,12,21,32,18,9,16,29,37,25,11,18,8,4,7,18,24,12,6,14,32,20,35,25,13,7,11,26,15,9,6,10,5,4];
-  $('escales').innerHTML = Array.from({length: nombre}, (_, i) =>
-    `<i class="${i === index ? 'ici' : ''}"></i>`).join('');
-  $('parole').innerHTML = `<div class="temoin">
-    <div class="provenance"><strong>${html(nomVillage(p.id))}</strong><span>${majuscule(p.langue)}</span></div>
-    <div class="empreinte" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5"/></svg>
-      ${onde.map((h,i) => `<i style="height:${h}px;animation-delay:${i*45}ms"></i>`).join('')}
-    </div>
-    <p>« ${html(majuscule(p.dit))} »</p>
-    </div>
-    <div class="reception">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
-      <div><small>Reçu à la mairie</small><strong>${html(p.compris)}</strong></div>
-    </div>`;
-}
+const carte = creerCarte($('carte'), { surChoix: voirVillage, marges, surDeplacement: (oui) => document.body.classList.toggle('deplacee', oui) });
 
 function rendreCarte() {
   const mode = vue.onglet === 'eau' ? 'eau' : 'commune';
@@ -562,7 +539,7 @@ function placerGlisse() {
 }
 
 function rendreTout() {
-  rendreTelephone();
+  if (simulation) rendreTelephone();
   rendreDernier();
   rendreMairie();
 }
@@ -573,18 +550,6 @@ function montrer(cote) {
   for (const b of document.querySelectorAll('.bascule button')) b.setAttribute('aria-pressed', String(b.dataset.vue === cote));
   if (cote === 'mairie') $('pastille').hidden = true;
   if (change && petitEcran()) { vue.recadrer++; rendreCarte(); placerGlisse(); }
-}
-
-// L'accueil survole la commune ; « essayer » pose le téléphone et la Mairie sur la même carte.
-function ouvrir(mode) {
-  if (document.body.dataset.mode === mode) return;
-  document.body.dataset.mode = mode;
-  for (const e of document.querySelectorAll('.village, .panneau, .outils, .fonds, .bascule')) e.inert = mode === 'accueil';
-  $('accueil').inert = mode !== 'accueil';
-  if (mode === 'essai') { window.scrollTo({ top: 0, behavior: 'instant' }); setTimeout(preparerPhotos, 1500); }
-  else { Object.assign(vue, { appel: null, fin: null }); fermerDernier(); montrer('village'); rendreTelephone(); }
-  carte.survoler(mode === 'accueil');
-  placerGlisse();
 }
 
 async function demander(question) {
@@ -612,9 +577,8 @@ $('langues').innerHTML = Object.entries(LANGUES).map(([k, [l]]) => `<button type
 $('langues').onclick = (e) => { const l = e.target.dataset.langue; if (l) { vue.langue = l; rendreTelephone(); } };
 
 // Choisir un village : une galerie de vraies photos.
-let suiteChoix = null, photosPretes = null;
+let suiteChoix = null;
 // Chargées d'avance, pour que la galerie s'ouvre déjà remplie.
-function preparerPhotos() { photosPretes ??= preparer([...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => [v.lon, v.lat, v.batiments])); }
 function choisir(suite) {
   suiteChoix = suite;
   $('chercher').value = '';
@@ -623,6 +587,7 @@ function choisir(suite) {
     return `<button type="button" data-village="${v.id}" >${photo(v.lon, v.lat, v.batiments)}<b>${html(v.nom)}</b>${x ? `<span>${html(x.libelle)}</span>` : ''}</button>`;
   }).join('');
   $('choix').showModal();
+  $('chercher').focus({preventScroll:true});
 }
 $('choisir').onclick = () => choisir((id) => { choisirVillage(id); carte.montrerVillage(id); });
 $('vignettes').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('choix').close(); suiteChoix(b.dataset.village); } };
@@ -748,7 +713,7 @@ scenario = creerScenario({
   montrer,
   precharger: (id) => carte.precharger(id),
   preparer(village, { garder = false } = {}) {
-    if (!garder) { ouvrir('essai'); plier('village', false); plier('panneau', false); vue.appareil = 'appel'; remettreAZero(); }
+    if (!garder) { plier('village', false); plier('panneau', false); vue.appareil = 'appel'; remettreAZero(); }
     choisirVillage(village);
   },
   dire(texte, avance) {
@@ -758,13 +723,11 @@ scenario = creerScenario({
     document.body.classList.toggle('en-demo', Boolean(texte));
   },
 });
-$('jouer').onclick = $('rejouer').onclick = () => scenario.lancer();
-$('essayer').onclick = () => { location.search = '?mairie=1'; };
-$('logo').onclick = () => { if (simulation) { location.href = './'; return; } scenario.arreter(); ouvrir('accueil'); window.scrollTo({ top: 0 }); };
-$('jouer').disabled = $('essayer').disabled = false; // avant la fin du chargement, un clic serait perdu
+$('rejouer').onclick = () => scenario.lancer();
+$('logo').onclick = () => { location.href = './'; };
 // Si le visiteur touche à quelque chose, il prend la main : la démonstration s'arrête. Ses propres clics ne sont pas « isTrusted ».
 for (const geste of ['click', 'input']) {
-  document.querySelector('main').addEventListener(geste, (e) => { if (e.isTrusted && scenario.enCours && !e.target.closest('#jouer, #rejouer')) scenario.arreter(); }, true);
+  document.querySelector('main').addEventListener(geste, (e) => { if (e.isTrusted && scenario.enCours && !e.target.closest('#rejouer')) scenario.arreter(); }, true);
 }
 
 const presse = (b, oui) => b.setAttribute('aria-pressed', String(oui));
@@ -772,7 +735,7 @@ $('outils').onclick = (e) => {
   const b = e.target.closest('button');
   if (b?.dataset.outil === 'plus') carte.zoomer(1);
   else if (b?.dataset.outil === 'moins') carte.zoomer(-1);
-  else if (b?.dataset.outil === 'cadrer') carte.cadrer();
+  else if (b?.dataset.outil === 'cadrer') { if (vue.fiche) voirVillage(null); else carte.cadrer(); }
   else if (b?.dataset.outil === 'incliner') carte.incliner();
   else if (b?.dataset.outil === 'chercher') choisir((id) => voirVillage(id));
   else if (b?.dataset.outil === 'seule') { const seule = b.getAttribute('aria-pressed') !== 'true'; plier('village', !simulation || seule); plier('panneau', seule); }
@@ -781,17 +744,21 @@ $('outils').onclick = (e) => {
 // Les panneaux se replient ensemble, et celui de la Mairie s'élargit en tirant son bord : la carte prend la place libre.
 const plie = (cote) => document.body.classList.contains(`sans-${cote}`);
 function plier(cote, oui) {
+  if (cote === 'panneau' && oui) etendreSuivi(false);
   if (plie(cote) === oui) return;
   document.body.classList.toggle(`sans-${cote}`, oui);
   $(cote).inert = oui;
   presse(document.querySelector('[data-outil="seule"]'), plie('village') && plie('panneau'));
-  vue.recadrer++;
-  rendreCarte();
+  const seule = document.querySelector('[data-outil="seule"]');
+  seule.title = oui ? 'Rouvrir le registre' : 'Agrandir la carte';
+  seule.setAttribute('aria-label', seule.title);
+  if (simulation) { vue.recadrer++; rendreCarte(); }
 }
 const poignee = $('agrandir-suivi');
 function etendreSuivi(oui) {
   document.body.classList.toggle('suivi-ouvert', oui);
   poignee.setAttribute('aria-expanded', String(oui));
+  document.querySelector('.atlas').inert = oui && !!poignee.offsetHeight;
   poignee.setAttribute('aria-label', oui ? 'Afficher la carte' : 'Agrandir le suivi');
 }
 poignee.onclick = () => etendreSuivi(poignee.getAttribute('aria-expanded') !== 'true');
@@ -829,14 +796,20 @@ $('fonds').onclick = (e) => {
   carte.fond(b.dataset.fond);
   for (const x of $('fonds').querySelectorAll('[data-fond]')) presse(x, x === b);
 };
-$('essayer-fin').onclick = $('essayer').onclick;
-addEventListener('resize', placerGlisse);
+addEventListener('resize', () => {
+  if (!poignee.offsetHeight && document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
+  placerGlisse();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]') || simulation) return;
+  if (plie('panneau')) plier('panneau',false);
+  else if (document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
+  else if (vue.fiche) voirVillage(null);
+  else carte.cadrer();
+});
 for (const b of document.querySelectorAll('[data-icone]')) b.insertAdjacentHTML('afterbegin', icone(b.dataset.icone));
 $('arreter').onclick = () => scenario.arreter();
 
-const simulation = !source.serveur && new URLSearchParams(location.search).get('simulation') === '1';
-$('simulation').hidden = source.serveur;
-if (!simulation) document.body.classList.add('serveur');
 if (source.serveur) {
   $('mode').textContent = source.ia ? 'Connecté au serveur, tri par IA. ' : 'Connecté au serveur, tri par règles. ';
 
@@ -846,15 +819,8 @@ if (source.serveur) {
   };
   source.surConnexion(true);
   $('note-mode').hidden = true;
-  $('jouer').hidden = true;
-  $('signaler').hidden = false;
-  $('essayer').querySelector('span').textContent = $('essayer-fin').textContent = 'Espace mairie';
-  $('pied-mode').textContent = 'Si la passerelle SMS ou WhatsApp est branchée, les messages s’affichent ici automatiquement.';
   $('recommencer').hidden = true;
-  $('rejouer').hidden = true;
-  $('logo').disabled = true;
 }
-for (const section of document.querySelectorAll('.projet > :not(.film, #parcours)')) section.hidden = true;
 // Quand le serveur reçoit un SMS, on rafraîchit sans effacer ce que l'agent est en train de remplir.
 let dernierRecu = etat().messages[0]?.id;
 source.surChangement = () => {
@@ -866,7 +832,7 @@ source.surChangement = () => {
     if (!$('contenu').contains(document.activeElement)) $('defilement').scrollTop = 0;
   }
   rendreDernier();
-  if (!vue.appel) rendreTelephone();
+  if (simulation && !vue.appel) rendreTelephone();
   rendreMairie();
   const id = message?.fiche.village;
   if (nouveau && id && parId[id] && document.body.dataset.mode === 'essai') {
@@ -875,17 +841,6 @@ source.surChangement = () => {
     carte.onde(id, false);
   }
 };
-// L'affiche de la vidéo passe après la carte : sur une connexion lente, les boutons répondent plus tôt.
-const film = document.querySelector('.film video');
-const observerParcours = new IntersectionObserver(([e], observateur) => {
-  if (!e.isIntersecting) return;
-  e.target.classList.add('visible');
-  observateur.disconnect();
-});
-observerParcours.observe($('parcours'));
-film.poster = 'medias/attente.jpg';
-$('voir-film').onclick = () => film.play().catch(() => {});
-new IntersectionObserver(([e]) => { if (!e.isIntersecting) film.pause(); }).observe(film);
 // Un carreau de photo n'apparaît qu'une fois complet. S'il se perd en route, on le redemande.
 document.addEventListener('load', (e) => { if (e.target.matches?.('.vue img')) e.target.classList.add('la'); }, true);
 document.addEventListener('error', ({ target: i }) => {
@@ -893,46 +848,20 @@ document.addEventListener('error', ({ target: i }) => {
   i.dataset.essais = Number(i.dataset.essais ?? 0) + 1;
   setTimeout(() => { i.src = `${i.src.split('?')[0]}?${i.dataset.essais}`; }, 1500 * i.dataset.essais);
 }, true);
-rendreTout();
-document.body.dataset.mode = '';
-const espaceMairie = !simulation;
-ouvrir(espaceMairie || simulation ? 'essai' : 'accueil');
-if (espaceMairie) {
+if (simulation) {
+  montrer('village');
+} else {
   document.body.dataset.deepseek = source.deepseek ? 'oui' : 'non';
   $('entete-carte').hidden = false;
-  montrer('mairie');
-  plier('village', true);
+  $('village').inert = true;
 }
-document.body.classList.add('pret');
-if (espaceMairie) {
+rendreTout();
+if (!simulation) {
   const actions = { etat, ouvrirOnglet, voirVillage, demander };
-  for (const module of ['./console.js', './oral.js']) {
-    try { (await import(module)).installer(actions); }
-    catch (erreur) { console.error('Module municipal indisponible', erreur); }
-  }
+  installerConsole(actions);
+  installerOral(actions);
 }
-
-if (!source.serveur) {
-// Les lieux sans nom, en photo. Un clic y descend.
-  $('lieux').innerHTML = SANS_NOM.map(([lon, lat, n], i) => `<button type="button" data-lieu="${i}" aria-label="Voir sur la carte ce lieu sans nom, environ ${n} bâtiments">${photo(lon, lat, n, 1)}<span>${n} bâtiments</span></button>`).join('');
-  $('lieux').onclick = (e) => { const b = e.target.closest('button'); if (b) { ouvrir('essai'); montrer('mairie'); carte.montrerLieu(SANS_NOM[b.dataset.lieu]); } };
-  quandVisible(document.querySelector('.mois'), () => document.querySelector('.mois').classList.add('pousse'));
-// Ce que fera l'IA, sur un exemple par langue : écouter, comprendre, remplir la fiche.
-  const vocaux = {
-    wo: { court: 'Ndox amul', dit: 'ndox amul ñetti fan', sens: 'Il n’y a pas d’eau depuis trois jours.', quoi: 'eau', fiche: ['Pas d’eau, 3 jours', 'Lohène', 'Urgent'] },
-    ff: { court: 'Laawol bonii', dit: 'laawol ngol bonii gila hanki', sens: 'La piste est abîmée depuis hier.', quoi: 'piste', fiche: ['Piste abîmée', 'Ndondiaye Peul', 'À traiter vite'] },
-    srr: { court: 'Foofi ñaka', dit: 'foofi ñaka depuis trois jours', sens: 'Il n’y a pas d’eau depuis trois jours.', quoi: 'eau', fiche: ['Pas d’eau, 3 jours', 'Mboudaye Sérèr', 'Urgent'] },
-  };
-  $('parleurs').innerHTML = Object.entries(vocaux).map(([l, v]) => `<button type="button" data-langue="${l}"><q lang="${l}">${v.court}</q><span><b>${LANGUES[l][0]}</b>${LANGUES[l][1]} %</span></button>`).join('');
-  const ecouter = (l) => {
-    const v = vocaux[l];
-    for (const b of $('parleurs').children) { presse(b, b.dataset.langue === l); b.classList.toggle('parle', b.dataset.langue === l); }
-    $('ecoute').innerHTML = `<li><h3>Elle écoute</h3>${onde(v.dit)}<p lang="${l}">« ${v.dit} »</p></li><li><h3>Elle comprend</h3><p class="sens">${v.sens}</p></li><li><h3>Elle remplit la fiche</h3><div class="fiche-ia">${objet(v.quoi)}<p><b>${v.fiche[0]}</b>${v.fiche[1]}<em>${v.fiche[2]}</em></p></div></li>`;
-  };
-  $('parleurs').onclick = (e) => { const b = e.target.closest('button'); if (b) ecouter(b.dataset.langue); };
-  ecouter('wo');
-  quandVisible($('ecoute'), () => ecouter('wo'));
-  const etapes = [['vocal', 'Le village parle', 'Une touche, un SMS ou un vocal.'], ['agent', 'La Mairie transmet', 'Les urgences d’abord.'], ['repare', 'On répare', 'Le service annonce que c’est fait.'], ['chef', 'Le village confirme', 'Lui seul peut dire : c’est réglé.']];
-  $('etapes').innerHTML = etapes.map(([qui, titre, texte]) => `<li><h3>${titre}</h3><p>${texte}</p></li>`).join('');
-
-}
+carte.survoler(false);
+document.querySelector('main').inert = false;
+document.body.classList.add('pret');
+window.dispatchEvent(new Event('woote-pret'));

@@ -109,7 +109,7 @@ async function chargerCarte() {
   css.rel = 'stylesheet';
   css.href = 'maplibre/maplibre-gl.css';
   document.head.append(css);
-  const { creerCarte } = await import('./carte.js');
+  const { creerCarte } = await import('./carte.js?v=20261218');
   const fond = document.querySelector('.fond-carte');
   document.querySelector('.commune').classList.add('chargee');
   const carte = creerCarte($('carte'), {

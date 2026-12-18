@@ -569,7 +569,7 @@ footer { background: var(--soleil); padding: clamp(48px, 6vw, 88px) clamp(22px, 
 @media print { #defilement { overflow:visible; } }
 
 /* En l'absence de WebGL, les points restent accessibles sur l'image locale. */
-.sans-relief .fonds,.sans-relief .outils [data-outil]:not([data-outil=chercher]):not([data-outil=seule]) { display:none; }
+.sans-relief .fonds,.sans-relief .outils [data-outil=incliner] { display:none; }
 .legere:not(.en-accueil) { background:linear-gradient(#0b2421a8,#0b2421bf),url(medias/satellite-large.jpg) center/cover; }
 .plan-local { position:absolute; background:url(medias/satellite.jpg) center/100% 100%; border-radius:15px; }
 .plan-local button { position:absolute; transform:translate(-50%,-50%); width:14px; height:14px; border-radius:100%; background:white; font-size:0; border:2px solid var(--indigo); }
