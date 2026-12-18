@@ -251,6 +251,7 @@ function pieceJointe(message) {
   return audio || transcription || resume || photos ? `<div class="piece">${pieceAudio}${transcription}${resume}${photos}</div>` : '';
 }
 
+const enAnalyse = m => m.aVerifier && Date.now() - m.analyseDepuis < 45000;
 function rendreDernier() {
   const zone = $('dernier');
   const m = etat().messages[0];
@@ -267,7 +268,8 @@ function rendreDernier() {
   // Les messages de départ sont fictifs et déjà traités : on n'affiche que les nouveaux.
   zone.hidden = !m || m.quand < source.debut || m.id === vue.ferme;
   if (zone.hidden) { zone.querySelector('audio')?.pause(); vue.dernierVu = null; return; }
-  const cle = `${m.id} ${m.suite} ${m.aVerifier} ${Boolean(m.apres)}`;
+  const traitement = enAnalyse(m);
+  const cle = `${m.id} ${m.suite} ${m.aVerifier} ${traitement} ${Boolean(m.apres)}`;
   if (vue.dernierVu === cle) return;
   vue.dernierVu = cle;
   const f = m.fiche;
@@ -284,10 +286,10 @@ function rendreDernier() {
   zone.className = 'dernier';
   zone.innerHTML = `${habitant(QUI[f.village === vue.village ? vue.langue : langueDe(f.village)])}
     <div><p class="recu">${html(titre)}</p><p class="fort">${compris ? html(f.libelle) : f.methode === 'touches' ? html(f.texte) : `« ${souligner(f.texte, f.indices)} »`}</p>
-    <p>${compris ? html(details.filter(Boolean).join(' · ')) : m.aVerifier ? (m.audio ? 'Écoutez le vocal et choisissez une catégorie.' : 'Un agent doit vérifier la catégorie.') : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
+    <p>${traitement ? 'Transcription en cours…' : compris ? html(details.filter(Boolean).join(' · ')) : m.aVerifier ? (m.audio ? 'Écoutez le vocal et choisissez une catégorie.' : 'Un agent doit vérifier la catégorie.') : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
     ${compris && m.transcription ? `<p>« ${html(m.transcription)} »</p>` : ''}
     ${pieceJointe(m)}
-    ${m.aVerifier ? '<button type="button" class="bouton doux" id="classer-dernier">Classer ce message</button>' : ''}</div>${FERMER}`;
+    ${m.aVerifier && !traitement ? '<button type="button" class="bouton doux" id="classer-dernier">Classer ce message</button>' : ''}</div>${FERMER}`;
   if ($('contenu').closest('main').dataset.vue === 'village') $('pastille').hidden = false;
 }
 
@@ -427,7 +429,7 @@ const VUES = {
     const options = (paires, choisi) => paires.map(([v, l]) => `<option value="${v}"${v === choisi ? ' selected' : ''}>${html(l)}</option>`).join('');
     const tous = [...etat().messages].sort((a, b) => Number(b.aVerifier) - Number(a.aVerifier)).slice(0, 60);
     const lignes = tous.map((m) => `<li data-fiche="m${m.id}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
-      <div class="heure-message">${m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
+      <div class="heure-message">${enAnalyse(m) ? '<span>Transcription…</span>' : m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
       ${pieceJointe(m)}
       ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}</li>`);
     return `<h2>Messages reçus</h2><p class="intro">Les messages à classer apparaissent en premier.</p>${liste(lignes, 'Aucun message.')}`;

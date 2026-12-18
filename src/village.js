@@ -90,6 +90,9 @@ lecture.onclick = () => {
 
 const dureeMax = 30;
 const demonstration = !document.querySelector('meta[name="woote-serveur"]');
+// Préparer le petit registre de la démo dès l’ouverture, pour ne rien charger au clic.
+const registreDemo = demonstration && import('./source.js?v=20261218leger');
+if (registreDemo) registreDemo.catch(()=>{});
 const cle = demonstration ? 'woote-suivi-demo' : 'woote-suivi';
 if (demonstration) {
   el('info-demo').hidden = false;
@@ -156,65 +159,53 @@ village.onchange = preferences;
 cadrerVillage();
 
 let services = {};
-let analyseEnCours;
-const avance = el('avance');
-function annulerAnalyse() {
-  analyseEnCours?.abort();
-  analyseEnCours = null;
-  avance.textContent = '';
-}
-async function transcrireIci(signal) {
-  const contexte = new OfflineAudioContext(1,1,16000);
-  const son = await contexte.decodeAudioData(await (await fetch(vocal)).arrayBuffer());
-  const echantillons = son.getChannelData(0);
-  if (signal.aborted || !echantillons.some(x=>Math.abs(x)>.01)) return '';
-  return new Promise(resolve => {
-    const worker = new Worker(new URL('./transcription.js', import.meta.url), {type:'module'});
-    const terminer = resultat => { worker.terminate(); resolve(resultat); };
-    signal.addEventListener('abort', () => terminer(''), {once:true});
-    worker.onerror = () => terminer('');
-    worker.onmessage = ({data}) => {
-      if (data.calcul) avance.textContent = 'Transcription sur votre appareil…';
-      else if (data.progression != null) avance.textContent = 'Modèle ' + data.fichier + '/2 · ' + data.progression + ' %';
-      else terminer(data.texte || '');
-    };
-    worker.postMessage({signal:echantillons, langue:langue.value});
-  });
-}
+const sansDictee = el('sans-dictee');
 function automatique() {
-  return !!vocal && (langue.value === 'wo' && services.wolof !== false || langue.value === 'fr' && services.francais !== false);
+  return !!vocal && (langue.value === 'wo' && services.wolof === true || langue.value === 'fr' && services.francais === true);
 }
 function optionsVoix() {
   const auto = automatique();
   el('modele').hidden = !vocal;
+  sansDictee.hidden = !demonstration || !auto;
   sujets.hidden = !vocal || auto;
   if (sujets.hidden) choisirSujet('');
   el('notice').textContent = auto
     ? (demonstration
-      ? 'Analyse sur cet appareil. Le premier envoi télécharge le modèle vocal (100 à 130 Mo).'
-      : 'À l’envoi, l’IA de Woote transcrit le vocal. La mairie reçoit l’alerte et peut écouter l’original.')
-    : 'Un agent écoutera le message en ' + langue.selectedOptions[0].textContent.toLowerCase() + '.';
+      ? 'Woote transcrit le son sur son serveur, sans le conserver. Le signalement reste dans ce navigateur.'
+      : 'Woote transcrit le vocal à la mairie et prépare l’alerte.')
+    : demonstration ? 'Démo locale. Le vocal reste dans ce navigateur.'
+      : 'Un agent écoutera le message en ' + langue.selectedOptions[0].textContent.toLowerCase() + '.';
   el('choix-ia').hidden = auto || !services.gemini;
   if (el('choix-ia').hidden) el('accord').checked = false;
   el('conditions').textContent = 'Autoriser la transcription par Google Gemini. Google peut utiliser ce message pour améliorer ses produits.'
     + (services.deepseek ? ' Le texte sera envoyé à DeepSeek pour résumé.' : '');
-  if (!el('champs').disabled) libelleEnvoi.textContent = auto ? 'Analyser et envoyer' : 'Envoyer à la mairie';
+  if (!el('champs').disabled) libelleEnvoi.textContent = demonstration && auto ? 'Transcrire et envoyer' : 'Envoyer à la mairie';
 }
 langue.onchange = () => {
   preferences();
-  annulerAnalyse();
   el('accord').checked = false;
   optionsVoix();
 };
-async function verifierServices() {
-  if (demonstration) return;
-  try {
-    const r = await fetch('api/services', { cache: 'no-store' });
-    if (r.ok) services = await r.json();
-  } catch { /* Le vocal peut être enregistré hors connexion avant son envoi. */ }
-  optionsVoix();
+let verification;
+function verifierServices() {
+  if (verification) return verification;
+  verification = (async () => {
+    try {
+      if (demonstration) {
+        if (location.origin !== 'https://algabah2004.github.io' || typeof (await registreDemo).transcriptionLocale !== 'function') return;
+        const { joindreDictee } = await import('./dictee.js');
+        services = await joindreDictee() || {};
+      } else {
+        const r = await fetch('api/services', {cache:'no-store',signal:AbortSignal.timeout(4500)});
+        services = r.ok ? await r.json() : {};
+      }
+    } catch { services = {}; }
+    finally { optionsVoix(); }
+  })().finally(()=>{ verification = undefined; });
+  return verification;
 }
-verifierServices();
+addEventListener('online', verifierServices);
+addEventListener('offline', () => { services = {}; optionsVoix(); });
 let appareil;
 let ouvertureMicro = false;
 let vocal;
@@ -235,7 +226,7 @@ function actualiser() {
   envoyer.disabled = ouvertureMicro || !!appareil || !(vocal || texte.value.trim());
 }
 actualiser();
-texte.oninput = () => { annulerAnalyse(); actualiser(); };
+texte.oninput = actualiser;
 el('ecrire').onclick = () => {
   arreterGuide();
   texte.hidden = !texte.hidden;
@@ -248,7 +239,6 @@ el('ecrire').onclick = () => {
   if (!texte.hidden) texte.focus();
 };
 function effacerVocal() {
-  annulerAnalyse();
   vocal = undefined;
   dureeVocal = 0;
   el('legende').textContent = '';
@@ -317,15 +307,18 @@ micro.onclick = async () => {
     el('erreur').textContent = 'Micro indisponible. Ouvrez la page en HTTPS dans un navigateur récent ou écrivez votre message.';
     return;
   }
+  if (!services.wolof && !services.francais) verifierServices();
   ouvertureMicro = true;
   el('instruction').textContent = 'Accès au micro…';
   micro.disabled = envoyer.disabled = el('ecrire').disabled = true;
   let flux, contexte, onde, horloge;
   const morceaux = [];
   try {
-    flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    flux = await navigator.mediaDevices.getUserMedia({ audio:{ channelCount:{ideal:1} } });
     if (document.hidden) throw new Error();
-    appareil = new MediaRecorder(flux, { audioBitsPerSecond: 64000 });
+    const mimeType = ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t => MediaRecorder.isTypeSupported?.(t));
+    try { appareil = new MediaRecorder(flux, { audioBitsPerSecond:24000, ...(mimeType && {mimeType}) }); }
+    catch { appareil = new MediaRecorder(flux); }
     flux.getAudioTracks()[0].onended = arreter;
     appareil.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
     const termine = new Promise((resolve, reject) => {
@@ -357,7 +350,7 @@ micro.onclick = async () => {
     flux.getTracks().forEach(piste => piste.stop());
     clearInterval(horloge);
     dureeVocal = (performance.now() - debut)/1000;
-    const fichier = new Blob(morceaux, { type: appareil.mimeType.split(';')[0] });
+    const fichier = new Blob(morceaux, { type: (appareil.mimeType || morceaux[0]?.type || 'audio/webm').split(';')[0] });
     if (!fichier.size || fichier.size > 4 * 1024 * 1024) {
       el('erreur').textContent = 'Vocal vide ou trop volumineux. Réessayez avec un message de 10 secondes.';
       return;
@@ -366,12 +359,10 @@ micro.onclick = async () => {
       const lecteur = new FileReader();
       lecteur.onload = () => resolve(lecteur.result);
       lecteur.onerror = reject;
-      if (demonstration) lecteur.readAsDataURL(fichier);
-      else normaliserVocal(fichier).then(wav => lecteur.readAsDataURL(wav), () => lecteur.readAsDataURL(fichier));
+      lecteur.readAsDataURL(fichier);
     });
     el('audio').src = vocal;
     tracerVocal(fichier);
-    verifierServices();
     el('lecture').hidden = false;
     if (texte.value.trim()) {
       texte.hidden = false;
@@ -402,7 +393,7 @@ micro.onclick = async () => {
 };
 
 async function requete(id, corps) {
-  if (demonstration) return (await import('./source.js')).demandeLocale(id, corps);
+  if (demonstration) return (await registreDemo).demandeLocale(id, corps);
   const chemin = 'api/village' + (id ? '/' + encodeURIComponent(id) : '');
   const r = await fetch(chemin, {
     cache: 'no-store',
@@ -456,7 +447,7 @@ function lireEtat(texte) {
 el('lecture-etat').hidden = !window.speechSynthesis;
 el('notifier').onchange = () => { if (el('notifier').checked) lireEtat(el('statut').textContent); };
 let version = 0;
-let transcriptionAbsente = false;
+
 function afficher(d) {
   document.querySelector('.choix').hidden = true;
   el('repere').hidden = false;
@@ -470,18 +461,19 @@ function afficher(d) {
     else li.removeAttribute('aria-current');
   });
   el('reference').textContent = 'Votre demande ' + d.reference;
-  const statut = statuts[d.statut] || statuts.recu;
+  const statut = d.enAnalyse ? 'Message reçu' : statuts[d.statut] || statuts.recu;
   if (el('statut').textContent !== statut && el('notifier').checked) lireEtat(statut);
   if (el('statut').textContent !== statut) el('statut').textContent = statut;
-  el('resume').textContent = d.alerte || d.resume || (transcriptionAbsente
-    ? 'Transcription indisponible. La mairie a bien reçu votre enregistrement et peut l’écouter.' : '');
+  el('resume').textContent = d.enAnalyse ? 'Woote transcrit votre vocal…' : d.alerte || d.resume || '';
   el('detail').hidden = !d.transcription;
   el('transcription').textContent = d.transcription || '';
   if (!el('resume').textContent && d.statut === 'a_verifier') {
-    el('resume').textContent = 'Un agent vérifiera votre message pour pouvoir le traiter.';
+    el('resume').textContent = demonstration
+      ? 'Retrouvez le message dans l’onglet Messages de la mairie de démonstration.'
+      : 'Un agent vérifiera votre message pour pouvoir le traiter.';
   }
   el('decision').hidden = d.statut !== 'a_confirmer';
-  if (!['clos', 'declare'].includes(d.statut)) attente = setTimeout(() => suivre(), 3000);
+  if (!['clos', 'declare'].includes(d.statut)) attente = setTimeout(() => suivre(), d.enAnalyse ? 1200 : 3000);
 }
 
 async function suivre(corps) {
@@ -521,41 +513,37 @@ el('nouveau').onclick = () => {
   el('demande').hidden = false;
   document.querySelector('h1').focus();
 };
-el('annuler-analyse').onclick = annulerAnalyse;
+async function dicteeDemo(id, audio, langue, transcrire) {
+  const texte = await transcrire(audio,langue).catch(()=>'');
+  const {transcriptionLocale} = await registreDemo;
+  transcriptionLocale(id,texte);
+  if (jeton === id) await suivre();
+}
 el('demande').onsubmit = async e => {
   e.preventDefault();
   if (appareil || envoyer.disabled || envoyer.hidden || el('champs').disabled) return;
   el('erreur').textContent = '';
-  annulerAnalyse();
   arreterGuide();
   preferences();
   envoyer.setAttribute('aria-busy','true');
   langue.disabled = village.disabled = guide.disabled = el('champs').disabled = true;
   audio.pause();
-  const auto = automatique();
+  const auto = e.submitter !== sansDictee && automatique();
   const accord = auto || (!!vocal && !el('choix-ia').hidden && el('accord').checked);
-  libelleEnvoi.textContent = accord ? 'Analyse du message…' : 'Envoi en cours…';
+  libelleEnvoi.textContent = 'Envoi en cours…';
   try {
-    let transcription = '';
-    if (auto && demonstration) {
-      const controle = analyseEnCours = new AbortController();
-      el('annuler-analyse').hidden = false;
-      avance.textContent = 'Préparation du modèle…';
-      const limite = setTimeout(() => controle.abort(),240000);
-      try {
-        transcription = await transcrireIci(controle.signal).catch(()=>'');
-        if (analyseEnCours !== controle) return;
-      } finally {
-        clearTimeout(limite);
-        el('annuler-analyse').hidden = true;
-        annulerAnalyse();
-      }
+    const corps = {
+      village: village.value, langue: langue.value,
+      texte: [sujet() && 'Sujet choisi · ' + sujet(),complement.lire()].filter(Boolean).join(' · '),
+      photo: photo.lire(), audio:vocal, consentementIA:accord, analyseLocale:auto, differe:auto,
+    };
+    const transcrire = services.transcrire;
+    const d = await requete(null, corps);
+    if (demonstration && auto) {
+      dicteeDemo(d.jeton,corps.audio,corps.langue,transcrire).catch(()=>{
+        if (d.jeton === jeton) el('connexion').textContent = 'Transcription indisponible. Le vocal est enregistré.';
+      });
     }
-    const d = await requete(null, {
-      village: village.value, langue: langue.value, texte: [sujet() && 'Sujet choisi · ' + sujet(),complement.lire()].filter(Boolean).join(' · '), photo: photo.lire(),
-      audio: vocal, consentementIA: accord, analyseLocale: auto, transcription,
-    });
-    transcriptionAbsente = accord && !d.transcription;
     oublier();
     photo.vider();
     jeton = d.jeton;
@@ -589,31 +577,6 @@ if (jeton) {
   suivre();
 }
 
-// Le modèle local consomme un canal PCM 16 bits à 16 kHz.
-async function normaliserVocal(blob) {
-  const contexte = new OfflineAudioContext(1, 1, 16000);
-  const donnees = await contexte.decodeAudioData(await blob.arrayBuffer());
-  const echantillons = donnees.getChannelData(0);
-  const tampon = new ArrayBuffer(44 + 2 * echantillons.length);
-  const vue = new DataView(tampon);
-  const ascii = (index, chaine) => new Uint8Array(tampon, index, chaine.length).set(new TextEncoder().encode(chaine));
-  ascii(0, 'RIFF');
-  vue.setUint32(4, tampon.byteLength - 8, true);
-  ascii(8, 'WAVEfmt ');
-  vue.setUint32(16, 16, true);
-  vue.setUint16(20, 1, true);
-  vue.setUint16(22, 1, true);
-  vue.setUint32(24, 16000, true);
-  vue.setUint32(28, 32000, true);
-  vue.setUint16(32, 2, true);
-  vue.setUint16(34, 16, true);
-  ascii(36, 'data');
-  vue.setUint32(40, tampon.byteLength - 44, true);
-  for (let i = 0; i < echantillons.length; i++) {
-    vue.setInt16(44 + i * 2, Math.max(-1, Math.min(1, echantillons[i])) * 32767, true);
-  }
-  return new Blob([tampon], { type: 'audio/wav' });
-}
 // L'envoi reste explicite après un retour en ligne, même si le brouillon est restauré.
 const brouillon = cle + '-brouillon';
 const reseau = el('reseau');
@@ -657,3 +620,4 @@ try {
   }
 } catch {}
 connexion();
+verifierServices();

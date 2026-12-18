@@ -46,7 +46,7 @@ h1,h2 { font:790 clamp(36px,4.45vw,76px)/1.05 var(--titre); letter-spacing:-.055
 .localite { --marge:clamp(24px,3.3vw,70px); --axe:45%; position:sticky; top:0; height:100svh; display:flex; flex-direction:column; justify-content:space-between; isolation:isolate; color:#fff; background:#101d39; padding:max(env(safe-area-inset-top),clamp(22px,4vh,60px)) var(--marge) max(7vh,env(safe-area-inset-bottom)); }
 .fond,.fond::after { position:absolute; inset:0; }
 .fond { overflow:hidden; z-index:-1; }
-#carte { position:absolute; top:var(--axe); left:50%; width:max(175%,148svh,1350px); aspect-ratio:158/161; background:#2b4573 url(medias/satellite.jpg) center/100% 100%; transform:translate(var(--x,-50%),var(--y,-50%)); }
+#carte { position:absolute; top:var(--axe); left:50%; width:max(175%,148svh,1350px); aspect-ratio:158/161; background:#2b4573 url(medias/commune-mobile.webp) center/100% 100%; transform:translate(var(--x,-50%),var(--y,-50%)); }
 #carte::before { content:''; position:absolute; inset:0; background:linear-gradient(#1c386a33,#20316b22); }
 #carte i { position:absolute; width:9px; height:9px; border-radius:50%; border:1px solid #132955; background:#fff; opacity:.7; transform:translate(-50%,-50%); }
 .fond::after { content:''; background:linear-gradient(180deg,#09162aee,#13224330 34%,#101d391a 51%,#101d39f2 99%),#101d392e; }
@@ -123,8 +123,8 @@ main { width:min(100%,750px); align-self:center; justify-self:center; text-align
 #sujets button[aria-pressed=true] { background:var(--bleu); border-color:var(--bleu); color:white; }
 #sujets button[aria-pressed=true] svg { color:white; }
 #modele p,#legende { font-size:15px; }
-#notice,#avance:not(:empty) { margin-top:13px; }
-#avance { font-weight:700; color:var(--vif); }
+#notice { margin-top:13px; }
+#sans-dictee { order:1; min-height:44px; margin-top:-6px; }
 #texte { display:block; resize:vertical; padding:16px; width:100%; margin-top:20px; background:var(--surface); border:1px solid var(--trait); border-radius:14px; }
 #texte::placeholder { color:var(--texte); }
 #lecture:not([hidden]) ~ #ecrire,.joindre { order:2; }

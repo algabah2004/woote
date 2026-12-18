@@ -1,5 +1,6 @@
 // Le registre : l'état de la commune et les règles qui le font évoluer.
 // Le même code sert dans le navigateur (démonstration) et sur le serveur.
+import { trier } from './tri.js';
 import { VILLAGES, estVillage, nomVillage } from './villages.js';
 
 const JOUR = 86_400_000;
@@ -185,6 +186,22 @@ function traiter(etat, message, maintenant) {
   etat.tickets.unshift(ticket);
   message.suite = ticket.id;
   return { ticket, reponse: `C’est noté. Ticket ${ticket.id} ouvert pour ${lieu}. La Mairie est prévenue.` };
+}
+
+// Le vocal est déjà dans le registre. Une réponse tardive ne doit ni créer de doublon,
+// ni annuler le classement d’un agent pendant la transcription.
+export function completerVocal(etat, id, texte) {
+  const m = etat.messages.find(m => m.id === id);
+  if (!m?.analyseDepuis) return;
+  delete m.analyseDepuis;
+  const transcription = typeof texte === 'string' ? texte.trim().slice(0,1000) : '';
+  if (!transcription) return;
+  m.transcription = transcription;
+  if (!m.aVerifier || m.suite) return;
+  const village = m.fiche.village;
+  const contenu = [m.precision,transcription].filter(Boolean).join(' · ');
+  m.fiche = { ...trier(contenu, village), village, texte:m.precision || transcription };
+  traiter(etat,m,m.quand);
 }
 
 /** Point d'entrée unique : applique une action à l'état et renvoie ce qu'il faut répondre. */

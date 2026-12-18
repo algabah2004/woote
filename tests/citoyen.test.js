@@ -160,3 +160,44 @@ test('un vocal seul devient une alerte sans classement manuel', async t => {
   assert.equal(messages[0].aVerifier,false);
   assert.equal(tickets[0].id,d.reference);
 });
+
+test('le reçu précède la transcription et une seule alerte est créée à la fin', {timeout:6000}, async t => {
+  const {promise, resolve} = Promise.withResolvers();
+  const s = await lancer(t, {analyserVocal:()=>promise});
+  const recu = await (await s.post('api/village',{...vocal,analyseLocale:true,differe:true})).json();
+  assert.equal(recu.enAnalyse,true);
+  assert.equal(recu.statut,'a_verifier');
+  assert.equal((await s.etat()).messages.length,1);
+  resolve({transcription:'Ndox amul ñetti fan'});
+  const suivi = await (await s.get('api/village/'+recu.jeton)).json();
+  assert.equal(suivi.enAnalyse,false);
+  assert.equal(suivi.statut,'ouvert');
+  assert.equal(suivi.alerte,'Pas d’eau · depuis 3 jours · priorité haute');
+  const {tickets,messages} = await s.etat();
+  assert.equal(tickets.length,1);
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].suite,tickets[0].id);
+  assert.equal(messages[0].id,recu.reference);
+  assert.ok(messages[0].audio);
+});
+
+test('une transcription tardive respecte le classement de la mairie', {timeout:6000}, async t => {
+  const {promise, resolve} = Promise.withResolvers();
+  const s = await lancer(t,{analyserVocal:()=>promise});
+  const recu = await (await s.post('api/village',{...vocal,analyseLocale:true,differe:true})).json();
+  await s.action({type:'corriger',id:recu.reference,nature:'ecole',village:'lohene'});
+  resolve({transcription:'Ndox amul ñetti fan'});
+  const {tickets,messages} = await s.etat();
+  assert.equal(tickets.length,1);
+  assert.equal(messages[0].fiche.type,'ecole');
+  assert.equal(messages[0].transcription,'Ndox amul ñetti fan');
+});
+
+test('le vocal reste consultable si la transcription en arrière-plan échoue', async t => {
+  const s = await lancer(t,{analyserVocal:async()=>{throw Error('indisponible')}});
+  const recu = await (await s.post('api/village',{...vocal,analyseLocale:true,differe:true})).json();
+  const suivi = await (await s.get('api/village/'+recu.jeton)).json();
+  assert.equal(suivi.enAnalyse,false);
+  assert.equal(suivi.statut,'a_verifier');
+  assert.ok((await s.etat()).messages[0].audio);
+});

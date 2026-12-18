@@ -1,6 +1,7 @@
 // Démonstration temporaire isolée du registre municipal et des passerelles SMS.
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { creerDictee } from './dictee.js';
+import { createPrivateKey, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { creerServeur } from './application.js';
 import { analyserVocal } from './voix.js';
@@ -17,7 +18,12 @@ const motDePasse = readFileSync(chemin,'utf8').trim();
 if (motDePasse.length < 20) throw new Error('Accès jury invalide');
 const mairie = creerServeur({ dossier, analyserVocal, motDePasse, invitation });
 // Le tunnel ne donne accès qu’au port protégé, jamais au raccourci local.
-mairie.listen(8092, '127.0.0.1');
+const fichierDictee = dossier + '/dictee.pem';
+const dictee = existsSync(fichierDictee) && creerDictee(createPrivateKey(readFileSync(fichierDictee)));
+createServer((req,res) => {
+  if (dictee && req.url.startsWith('/api/dictee')) return dictee(req,res);
+  mairie.emit('request',req,res);
+}).listen(8092, '127.0.0.1');
 createServer((req, res) => {
   if (!/^(localhost|127\.0\.0\.1):8090$/.test(req.headers.host) ||
       (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) ||

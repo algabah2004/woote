@@ -16,14 +16,16 @@ Gardez le poste allumé et connecté. Après un redémarrage ou un changement d�
 
 - Ouvrez **Bilan**, puis **Le point du jour** pour entendre la synthèse avec **Écouter**. La disponibilité des voix dépend du navigateur. DeepSeek peut interpréter une question libre avec accord explicite facturé au compte API. Les chiffres proviennent toujours du registre.
 - Une coupure d’eau peut être précisée pour tout le village ou une partie. Une photo est facultative au dépôt et à la confirmation. Quand le réseau manque après la première visite, sauvegardez explicitement le brouillon puis envoyez-le au retour de la connexion.
-- En secours, [GitHub Pages](https://algabah2004.github.io/woote/) permet de simuler les deux rôles dans deux onglets du même navigateur. La transcription en wolof et en français nécessite un téléchargement initial du modèle et du moteur, environ 100 à 130 Mo selon la langue. Les vocaux et photos restent dans le navigateur.
+- [GitHub Pages](https://algabah2004.github.io/woote/) permet de simuler les deux rôles dans deux onglets du même navigateur. Le registre et les photos y restent. Avec **Transcrire et envoyer**, seul le son compressé est confié au poste de démonstration via HTTPS pour la transcription en français ou en wolof. Le service de transcription ne stocke pas le son. Gardez l’onglet ouvert jusqu’au résultat. Le classement manuel reste possible si le serveur est éteint ou si vous choisissez de garder le vocal dans la démo sans le transcrire.
+
+Si le tunnel change, `./outils/jury.sh` actualise `voix.json` avec le nouvel hôte et la clé publique de vérification. Publiez ce fichier sur GitHub Pages pour rétablir la transcription de la démo. Le téléphone vérifie la signature d’un défi avant de proposer la transcription. La clé privée reste dans `donnees/jury/`. Les messages saisis via le QR sont conservés dans le registre du jury, indépendamment de la démo GitHub Pages.
 
 ## Répétition sur un ordinateur
 
 Lancez `npm start` après installation. Ouvrez [l’accueil](http://localhost:8080/), montrez le survol satellite puis choisissez **Espace mairie**. Le bouton **Accès village** ouvre le formulaire dans un deuxième onglet. Placez les fenêtres côte à côte.
 
 1. Choisissez le village et la langue. Touchez le micro et attendez le signal rouge. Parlez pendant moins de 30 secondes, puis touchez de nouveau pour arrêter. La réécoute est facultative.
-2. En français ou en wolof, appuyez sur **Analyser et envoyer**. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Woote transcrit la voix, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
+2. En français ou en wolof, appuyez sur **Envoyer à la mairie**. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Pour un vocal seul, le reçu apparaît dès le dépôt. Woote transcrit la voix en arrière-plan, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
 3. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
 4. Dans **Demandes**, choisissez **Transmettre**, puis **Réparé**. Revenez sur le formulaire du village et refusez la résolution pour montrer la réouverture. Reprenez le même parcours et confirmez pour clôturer.
 
@@ -38,7 +40,7 @@ Le formulaire public ne vérifie pas l’identité du chef. Toute personne avec 
 ## Reconnaissance vocale
 
 - Wolof expérimental. `node outils/installer-wolof.mjs` installe [Whisper Base Wolof quantifié](https://huggingface.co/Yvkwa/wolof-asr-base-onnx), dérivé de cifope/whisper-base-wolof, sous licence Apache 2.0. Le calcul est effectué sur le serveur Woote. Les demandes simultanées sont traitées dans leur ordre d’arrivée. Pour le français, installez aussi Whisper Base avec `node outils/installer-wolof.mjs --fr` puis relancez le serveur.
-- Français. La dictée du navigateur peut utiliser un service externe. Le vocal peut être envoyé même sans dictée.
+- Le téléphone utilise le format audio du navigateur avec une préférence pour Opus à 24 kbit/s en mono. Woote décode WebM, Ogg Opus et MP4 sur le serveur. Aucun modèle de transcription ne passe sur le téléphone.
 - Gemini. `WOOTE_GEMINI=0` désactive les appels. Si activé avec une clé, Gemini sert pour les autres langues et en l’absence du modèle local. Vérifiez quota et coûts au préalable.
 - DeepSeek. Seul `WOOTE_DEEPSEEK=1` avec une clé active le résumé payant du texte. Le vocal ne lui est jamais transmis.
 - Testez la compréhension avec les locuteurs avant la présentation, notamment les négations et les durées. Les vocaux WhatsApp du simulateur et les appels téléphoniques demeurent simulés.

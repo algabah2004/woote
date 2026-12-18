@@ -1,6 +1,5 @@
 // D'où viennent les données : du serveur s'il répond, sinon du navigateur (démonstration).
-import { appliquer, completer, etatDemo } from './registre.js';
-import { repondre } from './assistant.js';
+import { appliquer, completer, completerVocal, etatDemo } from './registre.js?v=20261218leger';
 import { trier, decrireAlerte } from './tri.js';
 
 const CLE = 'woote-demo-2';
@@ -22,7 +21,15 @@ function garder({ etat, debut }) {
   catch { throw new Error('Stockage du navigateur plein ou indisponible. Essayez un message court ou réinitialisez la démo dans la mairie.'); }
 }
 
-// La démo GitHub Pages ne communique avec aucun serveur de collecte.
+// Sur GitHub Pages le registre reste local, y compris lorsqu'une transcription est demandée.
+export function transcriptionLocale(jeton, texte) {
+  const session = lire();
+  const message = session?.etat.messages.find(m => m.suivi === jeton);
+  if (!message) return;
+  completerVocal(session.etat,message.id,texte);
+  garder(session);
+}
+
 export function demandeLocale(jeton, corps) {
   const session = lire() ?? neuf();
   const { etat } = session;
@@ -33,6 +40,10 @@ export function demandeLocale(jeton, corps) {
     fiche.village = corps.village;
     fiche.texte = corps.texte || transcription || 'Message vocal à écouter';
     message = appliquer(etat, { type:'fiche', canal:corps.audio ? 'message vocal' : 'message', fiche }).message;
+    if (corps.differe && corps.audio) {
+      message.analyseDepuis = Date.now();
+      if (corps.texte) message.precision = corps.texte;
+    }
     Object.assign(message, { transcription, langue:corps.langue, photo:corps.photo, audio:corps.audio, suivi:crypto.randomUUID() });
   } else {
     message = etat.messages.find(m => m.suivi === jeton);
@@ -44,7 +55,7 @@ export function demandeLocale(jeton, corps) {
   if (jeton && corps?.photo) message.apres = corps.photo;
   if (corps) garder(session);
   return {
-    jeton:message.suivi, reference:message.id, transcription:message.transcription, alerte:decrireAlerte(message),
+    enAnalyse: Date.now() - message.analyseDepuis < 45000, jeton:message.suivi, reference:message.id, transcription:message.transcription, alerte:decrireAlerte(message),
     statut:message.aVerifier ? 'a_verifier' : ticket?.statut ?? acte?.statut ?? 'recu',
   };
 }
@@ -64,7 +75,10 @@ function sourceLocale() {
       Object.assign(source, session);
       return resultat;
     },
-    async demander(question) { return repondre(question, source.etat); },
+    async demander(question) {
+      const { repondre } = await import('./assistant.js');
+      return repondre(question, source.etat);
+    },
     recommencer() { Object.assign(source, neuf()); garder(source); },
   };
   addEventListener('storage', e => {

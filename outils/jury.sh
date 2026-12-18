@@ -8,6 +8,7 @@ for n in {1..40}; do
   instance=$(systemctl --user show woote-tunnel -p InvocationID --value)
   domaine=$(journalctl --user "_SYSTEMD_INVOCATION_ID=$instance" -o cat --no-pager | grep -oE '[a-z-]+\.trycloudflare\.com' |tail -1 || true)
   if [[ -n "$domaine" ]]; then
+    node outils/relier-voix.mjs "$domaine"
     systemctl --user stop woote-jury 2>/dev/null || true
     systemd-run --user --collect --unit=woote-jury -p Restart=on-failure --working-directory="$PWD" --setenv=WOOTE_INVITATION="$domaine" "$(command -v node)" serveur/jury.js
     echo "Mairie locale http://localhost:8090/?mairie=1"

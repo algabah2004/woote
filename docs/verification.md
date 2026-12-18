@@ -4,7 +4,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 125 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 131 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
@@ -33,3 +33,9 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 - Contrôle de 40 dimensions, avec des fenêtres hautes, très larges et des téléphones en paysage. Vérification des zones réellement cliquables, du micro, du lien de signalement, des commandes de carte, de la navigation et du défilement de la liste.
 - Vérification de la vue satellite détaillée, du plan, du passage de la commune à un village et du changement de taille en WebGL. En mode de secours, contrôle du regroupement, du zoom par pincement simulé, du recentrage et de l’affichage plein écran.
 - Les groupes de villages à l’écran respectent la priorité des alertes. Le décompte représente des villages, plusieurs demandes pouvant concerner un même lieu. L’échelle représente une distance approximative au sol.
+
+## Poids du premier signalement
+
+- Chromium, largeur de 390 px, microphone simulé avec un enregistrement français de synthèse, cache du navigateur vidé. Pour un vocal de huit secondes, le dépôt dans un registre de test a produit 26 440 octets de JSON audio inclus. Le reçu local est apparu en 91 ms et le classement en moins de cinq secondes. Le débit varie selon le navigateur et la connexion.
+- Contrôle des mêmes mots en WebM, Ogg Opus et MP4. L’extrait wolof a produit la même transcription après compression WebM que depuis le WAV d’origine. Cet extrait ne suffisait pas à classer une demande.
+- La démo Web envoie le son brut compressé uniquement après le choix de la transcription. Aucune requête de modèle dans le navigateur. Le cache hors ligne conserve le formulaire et sa carte de 56 684 octets. Le passage de la version précédente du cache à la nouvelle a été testé en réouvrant puis en supprimant un brouillon hors connexion.

@@ -13,7 +13,7 @@
 3. Sélectionnez votre langue et votre village. Touchez le micro, parlez et touchez de nouveau pour arrêter. Vérifiez puis envoyez.
 4. Dans **Demandes**, transmettez la fiche, indiquez la réparation et confirmez la résolution dans l’onglet village.
 
-Sur GitHub Pages, la démo reste dans le navigateur. Le serveur Node.js permet le partage entre appareils et la transcription du français et du wolof. Consultez le [guide de présentation](docs/jury.md).
+Sur GitHub Pages, le registre de démonstration reste dans ce navigateur. **Transcrire et envoyer** transmet uniquement le son compressé au serveur temporaire de Woote pour la reconnaissance du français ou du wolof. Ce service ne conserve pas le son. Vous pouvez aussi garder le vocal dans le navigateur sans le faire transcrire. Le QR de la mairie permet de passer à une démonstration entre deux appareils. Consultez le [guide de présentation](docs/jury.md).
 
 La [simulation téléphonique](https://algabah2004.github.io/woote/?simulation=1) reste accessible séparément.
 
@@ -31,7 +31,7 @@ On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la répar
 
 Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Le but : le villageois parle comme à la maison, l'IA écoute son vocal, le comprend et remplit la fiche pour la Mairie.
 
-Les vocaux WhatsApp du simulateur sont des exemples. Sur le serveur, le formulaire **Faire un signalement** enregistre et transmet réellement la voix. Pour le français et le wolof, **Analyser et envoyer** lance la reconnaissance locale, puis le classement automatique. La mairie garde accès à l’original et peut classer manuellement une demande incomprise. La transcription du pulaar et du sérère reste à valider.
+Les vocaux WhatsApp du simulateur sont des exemples. Sur le serveur, le formulaire **Faire un signalement** enregistre et transmet réellement la voix. Pour le français et le wolof, **Envoyer à la mairie** dépose le vocal, puis Woote le transcrit sur le serveur et classe la demande. Aucun modèle vocal n’est téléchargé sur le téléphone. La mairie garde accès à l’original et peut classer manuellement une demande incomprise. La transcription du pulaar et du sérère reste à valider.
 
 ## Ce que voit la Mairie
 

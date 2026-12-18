@@ -57,6 +57,8 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
   try {
     const lu = JSON.parse(readFileSync(fichier, 'utf8'));
     memoire = { ...memoire, ...lu, etat: completer(lu.etat) };
+    // Une analyse interrompue au redémarrage reste à vérifier dans la boîte de réception.
+    for (const m of memoire.etat.messages) delete m.analyseDepuis;
   } catch (e) {
     // Un fichier abîmé doit arrêter le démarrage : repartir de zéro effacerait le registre.
     if (e.code !== 'ENOENT') throw new Error(`Registre illisible : ${fichier}`, { cause: e });
@@ -77,7 +79,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     let resultat = null;
     if (action) {
       tournerSemaine(copie.etat, horloge());
-      resultat = appliquer(copie.etat, action, horloge());
+      resultat = typeof action === 'function' ? action(copie.etat) : appliquer(copie.etat, action, horloge());
       enrichir?.(copie, resultat);
       copie.revision += 1;
     }
@@ -210,7 +212,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       if (!challenge) throw new Refus(403, 'Vérification refusée');
       return { code: 200, entetes: { 'content-type': 'text/plain; charset=utf-8' }, contenu: challenge };
     }
-    if (req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/attente.jpg','/medias/satellite.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
+    if (req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/commune-mobile.webp','/medias/attente.jpg','/medias/satellite.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
       const fichier = servirFichier(chemin);
       if (fichier) return fichier;
       throw new Refus(404, 'Page introuvable');

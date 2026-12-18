@@ -8,7 +8,7 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIERS = {
   maplibre: { '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' },
   polices: { '.woff2': 'font/woff2' },
-  medias: { '.zip': 'application/zip', '.mp3': 'audio/mpeg', '.vtt': 'text/vtt; charset=utf-8', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' },
+  medias: { '.zip': 'application/zip', '.mp3': 'audio/mpeg', '.vtt': 'text/vtt; charset=utf-8', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' },
 };
 
 function nomsDans(dossier) {

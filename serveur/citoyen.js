@@ -1,3 +1,4 @@
+import { completerVocal } from '../src/registre.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,7 +41,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     return {
       jeton, reference: suite?.id ?? message.id,
       statut: suite?.statut ?? (message.aVerifier ? 'a_verifier' : 'recu'),
-      transcription: message.transcription, resume: message.resume,
+      enAnalyse: !!message.analyseDepuis, transcription: message.transcription, resume: message.resume,
       alerte: decrireAlerte(message),
     };
   }
@@ -67,7 +68,9 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     if (!son && !texte) throw new Refus(400, 'Ajoutez un message ou un enregistrement.');
 
     let analyse;
-    if (consentementIA === true && analyserVocal) {
+    const differe = !!son && !texte && consentementIA === true && !!analyserVocal &&
+      corps.differe === true && corps.analyseLocale === true && ['fr','wo'].includes(langue);
+    if (!differe && consentementIA === true && analyserVocal) {
       try {
         analyse = await analyserVocal({ audio, langue, texte, village, analyseLocale: corps.analyseLocale === true });
       } catch {
@@ -92,6 +95,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
         copie.suivis ??= {};
         copie.suivis[empreinte(jeton)] = message.id;
         Object.assign(message, { transcription, resume, langue, photo: photo(corps.photo) });
+        if (differe) message.analyseDepuis = horloge();
         if (son) {
           message.audio = 'api/audio/' + idAudio;
           message.typeAudio = son.type;
@@ -101,7 +105,21 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       if (son) unlinkSync(fichier);
       throw e;
     }
-    return consulter(jeton);
+    const recu = consulter(jeton);
+    if (differe) {
+      const id = registre().suivis[empreinte(jeton)];
+      // Le fichier et le suivi sont durables dès l'accusé de réception.
+      setImmediate(async () => {
+        let transcription;
+        try {
+          const r = await analyserVocal({ audio, langue, village, texte, analyseLocale:true });
+          transcription = r?.transcription;
+        } catch { /* Le vocal reste disponible pour l’agent. */ }
+        try { modifier(etat => completerVocal(etat,id,transcription)); }
+        catch { console.error('Échec de la sauvegarde de la transcription.'); }
+      });
+    }
+    return recu;
   }
 
   async function traiter(req, chemin) {
