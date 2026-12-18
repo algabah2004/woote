@@ -31,8 +31,8 @@ Si le tunnel change, `./outils/jury.sh` actualise `voix.json` avec le nouvel hô
 
 Lancez `npm start` après installation. Ouvrez [l’accueil](http://localhost:8080/), montrez le survol satellite puis choisissez **Espace mairie**. Le bouton **Accès village** ouvre le formulaire dans un deuxième onglet. Placez les fenêtres côte à côte.
 
-1. Choisissez le village et la langue. Touchez le micro et attendez le signal rouge. Parlez pendant moins de 30 secondes, puis touchez de nouveau pour arrêter. La réécoute est facultative.
-2. En français ou en wolof, appuyez sur **Envoyer à la mairie**. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Pour un vocal seul, le reçu apparaît dès le dépôt. Woote transcrit la voix en arrière-plan, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
+1. Touchez le nom du village pour le rechercher ou le choisir dans la liste. Choisissez la langue. Les deux choix sont mémorisés sur cet appareil. Touchez le micro et attendez le signal rouge. Parlez pendant moins de 30 secondes, puis touchez de nouveau pour arrêter. La réécoute est facultative.
+2. Appuyez sur **Envoyer à la mairie**. Aucune catégorie à sélectionner. En pulaar et en sérère, la mairie retrouve le vocal dans **Messages** pour le classer. En français et en wolof, Woote lance la transcription si le moteur est disponible. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Pour un vocal seul, le reçu apparaît dès le dépôt. Woote transcrit la voix en arrière-plan, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
 3. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
 4. Dans **Demandes**, choisissez **Transmettre**, puis **Réparé**. Revenez sur le formulaire du village et refusez la résolution pour montrer la réouverture. Reprenez le même parcours et confirmez pour clôturer.
 

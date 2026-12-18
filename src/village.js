@@ -17,16 +17,7 @@ const position = el('position');
 const temps = el('temps');
 const libelleEnvoi = envoyer.querySelector('span');
 const guide = el('guide');
-const sujets = el('sujets');
-function choisirSujet(titre) {
-  for (const b of sujets.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.textContent === titre));
-}
-function sujet() {
-  return sujets.hidden ? '' : sujets.querySelector('[aria-pressed=true]')?.textContent || '';
-}
-for (const b of sujets.querySelectorAll('button')) b.onclick = () => {
-  choisirSujet(sujet() === b.textContent ? '' : b.textContent);
-};
+const choixMessage = document.querySelector('.choix');
 const titre = document.querySelector('h1');
 const aide = el('aide');
 let dureeVocal = 0;
@@ -154,6 +145,8 @@ function cadrerVillage() {
   carte.style.transform = 'translate(' + (gauche-largeur/2) + 'px,' + (haut-axe) + 'px)';
   ancrage.style.transform = 'translate(' + (gauche+w*x-largeur/2) + 'px,' + (haut+h*y-axe) + 'px)';
   el('localisation').textContent = nom;
+  el('choisir-village').querySelector('strong').textContent = nom;
+  el('choisir-langue').querySelector('strong').textContent = langue.selectedOptions[0].textContent;
   el('repere').textContent = nom + ' · ' + langue.selectedOptions[0].textContent;
 }
 new ResizeObserver(cadrerVillage).observe(localite);
@@ -166,15 +159,16 @@ cadrerVillage();
 
 let services = {};
 const sansDictee = el('sans-dictee');
+function transcriptionDisponible(code) {
+  return (code === 'wo' && services.wolof === true) || (code === 'fr' && services.francais === true);
+}
 function automatique() {
-  return !!vocal && (langue.value === 'wo' && services.wolof === true || langue.value === 'fr' && services.francais === true);
+  return !!vocal && transcriptionDisponible(langue.value);
 }
 function optionsVoix() {
   const auto = automatique();
   el('modele').hidden = !vocal;
   sansDictee.hidden = !demonstration || !auto;
-  sujets.hidden = !vocal || auto;
-  if (sujets.hidden) choisirSujet('');
   el('notice').textContent = auto
     ? (demonstration
       ? 'Woote transcrit le son sur son serveur, sans le conserver. Le signalement reste dans ce navigateur.'
@@ -192,6 +186,94 @@ langue.onchange = () => {
   el('accord').checked = false;
   optionsVoix();
 };
+// Les listes natives restent la source des valeurs et le repli des anciens navigateurs.
+const selecteur = el('selecteur');
+const recherche = el('trouver-village');
+const options = el('options');
+let champ;
+function descriptionsLangues() {
+  for (const b of options.children) {
+    b.querySelector('small').textContent = transcriptionDisponible(b.value)
+      ? 'Transcription automatique'
+      : demonstration ? 'Écoute dans la démo locale' : 'Écoute par un agent';
+  }
+}
+function filtrer() {
+  const cle = t => t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const debut = cle(recherche.value);
+  for (const b of options.children) b.hidden = !cle(b.textContent).includes(debut);
+  options.scrollTop = 0;
+  el('aucun-village').hidden = !!options.querySelector('button:not([hidden])');
+}
+function ouvrirChoix(source) {
+  arreterGuide();
+  audio.pause();
+  champ = source;
+  const lieu = source === village;
+  el('titre-choix').textContent = lieu ? 'Votre village' : 'Langue du message';
+  recherche.parentElement.hidden = !lieu;
+  recherche.value = '';
+  el('aucun-village').hidden = true;
+  options.replaceChildren();
+  const liste = [...source.options];
+  if (lieu) liste.sort((a,b) => Number(b.selected) - Number(a.selected));
+  for (const choix of liste) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.value = choix.value;
+    b.setAttribute('aria-pressed',String(choix.selected));
+    if (lieu) {
+      const {x,y} = positions.get(choix.value);
+      const photo = document.createElement('i');
+      photo.setAttribute('aria-hidden','true');
+      photo.style.backgroundPosition = (x*100) + '% ' + (y*100) + '%';
+      b.append(photo);
+    }
+    const nom = document.createElement('span');
+    nom.textContent = choix.text;
+    if (!lieu) nom.append(document.createElement('small'));
+    b.append(nom);
+    b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>');
+    b.onclick = () => {
+      source.value = b.value;
+      source.dispatchEvent(new Event('change',{bubbles:true}));
+      selecteur.close();
+    };
+    options.append(b);
+  }
+  if (!lieu) descriptionsLangues();
+  selecteur.showModal();
+  options.scrollTop = 0;
+  // Ne pas ouvrir le clavier du téléphone avant que la personne souhaite chercher.
+  if (lieu) (matchMedia('(pointer:fine)').matches ? recherche : el('titre-choix')).focus();
+  else options.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+}
+if (selecteur.showModal) {
+  for (const source of [village,langue]) {
+    const bouton = el('choisir-' + source.id);
+    source.hidden = true;
+    bouton.hidden = false;
+    bouton.onclick = () => ouvrirChoix(source);
+  }
+}
+el('fermer-choix').onclick = () => selecteur.close();
+selecteur.onclick = e => { if (e.target === selecteur) selecteur.close(); };
+recherche.oninput = filtrer;
+selecteur.onkeydown = e => {
+  if (e.isComposing) return;
+  const touches = [...options.querySelectorAll('button:not([hidden])')];
+  if (e.key === 'Enter' && e.target === recherche) {
+    e.preventDefault();
+    touches[0]?.click();
+  }
+  if (!touches.length || !['ArrowDown','ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  const versBas = e.key === 'ArrowDown';
+  const i = touches.indexOf(e.target);
+  if (i === 0 && !versBas && champ === village) return recherche.focus();
+  touches[i < 0 ? (versBas ? 0 : touches.length-1) : (i+(versBas ? 1 : -1)+touches.length)%touches.length].focus();
+};
+
 let verification;
 function verifierServices() {
   if (verification) return verification;
@@ -206,7 +288,7 @@ function verifierServices() {
         services = r.ok ? await r.json() : {};
       }
     } catch { services = {}; }
-    finally { optionsVoix(); }
+    finally { optionsVoix(); if (selecteur.open && champ === langue) descriptionsLangues(); }
   })().finally(()=>{ verification = undefined; });
   return verification;
 }
@@ -314,7 +396,7 @@ micro.onclick = async () => {
     return;
   }
   if (!services.wolof && !services.francais) verifierServices();
-  ouvertureMicro = true;
+  ouvertureMicro = choixMessage.disabled = true;
   el('instruction').textContent = 'Accès au micro…';
   micro.disabled = envoyer.disabled = el('ecrire').disabled = true;
   let flux, contexte, onde, horloge;
@@ -332,7 +414,7 @@ micro.onclick = async () => {
       appareil.onerror = reject;
       appareil.start();
     });
-    langue.disabled = guide.disabled = village.disabled = true;
+    choixMessage.disabled = guide.disabled = true;
     micro.disabled = false;
     micro.focus({preventScroll:true});
     micro.classList.add('actif');
@@ -378,7 +460,7 @@ micro.onclick = async () => {
   } catch {
     el('erreur').textContent = 'Enregistrement impossible. Autorisez le microphone ou écrivez votre message.';
   } finally {
-    langue.disabled = guide.disabled = village.disabled = false;
+    choixMessage.disabled = guide.disabled = false;
     flux?.getTracks().forEach(piste => piste.stop());
     clearInterval(horloge);
     clearInterval(onde);
@@ -458,7 +540,7 @@ el('notifier').onchange = () => { if (el('notifier').checked) lireEtat(el('statu
 let version = 0;
 
 function afficher(d) {
-  document.querySelector('.choix').hidden = true;
+  choixMessage.hidden = true;
   el('repere').hidden = false;
   el('demande').hidden = true;
   el('suivi').hidden = false;
@@ -524,7 +606,7 @@ el('nouveau').onclick = () => {
   try { sessionStorage.removeItem(cle); } catch { /* stockage bloqué */ }
   el('suivi').hidden = true;
   el('connexion').textContent = '';
-  document.querySelector('.choix').hidden = false;
+  choixMessage.hidden = false;
   el('repere').hidden = true;
   el('demande').hidden = false;
   document.querySelector('h1').focus();
@@ -542,7 +624,7 @@ el('demande').onsubmit = async e => {
   arreterGuide();
   preferences();
   envoyer.setAttribute('aria-busy','true');
-  langue.disabled = village.disabled = guide.disabled = el('champs').disabled = true;
+  choixMessage.disabled = guide.disabled = el('champs').disabled = true;
   audio.pause();
   const auto = e.submitter !== sansDictee && automatique();
   const accord = auto || (!!vocal && !el('choix-ia').hidden && el('accord').checked);
@@ -550,7 +632,7 @@ el('demande').onsubmit = async e => {
   try {
     const corps = {
       village: village.value, langue: langue.value,
-      texte: [sujet() && 'Sujet choisi · ' + sujet(),complement.lire()].filter(Boolean).join(' · '),
+      texte: complement.lire(),
       photo: photo.lire(), audio:vocal, consentementIA:accord, analyseLocale:auto, differe:auto,
     };
     const transcrire = services.transcrire;
@@ -578,14 +660,14 @@ el('demande').onsubmit = async e => {
     el('erreur').textContent = e instanceof TypeError ? 'Connexion impossible. Réessayez.' : e.message;
   } finally {
     envoyer.removeAttribute('aria-busy');
-    langue.disabled = village.disabled = guide.disabled = el('champs').disabled = false;
+    choixMessage.disabled = guide.disabled = el('champs').disabled = false;
     optionsVoix();
   }
 };
 
 try { jeton = sessionStorage.getItem(cle); } catch { /* stockage bloqué */ }
 if (jeton) {
-  document.querySelector('.choix').hidden = true;
+  choixMessage.hidden = true;
   el('repere').hidden = false;
   el('demande').hidden = true;
   el('suivi').hidden = false;
@@ -604,7 +686,7 @@ function connexion() {
 for (const evenement of ['online','offline']) addEventListener(evenement,connexion);
 el('garder').onclick = () => {
   try {
-    localStorage.setItem(brouillon,JSON.stringify({village:village.value,langue:langue.value,texte:complement.lire(),sujet:sujet(),vocal,photo:photo.lire()}));
+    localStorage.setItem(brouillon,JSON.stringify({village:village.value,langue:langue.value,texte:complement.lire(),vocal,photo:photo.lire()}));
     el('erreur').textContent = 'Brouillon enregistré sur cet appareil jusqu’à l’envoi ou à sa suppression.';
     el('oublier').hidden = false;
   } catch { el('erreur').textContent = 'Impossible de garder le brouillon. Gardez cette page ouverte.'; }
@@ -628,7 +710,6 @@ try {
       el('lecture').hidden = false;
     }
     if (d.photo) photo.restaurer(d.photo);
-    if (d.sujet) choisirSujet(d.sujet);
     cadrerVillage();
     el('oublier').hidden = false;
     el('legende').textContent = 'Brouillon retrouvé. Vérifiez le message avant de l’envoyer.';

@@ -4,14 +4,14 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 134 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 140 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
 | Carte | Pause, passage au village suivant et chargement de la vue satellite détaillée avec WebGL. Image embarquée et navigation manuelle sans WebGL |
-| Français | Un enregistrement de synthèse envoyé au microphone du navigateur produit une coupure d’eau de trois jours, priorité haute. Une confusion entre « maire » et « mère » subsiste dans la transcription. Transmission en mairie, demande de confirmation et résolution côté village vérifiées |
+| Français | Un enregistrement de synthèse envoyé au microphone du navigateur produit une coupure d’eau de trois jours, priorité haute. Une correction contextuelle a été testée sur « monsieur le maire » et « une coupure d’eau ». Transmission en mairie, demande de confirmation et résolution côté village vérifiées |
 | Wolof | Un extrait court tronqué donne une sortie de bruit. Avec une marge de silence avant et après l’extrait, des mots en wolof sont reconnus. L’extrait sans demande précise reste à vérifier par un agent |
-| Pulaar et sérère | Avec un vocal et un sujet choisi sans clavier, les fiches école et eau sont classées. Le sens du vocal reste à vérifier par un agent |
+| Pulaar et sérère | Les deux modes déposent le vocal sans texte ni catégorie. Le message est accessible dans « À classer » pour écoute par un agent. Essai de transport uniquement. |
 | Photo | Un signalement écrit joint une image réencodée au registre de test |
 | Projection | Huit diapositives. Le film H.264 et AAC de 64 secondes en diapositive 5 contient une piste de sous-titres séparée de 16 séquences. La lecture se suspend au passage à la 6. Vérifié aussi avec le fichier autonome sur disque |
 
@@ -45,3 +45,11 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 - Les sept passages entre diapositives ont été parcourus au clavier, avec contrôle de la navigation rapide et de la préférence de réduction des mouvements. Le PDF contient huit pages.
 - Les 16 captures du QR de la dernière diapositive et du QR agrandi ont été décodées avec ZXing à huit tailles de fenêtre de 320 à 1 440 px de large. La cible est le formulaire HTTPS. Le lecteur a aussi décodé le QR embarqué dans le fichier autonome.
 - Deux contextes Chromium ont servi à tester la projection et le dépôt dans un registre isolé. Le QR ouvert par Q a mis le film en pause. L’arrivée d’un message fictif a affiché le village de Lohène et la catégorie de la demande. La fermeture a conservé la position dans le film. Le test n’utilise pas de caméra physique.
+
+## Parcours public depuis un téléphone simulé
+
+- L’accueil public et le QR rejoignent la même séance. Le navigateur du participant et celui du poste de mairie ont des stockages distincts.
+- Dans Chromium, un vocal synthétique en français de 7,4 secondes a produit un envoi de 22 845 octets, JSON compris. Le reçu a été affiché après 0,9 seconde lors de cet essai. La vérification de la fiche classée a eu lieu 28 secondes après l’envoi, temps de contrôle du navigateur inclus.
+- Le tableau de bord déjà ouvert a affiché une coupure d’eau à Lohène, depuis trois jours, en priorité haute. L’agent a pu écouter le vocal et transmettre le dossier. La confirmation finale est venue du navigateur du village. Le registre de séance était vide avant et après cet essai.
+- Sur 40 dimensions de fenêtre, contrôle des débordements et de la position du micro et des deux sélecteurs. Dans les quatre modes de langue, dépôt de vocaux courts sans texte ni catégorie. Ce contrôle de transmission ne mesure pas la qualité de transcription des langues locales.
+- Sur une largeur de 390 pixels, les contrôles axe-core WCAG 2 A, AA et 2.1 AA n’ont identifié aucune violation sur le formulaire ni dans les deux sélecteurs. Cela reste un contrôle automatisé.

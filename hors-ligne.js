@@ -1,8 +1,8 @@
 // Seulement le formulaire public. Les modèles, les requêtes API et les vocaux restent hors du cache.
 const base = self.registration.scope;
-const cacheVillage = 'woote-village-v4-' + base;
-const fichiers = ['village.html','village.css?v=20261218leger','theme.css','medias/commune-mobile.webp',
-  'src/village.js?v=20261218c','src/theme.js','src/terrain.js','src/tri.js','src/villages.js',
+const cacheVillage = 'woote-village-v5-' + base;
+const fichiers = ['village.html','village.css?v=20261218e','theme.css','medias/commune-mobile.webp',
+  'src/village.js?v=20261218e','src/theme.js','src/terrain.js','src/tri.js','src/villages.js',
   'polices/display.woff2','polices/text.woff2','polices/text-ext.woff2','polices/display-ext.woff2'];
 if (!self.location.search) fichiers.push('src/registre.js?v=20261218leger','src/source.js?v=20261218leger');
 function cle(url) {
@@ -21,7 +21,7 @@ self.addEventListener('install', e => e.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async()=>{
-  await Promise.all(['v2','v3'].map(v=>caches.delete('woote-village-'+v+'-'+base)));
+  await Promise.all(['v2','v3','v4'].map(v=>caches.delete('woote-village-'+v+'-'+base)));
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e=>{

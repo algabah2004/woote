@@ -62,14 +62,6 @@ header { display:flex; align-items:center; gap:10px; }
 .ancrage i { width:24px; height:24px; margin-top:-12px; border-radius:50%; background:var(--or); border:4px solid white; box-shadow:0 0 0 12px #ffc45255,0 0 0 26px #ffc45229,0 3px 18px #0d173655; }
 #localisation { padding:9px 16px; background:#101d39; font-weight:700; font-size:clamp(15px,1.35vw,24px); letter-spacing:-.015em; margin-top:22px; max-width:90%; border-radius:12px; position:relative; text-align:center; }
 #localisation::before { content:''; width:12px; height:12px; background:inherit; transform:rotate(45deg); position:absolute; left:calc(50% - 6px); top:-5px; }
-.choix { background:#101d39ed; border:1px solid #ffffff61; border-radius:20px; display:grid; grid-template-columns:1.32fr 1fr; padding:15px 0; }
-.choix label { min-height:46px; padding:1px clamp(12px,1.45vw,26px); cursor:pointer; position:relative; }
-.choix label+label { border-left:1px solid #ffffff5c; }
-.choix span { pointer-events:none; display:flex; align-items:center; gap:6px; color:#dce4f6; font-size:14px; }
-.choix svg { width:16px; color:var(--or); }
-.choix select { width:100%; margin:3px 0 0; font-size:clamp(17px,1.45vw,24px); text-overflow:ellipsis; background:transparent; color:white; letter-spacing:-.02em; font-weight:680; padding:0 18px 0 0; border:0; appearance:none; }
-.choix option { color:white; background:#101d39; }
-.choix label::after { content:''; position:absolute; right:clamp(13px,1.5vw,27px); bottom:.84em; border:solid white; border-width:0 2px 2px 0; width:7px; height:7px; transform:rotate(45deg); pointer-events:none; }
 #repere { padding:12px; color:#fff; font-weight:600; font-size:18px; text-align:center; }
 
 /* Le micro conserve sa position pendant l'enregistrement. */
@@ -115,13 +107,6 @@ main { width:min(100%,750px); align-self:center; justify-self:center; text-align
 #temps { font-weight:680; font-variant-numeric:tabular-nums; }
 #supprimer { margin:5px auto 0; font-size:15px; }
 #supprimer svg { width:18px; }
-#sujets { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:18px; }
-#intitule { grid-column:1/-1; font-size:15px; color:var(--encre); font-weight:660; }
-#intitule span { color:var(--texte); font-size:13px; margin-left:6px; font-weight:450; }
-#sujets button { flex-direction:column; gap:5px; border-radius:12px; padding:8px 2px; border:1px solid var(--trait); font-size:clamp(12px,3.1vw,14px); line-height:1.2; }
-#sujets svg { width:21px; color:var(--vif); }
-#sujets button[aria-pressed=true] { background:var(--bleu); border-color:var(--bleu); color:white; }
-#sujets button[aria-pressed=true] svg { color:white; }
 #modele p,#legende { font-size:15px; }
 #notice { margin-top:13px; }
 #sans-dictee { order:1; min-height:44px; margin-top:-6px; }
@@ -181,11 +166,6 @@ details p { margin-top:10px; }
   #carte { width:max(150%,1350px); }
   .ancrage i { width:17px; height:17px; border:3px solid; margin-top:-8px; box-shadow:0 0 0 9px #ffc45245,0 0 0 18px #ffc45220; }
   #localisation { display:none; }
-  .choix { align-self:center; width:min(100%,520px); padding:9px 0; border-radius:16px; background:#101d39eb; }
-  .choix label { padding:0 15px; }
-  .choix span { font-size:12px; }
-  .choix select { font-size:17px; margin-top:0; }
-  .choix label::after { right:16px; bottom:10px; }
   main { width:min(100%,610px); padding:clamp(24px,5svh,48px) clamp(18px,5vw,36px) max(20px,env(safe-area-inset-bottom)); }
   #info-demo { margin-bottom:12px; }
   #aide { margin-top:10px; }
@@ -199,9 +179,6 @@ details p { margin-top:10px; }
   .localite { --axe:43%; height:max(166px,26svh); padding:7px 14px 11px; }
   header { gap:6px; }
   .marque { font-size:23px; }
-  .choix label { padding-inline:11px; }
-  .choix label::after { right:12px; }
-  .choix select { font-size:16px; }
   main { padding:14px 16px max(14px,env(safe-area-inset-bottom)); }
   #info-demo { margin-bottom:8px; }
   #aide { margin-top:7px; }
@@ -221,9 +198,6 @@ details p { margin-top:10px; }
   .localite { --marge:13px; height:100svh; padding:12px 13px 16px; }
   .marque { font-size:22px; }
   #guide { padding:0 10px; }
-  .choix { padding-block:10px; }
-  .choix span { font-size:12px; }
-  .choix select { font-size:16px; }
   main { padding:16px 24px; }
   #info-demo { margin-bottom:5px; }
   #voix { --diametre:clamp(82px,23svh,113px); margin:20px 0 2px; }
@@ -240,8 +214,6 @@ details p { margin-top:10px; }
   header { gap:6px; }
   .localite .marque { font-size:clamp(20px,3vw,24px); gap:5px; }
   main { padding:12px max(14px,env(safe-area-inset-right)) 12px 14px; }
-  .choix label { padding-inline:10px; }
-  .choix label::after { right:11px; }
   #localisation { margin-top:16px; padding:6px 12px; }
   #lecture { margin-top:14px; }
   .piste { gap:10px; padding:8px; }
@@ -254,8 +226,6 @@ details p { margin-top:10px; }
   #guide { width:44px; flex:none; }
   h1 { font-size:clamp(24px,4.1vw,30px); }
   #aide { font-size:14px; }
-  .choix { grid-template-columns:1fr; gap:4px; padding-block:6px; }
-  .choix label+label { border-left:0; border-top:1px solid #ffffff52; padding-top:5px; }
   .localite { --axe:34%; }
   #localisation { display:none; }
 }
@@ -303,12 +273,100 @@ details p { margin-top:10px; }
 @media (max-width:479px) and (max-height:490px) {
   .localite { height:116px; padding-block:3px 6px; }
   .localite .ancrage { display:none; }
-  .choix { padding-block:4px; }
-  .choix label { min-height:42px; }
   main { padding:9px 12px; }
   #voix { --diametre:clamp(60px,16svh,80px); margin-block:14px 2px; }
   #micro { gap:11px; }
   #instruction { font-size:17px; }
   h1 { font-size:24px; }
   #aide { font-size:14px; }
+}
+
+/* Lieu et langue, directement sur la vue du village. */
+.fond::after {background:linear-gradient(180deg,#08152beb,transparent 38%,#0a153018 48%,#081732ed 92%,#091630),#101d3933}
+.choix {width:100%;display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:clamp(16px,2vw,36px);align-items:end}
+.choix button {display:grid;justify-content:stretch;justify-items:start;gap:6px;text-align:left;padding-block:6px 12px;border-bottom:1px solid #ffffff6b}
+.choix button:focus-visible {border-radius:4px}
+.choix select {background:#101d39;border-radius:10px;border:1px solid #fff7;padding:10px}
+.choix span {display:flex;align-items:center;gap:7px}
+.libelle {font-weight:550;color:#e2eaf8;font-size:clamp(.875rem,1.12vw,1.1rem)}
+.libelle svg {width:18px;color:var(--or)}
+.valeur {width:100%;justify-content:space-between}
+.valeur strong {font:730 clamp(1.22rem,1.94vw,2.1rem)/1.13 var(--titre);letter-spacing:-.035em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.valeur svg {width:20px;stroke-width:2.2}
+#info-demo a {min-height:32px;color:var(--vif);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px) and (min-height:521px), (max-width:479px), (max-height:520px) {
+  .fond::after {background:linear-gradient(#061329ba 2%,#09163047 38%,#0916305c 47%,#08162ef5 89%,#091630)}
+  .choix {max-width:530px;align-self:center;gap:clamp(18px,6vw,38px)}
+  .choix button {gap:3px;padding-bottom:8px}
+  .libelle {font-size:.83rem}
+  .libelle svg {width:16px}
+  .valeur strong {font-size:clamp(1.1rem,5.17vw,1.45rem)}
+  .valeur svg {width:17px}
+}
+@media (max-width:360px), (max-height:680px) and (max-width:479px) {
+  .choix {gap:16px}
+  .choix button {padding-bottom:6px}
+  .libelle {font-size:.78rem}
+}
+@media (min-width:480px) and (max-height:520px) {
+  .choix {gap:16px}
+  .valeur strong {font-size:1.1rem}
+  .choix button {gap:2px}
+}
+@media (min-width:480px) and (max-height:520px) and (max-width:730px) {
+  .choix {grid-template-columns:1fr;gap:3px}
+  .choix button {min-height:46px;gap:1px;padding-block:4px}
+  .libelle {font-size:.75rem}
+  .libelle svg {width:14px}
+  .valeur strong {font-size:1.02rem}
+}
+@media(max-width:479px) and (max-height:490px) {
+  .choix button {padding:2px 0 4px}
+}
+
+/* Un seul dialogue, avec une liste défilante indépendante du titre et de la recherche. */
+body:has(#selecteur[open]) {overflow:hidden}
+#selecteur {--bord:26px;padding:0;margin:auto;border:0;max-width:none;width:min(460px,94vw);border-radius:26px;background:var(--surface);color:var(--encre);box-shadow:0 24px 90px #050f2433;overflow:hidden;max-height:none}
+#selecteur::backdrop {background:#040f26a6;backdrop-filter:blur(5px)}
+.panneau {display:flex;flex-direction:column;max-height:min(740px,89dvh);padding-bottom:15px}
+.haut-choix {display:flex;gap:10px;justify-content:space-between;align-items:center;padding:20px var(--bord) 14px}
+#titre-choix {font:760 clamp(1.48rem,5vw,1.8rem)/1.12 var(--titre);letter-spacing:-.04em;text-align:left}
+#fermer-choix {width:44px;min-height:44px;flex:none;background:var(--papier);border-radius:50%;color:var(--encre)}
+.recherche {display:flex;align-items:center;gap:12px;color:var(--texte);margin:0 var(--bord) 14px;border-radius:14px;background:var(--papier);border:1px solid var(--trait);padding-inline:14px}
+.recherche:focus-within {border-color:var(--vif);box-shadow:0 0 0 3px color-mix(in srgb,var(--vif) 13%,transparent)}
+.recherche svg {width:20px}
+#trouver-village {flex:auto;min-height:50px;border:0;color:var(--encre);background:none;padding:0;font-size:16px;outline:0}
+#trouver-village::placeholder {color:var(--texte)}
+#options {overflow-y:auto;overscroll-behavior:contain;padding:0 calc(var(--bord) - 10px);scrollbar-width:thin}
+#options button {display:flex;justify-content:start;width:100%;padding:11px 12px;gap:14px;text-align:left;border-radius:14px;min-height:66px;font:700 1.13rem/1.25 var(--titre);letter-spacing:-.018em;outline-offset:-3px}
+#options small {display:block;color:var(--texte);font:500 .9rem/1.35 "Wix Madefor Text",system-ui,sans-serif;margin-top:4px;letter-spacing:0}
+#options i {position:relative;width:42px;height:42px;flex:none;border-radius:50%;background-image:url(medias/commune-mobile.webp);background-size:560px auto;box-shadow:inset 0 0 0 1px #101d3920}
+#options i::after {content:"";position:absolute;top:50%;left:50%;width:7px;height:7px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;background:var(--or);box-shadow:0 1px 4px #101d3988}
+#options svg {margin-left:auto;width:25px;border-radius:50%;padding:2px;stroke-width:2.6;background:var(--bleu);color:white;visibility:hidden}
+#options [aria-pressed=true] {background:color-mix(in srgb,var(--vif) 9%,var(--surface));color:var(--vif)}
+#options [aria-pressed=true] svg {visibility:visible}
+#aucun-village {padding:26px var(--bord);text-align:center}
+@media(hover:hover) and (pointer:fine) {
+  .choix button:hover {color:var(--or);border-color:currentColor}
+  #options button[aria-pressed=false]:hover,#fermer-choix:hover {background:color-mix(in srgb,var(--vif) 5%,var(--surface))}
+}
+@media(max-width:600px), (pointer:coarse) and (max-width:900px) {
+  #selecteur {--bord:20px;margin:auto auto 0;width:min(100%,560px);border-radius:25px 25px 0 0}
+  .panneau {padding-bottom:max(14px,env(safe-area-inset-bottom));max-height:90dvh}
+  .haut-choix {padding-block:16px 12px}
+  #selecteur:has(.recherche:not([hidden])) .panneau {height:min(76dvh,640px)}
+}
+@media(max-height:540px) {
+  .panneau {max-height:96dvh}
+  .haut-choix {padding-block:5px}
+  #titre-choix {font-size:1.25rem}
+  .recherche {margin-bottom:6px}
+  #trouver-village {min-height:42px}
+  #options button {min-height:52px;padding-block:7px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #selecteur[open] {animation:monter .3s var(--ease-out)}
+  #selecteur[open]::backdrop {animation:fondue .22s ease-out}
+  @keyframes monter {from {opacity:.4;transform:translateY(28px)}}
+  @keyframes fondue {from {opacity:0}}
 }

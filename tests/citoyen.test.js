@@ -222,3 +222,19 @@ test('une adresse révoquée ne fournit pas de QR au présentateur',async t=>{
   const s=await lancer(t,{invitation:'jury.example.org',verifierInvitation:async()=>false});
   assert.equal((await s.get('api/qr?projection=1',{authorization})).status,503);
 });
+
+test('Un vocal sans catégorie ni texte arrive à la mairie, même sans transcription', async t => {
+  const s = await lancer(t);
+  for (const langue of ['ff','sr','wo','fr']) {
+    const depot = await s.post('api/village', { village:'lohene', audio:vocal.audio, langue });
+    const suivi = await depot.json();
+    assert.equal(suivi.statut, 'a_verifier');
+    const etat = await s.etat();
+    const m = etat.messages.find(m => m.id === suivi.reference);
+    assert.equal(m.langue, langue);
+    assert.equal(m.aVerifier, true);
+    assert.equal(m.fiche.village, 'lohene');
+    assert.equal((await s.get(m.audio, { authorization })).status, 200);
+    assert.equal(etat.tickets.length, 0);
+  }
+});

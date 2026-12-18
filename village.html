@@ -8,9 +8,9 @@
 <title>Signaler un problème · Woote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%23101d39' rx='12'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffc452' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
 <script src="src/theme.js"></script>
-<link rel="stylesheet" href="village.css?v=20261218leger">
+<link rel="stylesheet" href="village.css?v=20261218e">
 <link rel="stylesheet" href="theme.css">
-<script type="module" src="src/village.js?v=20261218c"></script>
+<script type="module" src="src/village.js?v=20261218e"></script>
 </head>
 <body>
 <aside class="localite" aria-label="Lieu et langue">
@@ -23,10 +23,18 @@
     <button type="button" data-theme-toggle></button>
   </header>
   <div class="ancrage" aria-hidden="true"><i></i><span id="localisation"></span></div>
-  <div class="choix">
-    <label><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Village</span><select form="demande" id="village" required></select></label>
-    <label><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Langue</span><select form="demande" id="langue"></select></label>
-  </div>
+  <fieldset class="choix" aria-label="Lieu et langue du message">
+    <select form="demande" id="village" aria-label="Village" required></select>
+    <select form="demande" id="langue" aria-label="Langue"></select>
+    <button id="choisir-village" type="button" aria-haspopup="dialog" aria-controls="selecteur" hidden>
+      <span class="libelle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Village</span>
+      <span class="valeur"><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <button id="choisir-langue" type="button" aria-haspopup="dialog" aria-controls="selecteur" hidden>
+      <span class="libelle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12M9 3v2m3 0c-.5 5-4 9-9 11M6 8c1 2 3 4 5 5m0 8 5-12 5 12m-8-4h6"/></svg>Langue</span>
+      <span class="valeur"><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+  </fieldset>
   <p id="repere" hidden></p>
 </aside>
 <main>
@@ -84,15 +92,6 @@
         <div id="modele" hidden>
           <p id="notice"></p>
         </div>
-        <div id="sujets" role="group" aria-labelledby="intitule" hidden>
-          <p id="intitule">Quel sujet ? <span>Facultatif</span></p>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13ZM9 15q0 2 2 3"/></svg>Coupure d’eau</button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 4-18M21 21 17 3M12 4v2m0 4v3m0 4v4"/></svg>Route</button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 21h4M9 17h6C15 14 19 13 19 9a7 7 0 1 0-14 0c0 4 4 5 4 8Z"/></svg>Éclairage</button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6M22 9v7"/></svg>École</button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg>Poste de santé</button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 11v.5m6-.5v.5m-6 4q3 3 6 0M12 2q-4 5 1 5"/></svg>Naissance</button>
-        </div>
         <label class="accord" id="choix-ia" hidden><input type="checkbox" id="accord"><span id="conditions"></span></label>
       </div>
       <button id="ecrire" type="button" class="lien" aria-expanded="false" aria-controls="texte">
@@ -110,5 +109,19 @@
     <p class="note">Pour cet essai, évitez les données personnelles.</p>
   </form>
 </main>
+<dialog id="selecteur" aria-labelledby="titre-choix">
+  <div class="panneau">
+    <div class="haut-choix">
+      <h2 id="titre-choix" tabindex="-1"></h2>
+      <button type="button" id="fermer-choix" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <label class="recherche" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="trouver-village" aria-label="Rechercher un village" placeholder="Rechercher un village" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    </label>
+    <div id="options" role="group" aria-labelledby="titre-choix"></div>
+    <p id="aucun-village" role="status" hidden>Aucun village trouvé. Essayez un nom plus court.</p>
+  </div>
+</dialog>
 </body>
 </html>

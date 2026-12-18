@@ -46,3 +46,12 @@ test('les formats non audio, les fichiers tronqués et les tailles excessives ne
   assert.equal(await decoderVocal('data:audio/wav;base64,'+'A'.repeat(1400000)),null);
   assert.ok(!(await decoderVocal('data:audio/ogg;base64,'+'A'.repeat(180)))?.length);
 });
+
+test('Le village envoie son vocal sans choisir le type d’alerte', () => {
+  const page = readFileSync(new URL('../village.html', import.meta.url), 'utf8');
+  const code = readFileSync(new URL('../src/village.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(page+code, /Quel sujet|Sujet choisi|choisirSujet|sujets/);
+  assert.match(page, /id="trouver-village"/);
+  assert.match(page, /id="choisir-langue"/);
+  assert.match(code, /texte: complement\.lire\(\)/);
+});
