@@ -13,7 +13,7 @@
 3. Enregistrez un vocal de démonstration et envoyez-le. Côté mairie, consultez **Messages** pour écouter et classer la demande.
 4. Consultez **Demandes**, filtrez par priorité et suivez les interventions dans **Bilan**.
 
-Sur GitHub Pages, la démo reste dans le navigateur. Le serveur Node.js permet le partage entre appareils et la transcription expérimentale du wolof. Consultez le [guide de présentation](docs/jury.md).
+Sur GitHub Pages, la démo reste dans le navigateur. Le serveur Node.js permet le partage entre appareils et la transcription du français et du wolof. Consultez le [guide de présentation](docs/jury.md).
 
 La [simulation téléphonique](https://algabah2004.github.io/woote/?simulation=1) reste accessible séparément.
 
@@ -31,7 +31,7 @@ On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la répar
 
 Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Le but : le villageois parle comme à la maison, l'IA écoute son vocal, le comprend et remplit la fiche pour la Mairie.
 
-Les vocaux WhatsApp du simulateur sont des exemples. Sur le serveur, le formulaire **Faire un signalement** enregistre et transmet réellement la voix. Avec accord du participant, le modèle local peut proposer une transcription en wolof. La mairie garde accès à l’original et peut classer manuellement une demande incomprise. La dictée en français dépend du navigateur. La transcription du pulaar et du sérère reste à valider.
+Les vocaux WhatsApp du simulateur sont des exemples. Sur le serveur, le formulaire **Faire un signalement** enregistre et transmet réellement la voix. Pour le français et le wolof, **Analyser et envoyer** lance la reconnaissance locale, puis le classement automatique. La mairie garde accès à l’original et peut classer manuellement une demande incomprise. La transcription du pulaar et du sérère reste à valider.
 
 ## Ce que voit la Mairie
 

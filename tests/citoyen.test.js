@@ -107,7 +107,7 @@ test('le QR de participation est réservé à la mairie et ne contient aucune cl
   const qr = await (await s.get('api/qr', { authorization })).json();
   assert.match(qr.image, /^data:image\/png;base64,/);
   const services = await (await s.get('api/services')).json();
-  assert.deepEqual(Object.keys(services).sort(), ['deepseek', 'gemini', 'wolof']);
+  assert.deepEqual(Object.keys(services).sort(), ['deepseek', 'francais', 'gemini', 'wolof']);
   assert.ok(Object.values(services).every(v => typeof v === 'boolean'));
 });
 
@@ -144,4 +144,19 @@ test('Le QR de la mairie locale ouvre le formulaire HTTPS partagé', async t => 
   const qr = await (await s.get('api/qr',{authorization})).json();
   assert.equal(qr.lien,'https://jury.example.org/village.html');
   for (const page of ['hors-ligne.js','theme.css','src/theme.js','src/terrain.js','src/tri.js']) assert.equal((await s.get(page)).status,200);
+});
+
+test('un vocal seul devient une alerte sans classement manuel', async t => {
+  const s = await lancer(t, { analyserVocal: async ({analyseLocale}) => {
+    if (analyseLocale) return { transcription:'Ndox amul ñetti fan' };
+  }});
+  const d = await (await s.post('api/village',{...vocal,langue:'wo',analyseLocale:true})).json();
+  assert.equal(d.statut,'ouvert');
+  assert.equal(d.alerte,'Pas d’eau · depuis 3 jours · priorité haute');
+  const {tickets, messages} = await s.etat();
+  assert.equal(tickets[0].village,'lohene');
+  assert.equal(tickets[0].urgence,'haute');
+  assert.equal(tickets[0].jours,3);
+  assert.equal(messages[0].aVerifier,false);
+  assert.equal(tickets[0].id,d.reference);
 });

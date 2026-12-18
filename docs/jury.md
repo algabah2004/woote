@@ -10,15 +10,15 @@ Gardez le poste allumé et connecté. Après un redémarrage ou un changement d�
 
 - Ouvrez **Bilan**, puis **Le point du jour** pour entendre la synthèse avec **Écouter**. La disponibilité des voix dépend du navigateur. DeepSeek peut interpréter une question libre avec accord explicite facturé au compte API. Les chiffres proviennent toujours du registre.
 - Une coupure d’eau peut être précisée pour tout le village ou une partie. Une photo est facultative au dépôt et à la confirmation. Quand le réseau manque après la première visite, sauvegardez explicitement le brouillon puis envoyez-le au retour de la connexion.
-- En secours, [GitHub Pages](https://algabah2004.github.io/woote/) permet de simuler les deux rôles dans deux onglets du même navigateur. Le wolof est disponible à la demande avec téléchargement initial du modèle et du moteur, environ 130 Mo. Les vocaux et photos restent dans le navigateur.
+- En secours, [GitHub Pages](https://algabah2004.github.io/woote/) permet de simuler les deux rôles dans deux onglets du même navigateur. La transcription en wolof et en français nécessite un téléchargement initial du modèle et du moteur, environ 100 à 130 Mo selon la langue. Les vocaux et photos restent dans le navigateur.
 
 ## Répétition sur un ordinateur
 
 Lancez `npm start` après installation. Ouvrez [l’accueil](http://localhost:8080/), montrez le survol satellite puis choisissez **Espace mairie**. Le bouton **Accès village** ouvre le formulaire dans un deuxième onglet. Placez les fenêtres côte à côte.
 
 1. Choisissez le village et la langue. Enregistrez un message de moins de 30 secondes. Réécoutez-le.
-2. Pour le wolof, choisissez **Transcrire en wolof** si disponible puis relisez le texte avant l’envoi. Pour le français, les navigateurs compatibles proposent une dictée facultative avant l’enregistrement. Vérifiez la transcription et modifiez-la si besoin.
-3. Envoyez le signalement. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
+2. En français ou en wolof, appuyez sur **Analyser et envoyer**. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Woote transcrit la voix, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
+3. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
 4. Dans **Demandes**, choisissez **Transmettre**, puis **Réparé**. Revenez sur le formulaire du village et refusez la résolution pour montrer la réouverture. Reprenez le même parcours et confirmez pour clôturer.
 
 En cas de problème de micro, utilisez **Écrire un message** avec « Le forage est en panne depuis trois jours ». Vous pouvez joindre ce texte à un vocal. Le suivi reste dans l’onglet du participant. Une nouvelle demande remplace le suivi précédent.
@@ -31,7 +31,7 @@ Le formulaire public ne vérifie pas l’identité du chef. Toute personne avec 
 
 ## Reconnaissance vocale
 
-- Wolof expérimental. `node outils/installer-wolof.mjs` installe [Whisper Base Wolof quantifié](https://huggingface.co/Yvkwa/wolof-asr-base-onnx), dérivé de cifope/whisper-base-wolof, sous licence Apache 2.0. Le calcul est effectué sur le serveur Woote. Une seule transcription locale à la fois. Un second dépôt simultané peut nécessiter un classement manuel.
+- Wolof expérimental. `node outils/installer-wolof.mjs` installe [Whisper Base Wolof quantifié](https://huggingface.co/Yvkwa/wolof-asr-base-onnx), dérivé de cifope/whisper-base-wolof, sous licence Apache 2.0. Le calcul est effectué sur le serveur Woote. Les demandes simultanées sont traitées dans leur ordre d’arrivée. Pour le français, installez aussi Whisper Base avec `node outils/installer-wolof.mjs --fr` puis relancez le serveur.
 - Français. La dictée du navigateur peut utiliser un service externe. Le vocal peut être envoyé même sans dictée.
 - Gemini. `WOOTE_GEMINI=0` désactive les appels. Si activé avec une clé, Gemini sert pour les autres langues et en l’absence du modèle local. Vérifiez quota et coûts au préalable.
 - DeepSeek. Seul `WOOTE_DEEPSEEK=1` avec une clé active le résumé payant du texte. Le vocal ne lui est jamais transmis.

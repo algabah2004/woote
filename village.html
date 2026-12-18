@@ -42,15 +42,13 @@
   <p role="status" id="reseau" hidden></p>
   <form id="demande">
     <h1 tabindex="-1">Que se passe-t-il ?</h1>
-    <p>Laissez un message à la mairie dans votre langue.</p>
+    <p>Choisissez la langue que vous allez parler. Décrivez le problème et dites depuis quand il dure.</p>
     <p id="info-demo" hidden>Démo sur cet appareil. Le message reste dans ce navigateur et apparaît dans la mairie de démonstration.</p>
     <fieldset id="champs">
       <div class="choix">
         <label><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Village</span><select id="village" required></select></label>
         <label><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Langue</span><select id="langue"></select></label>
       </div>
-      <label class="accord" id="choix-dictee" hidden><input type="checkbox" id="dictee">
-        Dictée en direct en français. Le navigateur peut envoyer votre voix à son service de reconnaissance.</label>
       <div id="voix">
         <div class="signal-voix" aria-hidden="true"></div>
         <button type="button" id="micro">
@@ -74,7 +72,6 @@
         </div>
         <button class="lien" id="supprimer" type="button">Effacer et recommencer</button>
         <div id="modele" hidden>
-          <button type="button" class="lien" id="transcrire">Transcrire en wolof</button>
           <p id="notice"></p><p role="status" id="avance"></p>
         </div>
         <label class="accord" id="choix-ia" hidden><input type="checkbox" id="accord"><span id="conditions"></span></label>
@@ -89,6 +86,7 @@
       <button id="oublier" type="button" class="lien" hidden>Supprimer le brouillon sauvegardé</button>
       <button id="envoyer" class="action" hidden>Envoyer à la mairie</button>
     </fieldset>
+    <button id="annuler-analyse" type="button" class="lien" hidden>Annuler et garder mon vocal</button>
     <p id="erreur" role="alert"></p>
     <p class="note">Pour cet essai, évitez les données personnelles.</p>
   </form>

@@ -236,6 +236,7 @@ function pieceJointe(message) {
   const local = !source.serveur && /^data:audio\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(message.audio);
   const audio = message.audio && (local || !/^(?:[a-z]+:|[\/]{2})/i.test(message.audio))
     ? `<audio controls preload="metadata" aria-label="Message vocal original" src="${html(message.audio)}"></audio>` : '';
+  const pieceAudio = audio && !message.aVerifier ? `<details><summary>Écouter le vocal original</summary>${audio}</details>` : audio;
   const transcription = message.transcription && message.transcription !== message.fiche.texte
     ? `<p>Transcription · ${html(message.transcription)}</p>` : '';
   const resume = message.resume && message.resume !== message.fiche.texte
@@ -244,7 +245,7 @@ function pieceJointe(message) {
     if (!src || !(source.serveur ? /^api\/photo\/[a-f0-9]{40}$/ : /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(src)) return '';
     return `<details class="photo-suivi"><summary>${titre} · photo</summary><img loading="lazy" src="${html(src)}" alt="${titre}"></details>`;
   }).join('');
-  return audio || transcription || resume || photos ? `<div class="piece">${audio}${transcription}${resume}${photos}</div>` : '';
+  return audio || transcription || resume || photos ? `<div class="piece">${pieceAudio}${transcription}${resume}${photos}</div>` : '';
 }
 
 function rendreDernier() {
@@ -275,10 +276,13 @@ function rendreDernier() {
   }
   const titre = [f.village ? nomVillage(f.village) : 'Village inconnu', m.canal,
     LANGUES[m.langue === 'sr' ? 'srr' : m.langue]?.[0]].filter(Boolean).join(' · ');
+  const compris = m.audio && !m.aVerifier;
+  if (compris && f.type !== 'eau_ok') details.unshift(m.suite);
   zone.className = 'dernier';
   zone.innerHTML = `${habitant(QUI[f.village === vue.village ? vue.langue : langueDe(f.village)])}
-    <div><p class="recu">${html(titre)}</p><p class="fort">${f.methode === 'touches' ? html(f.texte) : `« ${souligner(f.texte, f.indices)} »`}</p>
-    <p>${m.aVerifier ? (m.audio ? 'Écoutez le vocal et choisissez une catégorie.' : 'Un agent doit vérifier la catégorie.') : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
+    <div><p class="recu">${html(titre)}</p><p class="fort">${compris ? html(f.libelle) : f.methode === 'touches' ? html(f.texte) : `« ${souligner(f.texte, f.indices)} »`}</p>
+    <p>${compris ? html(details.filter(Boolean).join(' · ')) : m.aVerifier ? (m.audio ? 'Écoutez le vocal et choisissez une catégorie.' : 'Un agent doit vérifier la catégorie.') : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
+    ${compris && m.transcription ? `<p>« ${html(m.transcription)} »</p>` : ''}
     ${pieceJointe(m)}
     ${m.aVerifier ? '<button type="button" class="bouton doux" id="classer-dernier">Classer ce message</button>' : ''}</div>${FERMER}`;
   if ($('contenu').closest('main').dataset.vue === 'village') $('pastille').hidden = false;

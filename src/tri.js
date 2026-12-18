@@ -200,3 +200,9 @@ export function trier(texte, villageAppelant = null) {
   if (grave) fiche.urgence = 'haute';
   return fiche;
 }
+
+export function decrireAlerte({ fiche, aVerifier }) {
+  if (aVerifier) return '';
+  return [fiche.libelle, fiche.jours ? 'depuis ' + fiche.jours + (fiche.jours === 1 ? ' jour' : ' jours') : '',
+    fiche.urgence === 'haute' ? 'priorité haute' : ''].filter(Boolean).join(' · ');
+}

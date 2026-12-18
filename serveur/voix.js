@@ -25,21 +25,23 @@ function lire(resultat) {
 export function servicesVoix() {
   return {
     wolof: disponible(),
+    francais: disponible('fr'),
     gemini: !!process.env.GEMINI_API_KEY && process.env.WOOTE_GEMINI !== '0',
     deepseek: !!process.env.DEEPSEEK_API_KEY && process.env.WOOTE_DEEPSEEK === '1',
   };
 }
 
-export async function analyserVocal({ audio, langue, texte = '' }) {
+export async function analyserVocal({ audio, langue, texte = '', analyseLocale = false }) {
   const { GEMINI_API_KEY, DEEPSEEK_API_KEY, GEMINI_MODEL = 'gemini-3.1-flash-lite', WOOTE_DEEPSEEK } = process.env;
   const avecDeepSeek = WOOTE_DEEPSEEK === '1' && DEEPSEEK_API_KEY;
   const instruction = consigne + ' Langue indiquée : ' + (langues[langue] ?? langue);
   let transcription = '', resume = '';
-  if (audio && /^(wo|wolof)$/i.test(langue)) {
-    transcription = await transcrire(audio).catch(() => '');
-  }
+  const code = /^(wo|wolof)$/i.test(langue) ? 'wo' : /^(fr|français)$/i.test(langue) ? 'fr' : null;
+  const local = audio && code && disponible(code);
+  if (local) transcription = await transcrire(audio, code).catch(() => '');
+  if (analyseLocale) return transcription ? { transcription, texte:transcription } : null;
   if (!transcription && (audio || !avecDeepSeek)) {
-    if (!servicesVoix().gemini || (audio && /^(wo|wolof)$/i.test(langue) && disponible())) return null;
+    if (!servicesVoix().gemini || local) return null;
     const parts = [{ text: instruction }];
     if (audio) {
       const mimeType = audio.slice(5, audio.indexOf(';'));

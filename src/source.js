@@ -1,7 +1,7 @@
 // D'où viennent les données : du serveur s'il répond, sinon du navigateur (démonstration).
 import { appliquer, completer, etatDemo } from './registre.js';
 import { repondre } from './assistant.js';
-import { trier } from './tri.js';
+import { trier, decrireAlerte } from './tri.js';
 
 const CLE = 'woote-demo-2';
 
@@ -28,9 +28,12 @@ export function demandeLocale(jeton, corps) {
   const { etat } = session;
   let message;
   if (!jeton) {
-    const fiche = trier(corps.texte || 'Message vocal à écouter', corps.village);
+    const transcription = corps.transcription || '';
+    const fiche = trier([corps.texte,transcription].filter(Boolean).join(' · '), corps.village);
+    fiche.village = corps.village;
+    fiche.texte = corps.texte || transcription || 'Message vocal à écouter';
     message = appliquer(etat, { type:'fiche', canal:corps.audio ? 'message vocal' : 'message', fiche }).message;
-    Object.assign(message, { langue:corps.langue, photo:corps.photo, audio:corps.audio, suivi:crypto.randomUUID() });
+    Object.assign(message, { transcription, langue:corps.langue, photo:corps.photo, audio:corps.audio, suivi:crypto.randomUUID() });
   } else {
     message = etat.messages.find(m => m.suivi === jeton);
     if (!message) throw new Error('Cet essai a expiré. Faites un nouveau signalement.');
@@ -41,7 +44,7 @@ export function demandeLocale(jeton, corps) {
   if (jeton && corps?.photo) message.apres = corps.photo;
   if (corps) garder(session);
   return {
-    jeton:message.suivi, reference:message.id,
+    jeton:message.suivi, reference:message.id, transcription:message.transcription, alerte:decrireAlerte(message),
     statut:message.aVerifier ? 'a_verifier' : ticket?.statut ?? acte?.statut ?? 'recu',
   };
 }

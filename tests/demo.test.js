@@ -27,4 +27,7 @@ test('Démo sans serveur, du vocal au retour du village', async t => {
   assert.equal(demandeLocale(d.jeton,{confirme:false}).statut,'ouvert');
   mairie.recommencer();
   assert.throws(() => demandeLocale(d.jeton), /expiré/);
+  const alerte = demandeLocale(null,{village:'lohene',langue:'fr',audio,transcription:'Coupure d’eau depuis trois jours'});
+  assert.equal(alerte.alerte,'Pas d’eau · depuis 3 jours · priorité haute');
+  assert.equal((await ouvrirSource()).etat.messages[0].aVerifier,false);
 });

@@ -70,27 +70,15 @@ for (const [code, [nom]] of Object.entries(LANGUES)) {
   langue.add(new Option(nom, code === 'srr' ? 'sr' : code));
 }
 
-const Reconnaissance = window.SpeechRecognition || window.webkitSpeechRecognition;
-let dictee;
 let services = {};
 let analyseEnCours;
-const previsualiser = el('transcrire');
 const avance = el('avance');
 function annulerAnalyse() {
   analyseEnCours?.abort();
   analyseEnCours = null;
-  previsualiser.textContent = 'Transcrire en wolof';
   avance.textContent = '';
 }
-async function apercu(signal) {
-  if (!demonstration) {
-    const r = await fetch('api/village/transcription', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({audio:vocal,consentementIA:true}), signal,
-    });
-    if (!r.ok) return '';
-    return (await r.json()).texte;
-  }
+async function transcrireIci(signal) {
   const contexte = new OfflineAudioContext(1,1,16000);
   const son = await contexte.decodeAudioData(await (await fetch(vocal)).arrayBuffer());
   const echantillons = son.getChannelData(0);
@@ -105,50 +93,28 @@ async function apercu(signal) {
       else if (data.progression != null) avance.textContent = 'Modèle ' + data.fichier + '/2 · ' + data.progression + ' %';
       else terminer(data.texte || '');
     };
-    worker.postMessage(echantillons);
+    worker.postMessage({signal:echantillons, langue:langue.value});
   });
 }
-previsualiser.onclick = async () => {
-  if (analyseEnCours) { annulerAnalyse(); return; }
-  const controle = analyseEnCours = new AbortController();
-  const initial = texte.value;
-  previsualiser.textContent = 'Annuler la transcription';
-  avance.textContent = demonstration ? 'Chargement du modèle…' : 'Transcription sur Woote…';
-  const limite = setTimeout(() => controle.abort(), demonstration ? 240000 : 35000);
-  const resultat = await apercu(controle.signal).catch(() => '');
-  clearTimeout(limite);
-  if (analyseEnCours !== controle) return;
-  annulerAnalyse();
-  if (!resultat) {
-    avance.textContent = 'Transcription indisponible. Vous pouvez envoyer le vocal ou ajouter un texte.';
-    return;
-  }
-  if (texte.value !== initial) { avance.textContent = 'Votre texte a été conservé.'; return; }
-  texte.value = resultat.slice(0,500);
-  texte.hidden = false;
-  el('ecrire').setAttribute('aria-expanded','true');
-  el('legende').textContent = 'Transcription proposée. Relisez-la et corrigez-la avant l’envoi.';
-  actualiser();
-  texte.focus();
-};
-
+function automatique() {
+  return !!vocal && ['wo','fr'].includes(langue.value);
+}
 function optionsVoix() {
-  el('choix-dictee').hidden = !Reconnaissance || langue.value !== 'fr' || !!vocal || !texte.hidden;
-  const local = langue.value === 'wo' && services.wolof;
-  const possible = langue.value === 'wo' && (demonstration || local);
-  el('modele').hidden = !possible || !vocal || !!texte.value.trim();
-  el('notice').textContent = demonstration
-    ? 'Option expérimentale sur cet appareil. Environ 130 Mo à télécharger la première fois. Wi-Fi conseillé.'
-    : 'Option expérimentale. Le serveur Woote traite le vocal sans l’enregistrer avant votre envoi.';
-  el('choix-ia').hidden = possible || !services.gemini;
-  el('conditions').textContent = (local
-    ? 'Transcrire en wolof sur Woote (expérimental)'
-    : 'Envoyer le vocal à Google Gemini pour transcription. Google peut utiliser le message pour améliorer ses produits.')
+  const auto = automatique();
+  el('modele').hidden = !vocal;
+  el('notice').textContent = auto
+    ? (demonstration
+      ? 'Woote analyse votre voix sur cet appareil. Premier téléchargement de 100 à 130 Mo selon la langue.'
+      : 'Woote transcrit votre message et crée une alerte pour la mairie. Un agent peut réécouter le vocal.')
+    : 'Pour cette langue, un agent écoutera le message et le classera.';
+  el('choix-ia').hidden = auto || !services.gemini;
+  el('conditions').textContent = 'Autoriser la transcription par Google Gemini. Google peut utiliser ce message pour améliorer ses produits.'
     + (services.deepseek ? ' Le texte sera envoyé à DeepSeek pour résumé.' : '');
+  if (!el('champs').disabled) envoyer.textContent = auto ? 'Analyser et envoyer' : 'Envoyer à la mairie';
 }
 langue.onchange = () => {
   annulerAnalyse();
-  el('accord').checked = el('dictee').checked = false;
+  el('accord').checked = false;
   optionsVoix();
 };
 async function verifierServices() {
@@ -160,24 +126,6 @@ async function verifierServices() {
   optionsVoix();
 }
 verifierServices();
-function dicter() {
-  if (!Reconnaissance || langue.value !== 'fr' || !el('dictee').checked) return;
-  const debut = texte.value.trim();
-  try {
-    dictee = new Reconnaissance();
-    dictee.lang = 'fr-FR';
-    dictee.interimResults = dictee.continuous = true;
-    dictee.onresult = e => {
-      texte.hidden = false;
-      el('ecrire').setAttribute('aria-expanded', 'true');
-      texte.value = [debut, ...Array.from(e.results, r => r[0].transcript)].join(' ').trim().slice(0, 500);
-      el('legende').textContent = 'Vérifiez le texte avant l’envoi.';
-    };
-    dictee.onerror = () => { el('legende').textContent = 'Dictée indisponible. Vous pouvez envoyer le vocal seul.'; };
-    dictee.start();
-  } catch { el('legende').textContent = 'Dictée indisponible sur ce navigateur.'; }
-}
-
 let appareil;
 let ouvertureMicro = false;
 let vocal;
@@ -211,7 +159,6 @@ function effacerVocal() {
   annulerAnalyse();
   vocal = undefined;
   el('legende').textContent = '';
-  el('dictee').checked = false;
   optionsVoix();
   audio.pause();
   el('audio').removeAttribute('src');
@@ -284,8 +231,7 @@ micro.onclick = async () => {
       appareil.onerror = reject;
       appareil.start();
     });
-    langue.disabled = el('dictee').disabled = true;
-    dicter();
+    langue.disabled = true;
     micro.disabled = false;
     micro.classList.add('actif');
     el('instruction').textContent = 'Arrêter l’enregistrement';
@@ -324,12 +270,7 @@ micro.onclick = async () => {
   } catch {
     el('erreur').textContent = 'Enregistrement impossible. Autorisez le microphone ou écrivez votre message.';
   } finally {
-    langue.disabled = el('dictee').disabled = false;
-    if (dictee) {
-      dictee.onresult = dictee.onerror = null;
-      dictee.abort();
-      dictee = undefined;
-    }
+    langue.disabled = false;
     flux?.getTracks().forEach(piste => piste.stop());
     clearInterval(horloge);
     clearInterval(onde);
@@ -382,7 +323,7 @@ function afficher(d) {
   const statut = statuts[d.statut] || statuts.recu;
   if (el('statut').textContent !== statut && el('notifier').checked) lireEtat(statut);
   if (el('statut').textContent !== statut) el('statut').textContent = statut;
-  el('resume').textContent = d.resume || (transcriptionAbsente
+  el('resume').textContent = d.alerte || d.resume || (transcriptionAbsente
     ? 'Transcription indisponible. La mairie a bien reçu votre enregistrement et peut l’écouter.' : '');
   el('detail').hidden = !d.transcription;
   el('transcription').textContent = d.transcription || '';
@@ -425,20 +366,38 @@ el('nouveau').onclick = () => {
   el('demande').hidden = false;
   document.querySelector('h1').focus();
 };
+el('annuler-analyse').onclick = annulerAnalyse;
 el('demande').onsubmit = async e => {
   e.preventDefault();
-  if (appareil || envoyer.disabled || envoyer.hidden) return;
+  if (appareil || envoyer.disabled || envoyer.hidden || el('champs').disabled) return;
   el('erreur').textContent = '';
   annulerAnalyse();
   el('champs').disabled = true;
   audio.pause();
-  envoyer.textContent = el('accord').checked ? 'Transcription et envoi…' : 'Envoi en cours…';
+  const auto = automatique();
+  const accord = auto || el('accord').checked;
+  envoyer.textContent = accord ? 'Analyse du message…' : 'Envoi en cours…';
   try {
+    let transcription = '';
+    if (auto && demonstration) {
+      const controle = analyseEnCours = new AbortController();
+      el('annuler-analyse').hidden = false;
+      avance.textContent = 'Préparation du modèle…';
+      const limite = setTimeout(() => controle.abort(),240000);
+      try {
+        transcription = await transcrireIci(controle.signal).catch(()=>'');
+        if (analyseEnCours !== controle) return;
+      } finally {
+        clearTimeout(limite);
+        el('annuler-analyse').hidden = true;
+        annulerAnalyse();
+      }
+    }
     const d = await requete(null, {
       village: village.value, langue: langue.value, texte: complement.lire(), photo: photo.lire(),
-      audio: vocal, consentementIA: el('accord').checked,
+      audio: vocal, consentementIA: accord, analyseLocale: auto, transcription,
     });
-    transcriptionAbsente = el('accord').checked && !d.transcription;
+    transcriptionAbsente = accord && !d.transcription;
     oublier();
     photo.vider();
     jeton = d.jeton;
@@ -457,7 +416,7 @@ el('demande').onsubmit = async e => {
     el('erreur').textContent = e instanceof TypeError ? 'Connexion impossible. Réessayez.' : e.message;
   } finally {
     el('champs').disabled = false;
-    envoyer.textContent = 'Envoyer à la mairie';
+    optionsVoix();
   }
 };
 

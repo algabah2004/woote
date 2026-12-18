@@ -45,3 +45,13 @@ test('aucun recours au cloud lorsque Gemini est désactivé', async t => {
   assert.equal(await analyserVocal(vocal), null);
   assert.equal(appel.mock.callCount(), 0);
 });
+
+test('l’analyse locale ne transmet rien aux services externes, même en cas d’échec', async t => {
+  configuration(t);
+  process.env.WOOTE_DEEPSEEK='1';
+  const appel=t.mock.method(globalThis,'fetch',async()=>assert.fail('Aucun appel externe attendu'));
+  for (const langue of ['fr','wo']) {
+    assert.equal(await analyserVocal({...vocal,langue,analyseLocale:true}),null);
+  }
+  assert.equal(appel.mock.callCount(),0);
+});

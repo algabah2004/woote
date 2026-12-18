@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { estVillage } from '../src/villages.js';
 import { transcrire } from './wolof.js';
-import { trier } from '../src/tri.js';
+import { trier, decrireAlerte } from '../src/tri.js';
 import { servirFlux } from './fichiers.js';
 
 export class Refus extends Error {
@@ -41,6 +41,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       jeton, reference: suite?.id ?? message.id,
       statut: suite?.statut ?? (message.aVerifier ? 'a_verifier' : 'recu'),
       transcription: message.transcription, resume: message.resume,
+      alerte: decrireAlerte(message),
     };
   }
 
@@ -68,14 +69,15 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     let analyse;
     if (consentementIA === true && analyserVocal) {
       try {
-        analyse = await analyserVocal({ audio, langue, texte, village });
+        analyse = await analyserVocal({ audio, langue, texte, village, analyseLocale: corps.analyseLocale === true });
       } catch {
         // Le dépôt reste possible en cas de panne du service de transcription.
       }
     }
     const transcription = nettoyer(analyse?.transcription);
     const resume = nettoyer(analyse?.resume);
-    const fiche = trier(nettoyer(analyse?.texte) || texte || transcription || resume, village);
+    const contenu = [texte, nettoyer(analyse?.texte) || transcription || resume].filter(Boolean).join(' · ');
+    const fiche = trier(contenu, village);
     fiche.village = village;
     fiche.texte = texte || transcription || resume || 'Message vocal à écouter';
     const jeton = randomBytes(32).toString('hex');
