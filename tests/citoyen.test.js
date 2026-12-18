@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { creerServeur } from '../serveur/application.js';
+
+const vocal = { village: 'lohene', langue: 'wo', audio: 'data:audio/webm;codecs=opus;base64,YWJj', consentementIA: true };
+const authorization = 'Basic ' + Buffer.from('mairie:test').toString('base64');
+
+async function lancer(t, options = {}) {
+  const dossier = options.dossier ?? mkdtempSync(join(tmpdir(), 'woote-citoyen-'));
+  const serveur = creerServeur({ dossier, motDePasse: 'test', ...options });
+  await new Promise((resolve) => serveur.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    serveur.close();
+    serveur.closeAllConnections();
+    if (!options.dossier) rmSync(dossier, { recursive: true, force: true });
+  });
+  const url = 'http://127.0.0.1:' + serveur.address().port + '/';
+  const get = (chemin, headers = {}) => fetch(url + chemin, { headers });
+  const post = (chemin, corps, headers = {}) => fetch(url + chemin, {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(corps),
+  });
+  return {
+    dossier, get, post,
+    etat: async () => (await (await get('api/etat', { authorization })).json()).etat,
+    action: async (corps) => assert.equal((await post('api/action', corps, { authorization })).status, 200),
+  };
+}
+
+test('vocal, lecture protégée, suivi persistant et confirmation du village', async (t) => {
+  const s = await lancer(t, { analyserVocal: async (demande) => {
+    assert.equal(demande.audio, vocal.audio);
+    return { transcription: 'Ndox amul', resume: 'Manque d’eau', texte: 'Pas d’eau' };
+  } });
+  const r = await (await s.post('api/village', vocal)).json();
+  assert.equal(r.statut, 'ouvert');
+  assert.equal(r.transcription, 'Ndox amul');
+  assert.equal(r.resume, 'Manque d’eau');
+  const suivi = 'api/village/' + r.jeton;
+  const b = await lancer(t, { dossier: s.dossier });
+  assert.deepEqual(await (await b.get(suivi)).json(), r);
+  const etat = await b.etat();
+  assert.ok(!JSON.stringify(etat).includes(r.jeton));
+  const m = etat.messages[0];
+  assert.equal(m.suite, r.reference);
+  assert.equal((await b.get(m.audio)).status, 401);
+  assert.equal(await (await b.get(m.audio, { authorization })).text(), 'abc');
+  const extrait = await b.get(m.audio, { authorization, range: 'bytes=1-2' });
+  assert.equal(extrait.status, 206);
+  assert.equal(await extrait.text(), 'bc');
+  assert.equal((await b.post(suivi, { confirme: true })).status, 409);
+  for (const confirme of [false, true]) {
+    for (const statut of ['transmis', 'a_confirmer']) {
+      await b.action({ type: 'statut', id: r.reference, statut });
+      assert.equal((await (await b.get(suivi)).json()).statut, statut);
+    }
+    assert.equal((await b.post(suivi, { confirme: 'true' })).status, 400);
+    assert.equal((await (await b.post(suivi, { confirme })).json()).statut, confirme ? 'clos' : 'ouvert');
+  }
+});
+
+test('sans consentement ou IA indisponible, tri local et classement manuel du vocal', async (t) => {
+  let appels = 0;
+  const s = await lancer(t, { analyserVocal: async () => { appels++; throw new Error('Hors ligne'); } });
+  const texte = await (await s.post('api/village', { village: 'lohene', texte: 'Piste coupée' })).json();
+  assert.equal(texte.statut, 'ouvert');
+  assert.equal(appels, 0);
+  const recu = await (await s.post('api/village', vocal)).json();
+  assert.equal(appels, 1);
+  assert.equal(recu.statut, 'a_verifier');
+  assert.equal(recu.transcription, '');
+  await s.action({ type: 'corriger', id: recu.reference, village: 'lohene', nature: 'piste' });
+  const corrige = await (await s.get('api/village/' + recu.jeton)).json();
+  assert.equal(corrige.reference, texte.reference);
+  assert.equal((await s.etat()).tickets[0].signalements, 2);
+});
+
+test('la page citoyenne ne donne pas accès au registre, les saisies invalides sont refusées', async (t) => {
+  const s = await lancer(t);
+  for (const page of ['village.html', 'village.css', 'src/village.js', 'src/villages.js', 'polices/text.woff2']) assert.equal((await s.get(page)).status, 200);
+  for (const page of ['', 'api/etat', 'src/app.js']) assert.equal((await s.get(page)).status, 401);
+  assert.equal((await s.get('api/village/' + 'a'.repeat(64))).status, 404);
+  for (const erreur of [{ audio: '' }, { village: 'inconnu' }, { audio: 'data:text/html;base64,YWJj' }, { langue: [] }]) {
+    assert.equal((await s.post('api/village', { ...vocal, ...erreur })).status, 400);
+  }
+  assert.equal((await s.post('api/village', vocal, { origin: 'https://ailleurs.example' })).status, 403);
+  assert.equal((await s.etat()).messages.length, 0);
+});
+
+test('la limite par adresse protège le quota et expire après une minute', async (t) => {
+  let maintenant = Date.now();
+  let appels = 0;
+  const s = await lancer(t, { horloge: () => maintenant, analyserVocal: async () => { appels++; return null; } });
+  const envoyer = () => s.post('api/village', { village: 'hafe', texte: 'pas d’eau', consentementIA: true });
+  for (let i = 0; i < 12; i++) assert.equal((await envoyer()).status, 200);
+  assert.equal((await envoyer()).status, 429);
+  assert.equal(appels, 12);
+  maintenant += 60_000;
+  assert.equal((await envoyer()).status, 200);
+});
+
+test('le QR de participation est réservé à la mairie et ne contient aucune clé', async t => {
+  const s = await lancer(t);
+  assert.equal((await s.get('api/qr')).status, 401);
+  const qr = await (await s.get('api/qr', { authorization })).json();
+  assert.match(qr.image, /^data:image\/png;base64,/);
+  const services = await (await s.get('api/services')).json();
+  assert.deepEqual(Object.keys(services).sort(), ['deepseek', 'gemini', 'wolof']);
+  assert.ok(Object.values(services).every(v => typeof v === 'boolean'));
+});

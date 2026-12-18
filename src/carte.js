@@ -39,7 +39,7 @@ const STYLE = {
     batiments: { type: 'geojson', data: VIDE, attribution: 'Bâtiments : Google Open Buildings' },
   },
   layers: [
-    { id: 'sol', type: 'background', paint: { 'background-color': '#a38d68' } },
+    { id: 'sol', type: 'background', paint: { 'background-color': '#183e35' } },
     { id: 'photos-fond', type: 'raster', source: 'photos-fond', paint: { 'raster-saturation': -0.25, 'raster-brightness-min': 0.14, 'raster-fade-duration': 0 } },
     // L'image Sentinel du dossier : on la voit tout de suite, en attendant les photos, et elle reste si internet manque.
     { id: 'secours-large', type: 'raster', source: 'secours-large', paint: { 'raster-brightness-min': 0.24, 'raster-contrast': -0.12, 'raster-saturation': 0.15, 'raster-fade-duration': 0 } },
@@ -66,22 +66,87 @@ const PAROLES = [
   { id: 'ndiobene', qui: 'mere', langue: 'français', nature: 'naissance', dit: 'naissance d’une fille ce matin', compris: 'Naissance à déclarer' },
 ];
 
+// Téléphones sans WebGL2. L’image Sentinel et les coordonnées sont embarquées.
+function carteLegere(zone, { surChoix, surParole, marges }) {
+  zone.replaceChildren();
+  zone.className = 'carte prete legere';
+  document.body.classList.add('sans-relief');
+  const plan = document.createElement('div');
+  plan.className = 'plan-local';
+  zone.append(plan);
+  const points = new Map();
+  for (const village of VILLAGES) {
+    const b = document.createElement('button');
+    b.textContent = village.nom;
+    b.style.left = (village.lon + 16.215) / 0.158 * 100 + '%';
+    b.style.top = (14.007 - village.lat) / 0.161 * 100 + '%';
+    b.onclick = () => surChoix(village.id);
+    plan.append(b);
+    points.set(village.id, b);
+  }
+  let indice = 0, vue;
+  function changer(decalage) {
+    indice = (indice + decalage + PAROLES.length) % PAROLES.length;
+    surParole(PAROLES[indice], indice, PAROLES.length);
+  }
+  document.getElementById('precedent').onclick = () => changer(-1);
+  document.getElementById('suivant').onclick = () => changer(1);
+  document.getElementById('pause-vol').hidden = true;
+  function cadrer() {
+    if (!vue || zone.classList.contains('en-accueil')) return;
+    const { left, right, top, bottom } = marges();
+    const w = zone.clientWidth - left - right;
+    const h = zone.clientHeight - top - bottom;
+    const taille = Math.max(120, Math.min(w, h));
+    Object.assign(plan.style, { left: left + (w - taille) / 2 + 'px', top: top + (h - taille) / 2 + 'px', width: taille + 'px', height: taille + 'px' });
+    for (const [id, b] of points) {
+      b.classList.toggle('selection', vue.choisi === id);
+      b.classList.toggle('demande', !!vue.attente(id).length);
+    }
+  }
+  window.addEventListener('resize', cadrer);
+  const montrerVillage = id => points.get(id)?.classList.add('selection');
+  return {
+    survoler(oui) {
+      zone.classList.toggle('en-accueil', oui);
+      zone.inert = oui;
+      if (oui) changer(0); else cadrer();
+    },
+    montrer(v) { vue = v; cadrer(); },
+    position(id) {
+      const r = points.get(id).getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    },
+    montrerVillage, cadrer, onde: montrerVillage,
+    precharger() {}, montrerLieu() {},
+  };
+}
+
 /**
  * @param {HTMLElement} zone
  * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surDeplacement:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
  */
 export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }) {
-  let vue = null, cadre = '', accueil = null, parole = false, fond = 'satellite', lieu = null;
+  let vue = null, cadre = '', accueil = null, fond = 'satellite', lieu = null;
   const centre = (id) => [parId[id].lon, parId[id].lat];
-  const carte = new Carte({
+  let carte;
+  try {
+    carte = new Carte({
     container: zone, style: STYLE, center: centre(PAROLES[0].id), zoom: 15.6, pitch: 54, bearing: -24,
     minZoom: 6, maxZoom: 19, maxPitch: 68, cancelPendingTileRequestsWhileZooming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
-  });
+    });
+  } catch {
+    return carteLegere(zone, { surChoix, surParole, marges });
+  }
   carte.addControl(new AttributionControl({ compact: true }), 'bottom-left');
   // MapLibre déplie les crédits au départ : on les replie une fois. Ils s'ouvrent avec le bouton « i », et sont aussi en bas de page.
   const credits = zone.querySelector('.maplibregl-ctrl-attrib');
   new MutationObserver((_, o) => { if (credits.classList.contains('maplibregl-compact-show')) { o.disconnect(); credits.classList.remove('maplibregl-compact-show'); credits.removeAttribute('open'); } }).observe(credits, { attributes: true });
   if (credits.classList.contains('maplibregl-compact-show')) credits.classList.add('maplibregl-compact');
+  // Garder la vue locale nette tant que les tuiles satellite détaillées ne sont pas arrivées.
+  carte.on('sourcedata', e => {
+    if (e.sourceId === 'photos' && e.tile?.state === 'loaded' && e.coord?.canonical.z >= 15) zone.classList.add('detaillee');
+  });
   carte.on('error', () => {}); // Une photo qui ne vient pas n'est pas une panne : l'image du dossier est dessous.
 
   // En attendant les premières photos, la page montre une image fixe du même endroit.
@@ -116,6 +181,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     const allume = eau ? jours !== null && jours < 3 : Boolean(x);
     b.className = `${[...b.classList].filter((c) => /^maplibre|^onde|^regle$/.test(c)).join(' ')} repere${alerte ? ' alerte' : ''}${choisi ? ' choisi' : ''}${allume ? ' allume' : ''}${eau ? ' eau' : ''}`;
     b.setAttribute('aria-label', `${v.nom} : ${attente.length ? `${attente.length} demande${attente.length > 1 ? 's' : ''} en cours` : 'rien en attente'}, ${jours === null ? 'pas encore de réponse sur l’eau' : `${n(jours, 'jour')} d’eau cette semaine`}`);
+    if (r.choisi !== choisi) { r.largeur = 0; r.choisi = choisi; }
     r.poids = (choisi ? 8 : 0) + (v.id === 'ndiedieng' ? 4 : 0) + (alerte ? 3 : 0) + (allume ? 2 : 0);
     r.couleur = allume ? OR : eau && jours !== null ? EAU : PALE;
   }
@@ -130,17 +196,20 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     carte.setFilter('lueur', ['in', ['get', 'v'], ['literal', accueil ? [] : par(OR)]]);
   }
   // La lueur respire doucement.
-  if (!calme) setInterval(() => { if (!document.hidden && vue && !accueil && !carte.isMoving() && carte.getLayer('lueur')) carte.setPaintProperty('lueur', 'heatmap-opacity', RESPIRE(0.78 + 0.2 * Math.sin(performance.now() / 520)), { validate: false }); }, 90);
+  if (!calme) setInterval(() => { if (!document.hidden && vue && !accueil && [...reperes.values()].some(r => r.couleur === OR) && !carte.isMoving() && carte.getLayer('lueur')) carte.setPaintProperty('lueur', 'heatmap-opacity', RESPIRE(0.78 + 0.2 * Math.sin(performance.now() / 520)), { validate: false }); }, 90);
 
   // Place chaque nom à côté de son repère, sans jamais en couvrir un autre. Les plus importants d'abord.
   function placerNoms() {
     if (!vue || accueil) return;
     distance();
-    for (const r of reperes.values()) if (loin && r.couleur !== OR && vue.choisi !== r.v.id) r.nom.classList.add('efface');
-    const tous = [...reperes.values()].filter((r) => !loin || r.couleur === OR || vue.choisi === r.v.id).map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
+    const lisible = r => !loin || r.couleur === OR || vue.choisi === r.v.id || zone.clientWidth > 500 &&
+      ['ndiedieng','lohene','ndawene','arwal','darou-mbiteyene','keur-madike','mboudaye-serer'].includes(r.v.id);
+    for (const r of reperes.values()) if (!lisible(r)) r.nom.classList.add('efface');
+    const tous = [...reperes.values()].filter(lisible).map((r) => ({ r, p: carte.project([r.v.lon, r.v.lat]) }));
     const pris = tous.filter(({ r }) => r.couleur === OR).map(({ p }) => [p.x - 15, p.y - 5, p.x + 15, p.y + 5]); // un nom ne cache pas les maisons allumées
     const m = marges(), gauche = Math.max(4, m.left - 62), droite = zone.clientWidth - Math.max(4, m.right - 30); // jamais un nom coupé par un panneau
-    const libre = (a) => a[0] > gauche && a[2] < droite && pris.every((q) => a[2] < q[0] || a[0] > q[2] || a[3] < q[1] || a[1] > q[3]);
+    const basVisible = zone.clientHeight - m.bottom - (m.bottom > 100 && zone.clientWidth <= 900 ? 40 : 0);
+    const libre = (a) => a[1] > 0 && a[3] < basVisible && a[0] > gauche && a[2] < droite && pris.every((q) => a[2] < q[0] || a[0] > q[2] || a[3] < q[1] || a[1] > q[3]);
     for (const { r, p } of tous.sort((a, b) => b.r.poids - a.r.poids)) {
       if (!r.largeur) { r.largeur = r.nom.offsetWidth; r.hauteur = r.nom.offsetHeight; }
       const l = r.largeur + 6, h = r.hauteur, bas = h / 2 + 8, cote = l / 2 + (r.couleur === OR ? 18 : 10);
@@ -195,28 +264,60 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     if (c) carte.flyTo({ ...c, pitch: 0, bearing: 0, duration, curve: 1.2 });
   }
 
-  // Accueil : la caméra survole la commune, et les villages parlent l'un après l'autre.
+  // Une seule minuterie active. Changer de village interrompt aussi le vol en cours.
   function survoler() {
-    const fin = new AbortController();
-    const pause = (ms) => new Promise((ok, non) => { const t = setTimeout(ok, ms); fin.signal.addEventListener('abort', () => { clearTimeout(t); non(fin.signal.reason); }, { once: true }); });
-    const tourner = async () => {
-      for (let i = 0; ; i = (i + 1) % PAROLES.length) {
-        const p = PAROLES[i];
-        const but = { center: centre(p.id), zoom: 15.9, pitch: 54, bearing: -24 + i * 31, padding: marges() };
-        if (i || parole) { surParole(null); carte.flyTo({ ...but, duration: 5200, curve: 1.15 }); await pause(4700); } else carte.jumpTo(but);
-        while (!zone.classList.contains('prete')) await pause(150); // la première photo d'abord, le vol ensuite
-        await pause(700);
-        parole = true;
-        surParole(p);
-        if (calme) return;
-        carte.easeTo({ bearing: but.bearing + 16, duration: 8000, easing: (t) => t });
-        demander(centre(PAROLES[(i + 1) % PAROLES.length].id), [[14, 1, 1], [15, 2, 1], [16, 2, 2], [17, 2, 2]]); // le prochain arrêt
-        await pause(7000);
-      }
+    let indice = 0, pause = calme, minuteur, visible = true;
+    const cible = () => ({
+      center: centre(PAROLES[indice].id), zoom: 15.25, pitch: 47,
+      bearing: -24 + indice * 28, padding: marges(),
+    });
+    function afficher(delta = 0) {
+      clearTimeout(minuteur);
+      carte.stop();
+      indice = (indice + delta + PAROLES.length) % PAROLES.length;
+      const but = cible();
+      surParole(PAROLES[indice], indice, PAROLES.length);
+      if (delta && !calme) carte.flyTo({ ...but, duration: 2400, curve: 1.15 });
+      else carte.jumpTo(but);
+      reprendre(delta && !calme ? 2450 : 0);
+    }
+    function reprendre(delai) {
+      if (pause || !visible || document.hidden) return;
+      minuteur = setTimeout(() => {
+        carte.easeTo({ bearing: carte.getBearing() + 9, duration: 9000, easing: t => t });
+        minuteur = setTimeout(() => afficher(1), 9000);
+      }, delai);
+    }
+    function actualiser() {
+      clearTimeout(minuteur);
+      carte.stop();
+      const bouton = document.getElementById('pause-vol');
+      bouton.setAttribute('aria-label', pause ? 'Reprendre le survol' : 'Suspendre le survol');
+      bouton.querySelector('path').setAttribute('d', pause ? 'M8 5 19 12 8 19Z' : 'M9 6v12m6-12v12');
+      zone.parentElement.classList.toggle('immobile', pause || !visible);
+      reprendre(0);
+    }
+    const observation = new IntersectionObserver(([e]) => {
+      if (visible !== e.isIntersecting) { visible = e.isIntersecting; actualiser(); }
+    });
+    observation.observe(zone);
+    const ajuster = () => carte.jumpTo({padding: marges(), center: centre(PAROLES[indice].id)});
+    carte.on('resize', ajuster);
+    document.addEventListener('visibilitychange', actualiser);
+    document.getElementById('pause-vol').onclick = () => { pause = !pause; actualiser(); };
+    document.getElementById('precedent').onclick = () => afficher(-1);
+    document.getElementById('suivant').onclick = () => afficher(1);
+    afficher();
+    actualiser();
+    return () => {
+      clearTimeout(minuteur);
+      observation.disconnect();
+      document.removeEventListener('visibilitychange', actualiser);
+      carte.off('resize', ajuster);
+      carte.stop();
     };
-    tourner().catch(() => {});
-    return () => { fin.abort(new Error('fin')); parole = false; surParole(null); carte.stop(); };
   }
+
 
   // La limite de la commune se dessine, puis les repères se posent.
   function reveler() {
@@ -297,6 +398,7 @@ export function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }
     survoler(oui) {
       if (oui === Boolean(accueil)) { if (vue && !oui) { prete(); cadrer(true); } return; } // avec le serveur, on arrive sans passer par l'accueil
       zone.classList.toggle('en-accueil', oui);
+      zone.inert = oui;
       if (oui) { accueil = survoler(); if (vue) allumer(); return; }
       accueil();
       accueil = null;

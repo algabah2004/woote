@@ -1,0 +1,46 @@
+// Ne pas inviter un participant à scanner une adresse qui pointe vers son propre téléphone.
+const barre = document.getElementById('participation');
+if (barre) {
+  const distant = document.querySelector('meta[name="woote-serveur"]') && location.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!distant) {
+    const lien = document.createElement('a');
+    lien.className = 'bouton fort';
+    lien.href = 'village.html';
+    lien.target = '_blank';
+    lien.rel = 'noopener';
+    lien.textContent = 'Accès village';
+    lien.setAttribute('aria-label', 'Accès village dans un nouvel onglet');
+    barre.append(lien);
+  } else inviter();
+}
+
+function inviter() {
+  const bouton = document.createElement('button');
+  bouton.type = 'button';
+  bouton.textContent = 'Inviter par QR code';
+  bouton.className = 'bouton fort';
+  barre.append(bouton);
+  const fenetre = document.createElement('dialog');
+  fenetre.setAttribute('aria-labelledby', 'titre-invitation');
+  fenetre.className = 'invitation';
+  fenetre.innerHTML = `<h2 id="titre-invitation">Signaler depuis le village</h2>
+    <p role="status"></p><img alt="QR code vers le formulaire du village" hidden>
+    <a class="bouton fort" href="/village.html" target="_blank" rel="noopener">Ouvrir le formulaire</a>
+    <form method="dialog"><button class="bouton clair">Fermer</button></form>`;
+  document.body.append(fenetre);
+  const info = fenetre.querySelector('p');
+  bouton.onclick = async () => {
+    fenetre.showModal();
+    info.textContent = 'Préparation du QR code…';
+    try {
+      const reponse = await fetch('/api/qr');
+      if (!reponse.ok) throw new Error();
+      const img = fenetre.querySelector('img');
+      img.src = (await reponse.json()).image;
+      img.hidden = false;
+      info.textContent = 'Scannez avec votre téléphone. Utilisez un exemple sans données personnelles.';
+    } catch {
+      info.textContent = 'QR code indisponible. Partagez le lien du formulaire.';
+    }
+  };
+}

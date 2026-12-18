@@ -1,3 +1,5 @@
+import { servicesVoix } from './voix.js';
+import QRCode from "qrcode";
 // Le serveur Woote : sert la page, garde le registre et reçoit les SMS (passerelle Android) et les messages WhatsApp.
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -8,12 +10,9 @@ import { TYPES, appliquer, completer, etatVide, tournerSemaine } from '../src/re
 import { repondre } from '../src/assistant.js';
 import { normaliser, trier } from '../src/tri.js';
 import { estVillage } from '../src/villages.js';
+import { creerCitoyen, Refus } from './citoyen.js';
 import { creerFichiers } from './fichiers.js';
 import { creerConversation, lireMessages, signer, verifierAbonnement } from './whatsapp.js';
-
-class Refus extends Error {
-  constructor(code, message) { super(message); this.code = code; }
-}
 
 const empreinte = (t) => createHash('sha256').update(String(t)).digest();
 const identiques = (a, b) => timingSafeEqual(empreinte(a), empreinte(b));
@@ -51,7 +50,7 @@ function lireJson(texte) {
  * @param {object} [o.whatsapp]   { secret, verification, numeroId, envoyer } ; sans lui, WhatsApp est éteint
  * @param {string} [o.racine]     dossier de la page, changé seulement dans les tests
  */
-export function creerServeur({ dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, horloge = Date.now, journal = console.error }) {
+export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, horloge = Date.now, journal = console.error }) {
   const fichier = join(dossier, 'registre.json');
   mkdirSync(dossier, { recursive: true });
   let memoire = { revision: 0, recus: [], etat: etatVide() };
@@ -73,12 +72,13 @@ export function creerServeur({ dossier, contacts = {}, cleSms, motDePasse, ia, e
 
   // On modifie une copie, on l'écrit, puis on l'adopte : une erreur ne laisse jamais un état à moitié changé.
   // Sans action, on retient seulement que ce message a été reçu (exemple : une étape du menu WhatsApp).
-  function modifier(action, idRecu) {
+  function modifier(action, idRecu, enrichir) {
     const copie = structuredClone(memoire);
     let resultat = null;
     if (action) {
       tournerSemaine(copie.etat, horloge());
       resultat = appliquer(copie.etat, action, horloge());
+      enrichir?.(copie, resultat);
       copie.revision += 1;
     }
     if (idRecu) copie.recus = [...copie.recus, idRecu].slice(-2000);
@@ -193,6 +193,10 @@ export function creerServeur({ dossier, contacts = {}, cleSms, motDePasse, ia, e
     if (type !== 'Basic' || !identiques(recu, motDePasse)) throw new Refus(401, 'Mot de passe requis');
   }
 
+  const citoyen = creerCitoyen({
+    dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre: () => memoire,
+  });
+
   async function repondreA(req) {
     const url = URL.parse(req.url, 'http://woote');
     if (!url) throw new Refus(400, 'Adresse invalide');
@@ -206,7 +210,20 @@ export function creerServeur({ dossier, contacts = {}, cleSms, motDePasse, ia, e
       if (!challenge) throw new Refus(403, 'Vérification refusée');
       return { code: 200, entetes: { 'content-type': 'text/plain; charset=utf-8' }, contenu: challenge };
     }
+    if (req.method === 'GET' && (['/village.html', '/theme.css', '/src/theme.js', '/medias/attente.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
+      const fichier = servirFichier(chemin);
+      if (fichier) return fichier;
+      throw new Refus(404, 'Page introuvable');
+    }
+    if (req.method === 'GET' && chemin === '/api/services') return servicesVoix();
+    if (chemin === '/api/village' || chemin.startsWith('/api/village/')) return citoyen.traiter(req, chemin);
     verifierAcces(req);
+    if (req.method === "GET" && chemin === "/api/qr") {
+      const hote = req.headers.host;
+      if (!motDePasse || !/^[a-z0-9.-]+(:[0-9]+)?$/i.test(hote)) throw new Refus(403, "Accès distant non configuré");
+      return { image: await QRCode.toDataURL("https://" + hote + "/village.html", { width: 420, margin: 4 }) };
+    }
+    if (req.method === 'GET' && chemin.startsWith('/api/audio/')) return citoyen.ecouter(chemin, req.headers.range);
     if (req.method === 'GET' && chemin === '/api/etat') {
       const etat = structuredClone(memoire.etat);
       tournerSemaine(etat, horloge());

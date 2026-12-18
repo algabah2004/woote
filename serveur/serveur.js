@@ -1,5 +1,6 @@
 // Démarrage : lit la configuration dans l'environnement (ou .env) et lance le serveur.
 import { existsSync, readFileSync } from 'node:fs';
+import { analyserVocal } from './voix.js';
 import { creerServeur } from './application.js';
 import { creerEnvoi } from './whatsapp.js';
 
@@ -46,7 +47,7 @@ const envoyerSms = PASSERELLE_URL && (async (numero, texte) => {
   if (!r.ok) throw new Error(`la passerelle répond ${r.status}`);
 });
 
-creerServeur({ dossier: DOSSIER, contacts, cleSms: CLE_SMS, motDePasse: MOT_DE_PASSE, ia, envoyerSms, whatsapp }).listen(Number(PORT), HOTE, () => {
+creerServeur({ analyserVocal, dossier: DOSSIER, contacts, cleSms: CLE_SMS, motDePasse: MOT_DE_PASSE, ia, envoyerSms, whatsapp }).listen(Number(PORT), HOTE, () => {
   console.log(`Woote : http://${HOTE}:${PORT}`);
   console.log(`Tri : ${ia ? 'IA, avec les règles en secours' : 'règles'}. SMS : ${CLE_SMS ? `activés, ${Object.keys(contacts).length} numéro(s) connu(s)` : 'désactivés (CLE_SMS absente)'}. WhatsApp : ${whatsapp ? 'activé' : 'désactivé'}.`);
 });

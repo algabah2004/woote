@@ -33,6 +33,9 @@ function lirePlage(entete, taille) {
 export function creerFichiers(racine = RACINE) {
   // La liste de src/ est lue une fois au démarrage : après l'ajout d'un fichier, on relance le serveur.
   const pages = new Map([['/', ['index.html', 'text/html']], ['/style.css', ['style.css', 'text/css']]]);
+  for (const [nom, type] of [['theme.css','text/css'], ['mairie.css','text/css'], ['village.html', 'text/html'], ['village.css', 'text/css']]) {
+    if (nomsDans(racine).includes(nom)) pages.set('/' + nom, [nom, type]);
+  }
   for (const nom of nomsDans(join(racine, 'src'))) {
     if (extname(nom) === '.js') pages.set(`/src/${nom}`, [`src/${nom}`, 'text/javascript']);
   }
@@ -42,7 +45,7 @@ export function creerFichiers(racine = RACINE) {
       const [nom, type] = pages.get(chemin);
       let contenu = readFileSync(join(racine, nom), 'utf8');
       // Cette balise dit à la page qu'un vrai serveur lui répond.
-      if (chemin === '/') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
+      if (chemin === '/' || chemin === '/village.html') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
       return { code: 200, entetes: { 'content-type': `${type}; charset=utf-8` }, contenu };
     }
 
@@ -54,20 +57,24 @@ export function creerFichiers(racine = RACINE) {
     if (!type || !nomsDans(join(racine, dossier)).includes(nom)) return null;
 
     const fichier = join(racine, dossier, nom);
-    const taille = statSync(fichier).size;
-    const entetes = { 'content-type': type, 'cache-control': 'private, max-age=300' };
-    if (type === 'video/mp4') {
-      // Le navigateur demande une vidéo par morceaux pour pouvoir avancer dedans.
-      entetes['accept-ranges'] = 'bytes';
-      const plage = lirePlage(plageDemandee, taille);
-      if (plage && !plage.valide) return { code: 416, entetes: { 'content-range': `bytes */${taille}` }, contenu: '' };
-      if (plage) {
-        const { debut, fin } = plage;
-        Object.assign(entetes, { 'content-range': `bytes ${debut}-${fin}/${taille}`, 'content-length': fin - debut + 1 });
-        return { code: 206, entetes, flux: createReadStream(fichier, { start: debut, end: fin }) };
-      }
-    }
-    entetes['content-length'] = taille;
-    return { code: 200, entetes, flux: createReadStream(fichier) };
+    return servirFlux(fichier, type, plageDemandee);
   };
+}
+
+export function servirFlux(fichier, type, plageDemandee) {
+  const taille = statSync(fichier).size;
+  const entetes = { 'content-type': type, 'cache-control': type.startsWith('audio/') ? 'no-store' : 'private, max-age=300' };
+  if (type === 'video/mp4' || type.startsWith('audio/')) {
+    // Le navigateur demande une vidéo par morceaux pour pouvoir avancer dedans.
+    entetes['accept-ranges'] = 'bytes';
+    const plage = lirePlage(plageDemandee, taille);
+    if (plage && !plage.valide) return { code: 416, entetes: { 'content-range': `bytes */${taille}` }, contenu: '' };
+    if (plage) {
+      const { debut, fin } = plage;
+      Object.assign(entetes, { 'content-range': `bytes ${debut}-${fin}/${taille}`, 'content-length': fin - debut + 1 });
+      return { code: 206, entetes, flux: createReadStream(fichier, { start: debut, end: fin }) };
+    }
+  }
+  entetes['content-length'] = taille;
+  return { code: 200, entetes, flux: createReadStream(fichier) };
 }

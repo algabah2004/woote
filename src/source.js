@@ -5,20 +5,47 @@ import { trier } from './tri.js';
 
 const CLE = 'woote-demo-2';
 
+function lire() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CLE));
+    if (s?.etat?.version === 1 && Date.now() - s.debut < 7 * 86_400_000) return { ...s, etat: completer(s.etat) };
+    if (s) localStorage.removeItem(CLE);
+  } catch { /* stockage bloqué */ }
+  return null;
+}
+function neuf() {
+  const debut = Date.now();
+  return { etat: etatDemo(debut), debut };
+}
+function garder({ etat, debut }) {
+  try { localStorage.setItem(CLE, JSON.stringify({ etat, debut })); }
+  catch { throw new Error('Stockage du navigateur plein ou indisponible. Essayez un message court ou réinitialisez la démo dans la mairie.'); }
+}
+
+// La démo GitHub Pages ne communique avec aucun serveur de collecte.
+export function demandeLocale(jeton, corps) {
+  const session = lire() ?? neuf();
+  const { etat } = session;
+  let message;
+  if (!jeton) {
+    const fiche = trier(corps.texte || 'Message vocal à écouter', corps.village);
+    message = appliquer(etat, { type:'fiche', canal:corps.audio ? 'message vocal' : 'message', fiche }).message;
+    Object.assign(message, { langue:corps.langue, audio:corps.audio, suivi:crypto.randomUUID() });
+  } else {
+    message = etat.messages.find(m => m.suivi === jeton);
+    if (!message) throw new Error('Cet essai a expiré. Faites un nouveau signalement.');
+  }
+  const ticket = etat.tickets.find(t => t.id === message.suite);
+  const acte = etat.etatcivil.find(a => a.id === message.suite);
+  if (jeton && corps) appliquer(etat, {type:'confirmer', id:message.suite, oui:corps.confirme});
+  if (corps) garder(session);
+  return {
+    jeton:message.suivi, reference:message.id,
+    statut:message.aVerifier ? 'a_verifier' : ticket?.statut ?? acte?.statut ?? 'recu',
+  };
+}
+
 function sourceLocale() {
-  const lire = () => {
-    try {
-      const s = JSON.parse(localStorage.getItem(CLE));
-      // Après une semaine, « cette semaine » ne voudrait plus rien dire : la démo repart à neuf.
-      return s?.etat?.version === 1 && Date.now() - s.debut < 7 * 86_400_000 ? { ...s, etat: completer(s.etat) } : null;
-    } catch {
-      return null;
-    }
-  };
-  const garder = () => {
-    try { localStorage.setItem(CLE, JSON.stringify({ etat: source.etat, debut: source.debut })); } catch { /* navigation privée : tant pis */ }
-  };
-  const neuf = () => { const debut = Date.now(); return { etat: etatDemo(debut), debut }; };
   const source = {
     serveur: false,
     ...(lire() ?? neuf()),
@@ -27,13 +54,20 @@ function sourceLocale() {
       const a = action.type === 'message'
         ? { type: 'fiche', canal: action.canal, fiche: trier(action.texte, action.village) }
         : action;
-      const r = appliquer(source.etat, a);
-      garder();
-      return r;
+      const session = lire() ?? structuredClone({etat:source.etat, debut:source.debut});
+      const resultat = appliquer(session.etat, a);
+      garder(session);
+      Object.assign(source, session);
+      return resultat;
     },
     async demander(question) { return repondre(question, source.etat); },
-    recommencer() { Object.assign(source, neuf()); garder(); },
+    recommencer() { Object.assign(source, neuf()); garder(source); },
   };
+  addEventListener('storage', e => {
+    if (e.key !== CLE) return;
+    Object.assign(source, lire() ?? neuf());
+    source.surChangement();
+  });
   return source;
 }
 
@@ -74,8 +108,9 @@ function sourceServeur(premier) {
     try {
       const avant = revision;
       recevoir(await appeler('api/etat'));
+      source.surConnexion?.(true);
       if (revision !== avant) source.surChangement();
-    } catch { /* on réessaie dans 3 secondes */ }
+    } catch { source.surConnexion?.(false); }
   }, 3000);
   return source;
 }

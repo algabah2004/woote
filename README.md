@@ -8,12 +8,14 @@
 
 ## En une minute
 
-1. Ouvrez la [démo](https://algabah2004.github.io/woote/) et cliquez sur **Voir la démo**. Elle se joue toute seule.
-2. Puis cliquez sur **Essayer** : choisissez un village, **décrochez**, appuyez sur les touches.
-3. Passez sur **WhatsApp**, choisissez le wolof, le pulaar, le sérère ou le français, et envoyez un vocal d'exemple. Ou écrivez un SMS, avec des fautes.
-4. Déplacez la carte, zoomez à la molette ou avec deux doigts, et cliquez sur un village pour descendre jusqu'à ses maisons. Le dernier bouton de la carte l'agrandit sur tout l'écran.
+1. Sur [l’accueil](https://algabah2004.github.io/woote/#parcours), suivez le récit du forage de Lohène. Le passage en wolof est un exemple préparé. **Créer la fiche mairie** lance le classement par règles.
+2. Ouvrez **Espace mairie** puis **Accès village**. Gardez les deux onglets dans le même navigateur.
+3. Enregistrez un vocal de démonstration et envoyez-le. Côté mairie, consultez **Messages** pour écouter et classer la demande.
+4. Consultez **Demandes**, filtrez par priorité et suivez les interventions dans **Bilan**.
 
-Rien à installer, et cela marche aussi sur téléphone. Vos essais restent dans votre navigateur.
+Sur GitHub Pages, la démo reste dans le navigateur. Le serveur Node.js permet le partage entre appareils et la transcription expérimentale du wolof. Consultez le [guide de présentation](docs/jury.md).
+
+La [simulation téléphonique](https://algabah2004.github.io/woote/?simulation=1) reste accessible séparément.
 
 ## Des appels automatiques
 
@@ -29,7 +31,7 @@ On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la répar
 
 Dans la région de Kaolack, on parle surtout wolof (69,4 %), pulaar (16,0 %) et sérère (11,0 %), selon le [recensement de 2023](docs/donnees.md#les-langues). Le but : le villageois parle comme à la maison, l'IA écoute son vocal, le comprend et remplit la fiche pour la Mairie.
 
-Cette écoute n'existe pas encore. Les vocaux de la démo sont des exemples, et leur transcription est simulée. C'est la prochaine étape : entraîner l'IA avec des voix de la commune, en wolof, en pulaar et en sérère.
+Les vocaux WhatsApp du simulateur sont des exemples. Sur le serveur, le formulaire **Faire un signalement** enregistre et transmet réellement la voix. Avec accord du participant, le modèle local peut proposer une transcription en wolof. La mairie garde accès à l’original et peut classer manuellement une demande incomprise. La dictée en français dépend du navigateur. La transcription du pulaar et du sérère reste à valider.
 
 ## Ce que voit la Mairie
 
@@ -70,11 +72,13 @@ Il faut [Node.js 22](https://nodejs.org) ou plus récent.
 ```bash
 git clone https://github.com/algabah2004/woote.git
 cd woote
+npm ci
+node outils/installer-wolof.mjs  # facultatif, environ 107 Mo
 npm start      # puis ouvrir http://127.0.0.1:8080
 npm test       # vérifie le tri, le registre, les SMS et WhatsApp
 ```
 
-Le serveur marche sans rien installer d'autre. `npm install` n'est utile que pour l'option IA.
+Pour la présentation, ouvrir [la mairie](http://localhost:8080/?mairie=1) puis [le village](http://localhost:8080/village.html) dans deux fenêtres. Le serveur enregistre les données dans `donnees/`. Consulter le [guide de démonstration](docs/jury.md) avant de partager un accès.
 
 | Pour | Lire |
 |---|---|

@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Woote, le village appelle, la Mairie agit</title>
+<title>Woote · Le village parle, la mairie agit</title>
 <meta name="description" content="Prototype pour la commune de Ndiédieng : un chef de village répond à un appel, écrit ou envoie un vocal WhatsApp dans sa langue, et la Mairie voit aussitôt ce qui manque : eau, pistes, écoles, santé, état civil.">
-<meta name="theme-color" content="#2a2360">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232a2360'/%3E%3Cg fill='none' stroke='%23ffc845' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M21 41a16 16 0 0 1 0-18M43 23a16 16 0 0 1 0 18'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffc845'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b2421">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%230b2421' rx='12'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffcf65' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="polices/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="maplibre/maplibre-gl.css">
+<script src="src/theme.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mairie.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="src/recit.js"></script>
 <link rel="modulepreload" href="src/app.js">
 <link rel="modulepreload" href="maplibre/maplibre-gl.mjs">
 <link rel="modulepreload" href="src/villages.js">
@@ -31,15 +35,45 @@
 <main class="scene" data-vue="village">
   <div class="carte" id="carte"></div>
 
-  <section class="accueil" id="accueil">
-    <header><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.5"/></svg>Woote</div>
-      <a class="bouton code" href="https://github.com/algabah2004/woote" data-icone="github">Voir le code</a></header>
-    <h1>Le village appelle, la&nbsp;Mairie agit.</h1>
-    <p>À Ndiédieng, chacun signale une panne d’eau, une piste coupée ou une naissance dans sa langue, par téléphone ou sur WhatsApp.</p>
-    <div class="appels"><button type="button" class="bouton fort" id="jouer" data-icone="lecture" disabled>Voir la démo</button><button type="button" class="bouton clair" id="essayer" disabled>Essayer</button></div>
-    <div id="scene-gens"></div>
+  <section class="accueil" id="accueil" aria-labelledby="promesse">
+    <header>
+      <div class="marque"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</div>
+      <nav aria-label="Accueil">
+        <a href="#intelligence">Le rôle de l’IA</a>
+        <button type="button" data-theme-toggle></button>
+        <button type="button" id="essayer" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v1H3Zm2 4v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>
+          <span>Espace mairie</span>
+        </button>
+      </nav>
+    </header>
+    <div class="panorama">
+      <div class="introduction">
+        <div class="territoire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Ndiédieng, Sénégal</div>
+        <h1 id="promesse">Le village parle.<br>La mairie agit.</h1>
+        <p>Un vocal pour signaler une panne. L’IA aide à transcrire votre message, la mairie suit la réparation et vous confirmez le résultat.</p>
+        <div class="appels">
+          <a id="signaler" href="village.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5"/></svg><span>Faire un signalement</span></a>
+          <button type="button" id="jouer" hidden disabled>Voir la démo</button>
+          <a href="#film" id="voir-film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 9 6-9 6Z" fill="currentColor"/></svg>Voir le film</a>
+        </div>
+      </div>
+      <div class="transmission" aria-label="Exemple de signalement" role="group">
+        <div class="balise" aria-hidden="true"><i></i></div>
+        <div id="parole"></div>
+      </div>
+    </div>
+    <div class="escales">
+      <a href="#parcours" class="descendre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg><span class="long">Du village à la mairie</span><span class="court">L’histoire</span></a>
+      <div class="commandes-vol">
+        <span>Exemples</span>
+        <div id="escales" aria-hidden="true"></div>
+        <button type="button" id="precedent" aria-label="Village précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <button type="button" id="pause-vol" aria-label="Suspendre le survol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg></button>
+        <button type="button" id="suivant" aria-label="Village suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </div>
   </section>
-  <div class="parole" id="parole" hidden></div>
 
   <section class="village" id="village" aria-label="Au village">
     <header class="barre"><button type="button" class="logo" id="logo" aria-label="Woote, revenir à l’accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.500"/></svg>Woote</button>
@@ -76,12 +110,19 @@
     <button type="button" class="bouton fort voir-mairie" id="voir-mairie" hidden>Voir ce que reçoit la Mairie</button>
   </section>
 
+  <div class="entete-carte" id="entete-carte" hidden>
+    <a href="./" aria-label="Woote, revenir à l’accueil"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</a>
+    <button type="button" data-theme-toggle></button><div id="participation"></div>
+  </div>
   <section class="panneau" id="panneau" aria-label="À la Mairie">
     <div class="largeur" id="largeur" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"></div>
+    <button id="agrandir-suivi" aria-controls="defilement" aria-expanded="false" aria-label="Agrandir le suivi"><i></i></button>
+    <header class="mairie-titre"><div><small>Commune de Ndiédieng</small><h2>Suivi des demandes</h2></div><span id="nature-vue">Simulation</span></header>
     <nav class="onglets" id="onglets" aria-label="Rubriques de la Mairie"></nav>
+    <div id="defilement">
     <div class="dernier" id="dernier" aria-live="polite" hidden></div>
     <div id="contenu"></div>
-    <p class="mode" id="note-mode"><span id="mode">Demandes fictives, pour la démonstration.</span> <button type="button" class="lien" id="recommencer">Remettre à zéro</button></p></section>
+    <p class="mode" id="note-mode"><span id="mode">Demandes fictives, pour la démonstration.</span> <button type="button" class="lien" id="recommencer">Remettre à zéro</button></p></div></section>
 
   <div class="outils" id="outils" role="group" aria-label="Commandes de la carte">
     <button type="button" data-outil="chercher" data-icone="loupe" aria-label="Chercher un village" title="Chercher un village"></button>
@@ -106,16 +147,61 @@
 </dialog>
 
 <article class="projet">
-  <section class="film">
-    <h2>L’histoire d’un appel, en vidéo</h2>
+  <section id="parcours" aria-labelledby="titre-parcours">
+    <div class="reportage">
+      <figure>
+        <img src="medias/puits.jpg" width="1350" height="880" alt="Un puits à ciel ouvert près de Dakar" loading="lazy">
+        <img src="medias/transport.jpg" width="1350" height="1800" alt="À Richard Toll, des enfants transportent de l’eau" loading="lazy">
+        <figcaption>Sénégal · Photographies d’illustration</figcaption>
+      </figure>
+      <div class="recit">
+        <span class="chapitre">Lohène · Scénario de démonstration</span>
+        <h2 id="titre-parcours">Trois jours sans eau.</h2>
+        <p>Le forage est à l’arrêt. Pour remplir les seaux, il faut repartir à pied vers un autre point d’eau. Qui a prévenu la mairie ? Quand l’équipe pourra-t-elle venir ?</p>
+        <p>Le chef de village sort son téléphone. Il choisit Lohène, touche le micro et parle en wolof.</p>
+        <a class="suite" href="#intelligence">Suivre son message <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <div id="intelligence">
+      <div class="recit">
+        <span class="chapitre">Du vocal à la fiche</span>
+        <h2>Ce que l’IA peut entendre.</h2>
+        <p>Avec son accord, l’IA transcrit les mots du chef. Woote repère le problème et sa durée pour proposer une priorité. L’agent peut réécouter le vocal et corriger la fiche.</p>
+        <p>Si la transcription échoue, le message reste disponible pour une écoute humaine.</p>
+        <small>Exemple de transcription préparé. Le classement de la fiche fonctionne par règles. La transcription wolof sur serveur est expérimentale.</small>
+      </div>
+      <div class="demonstrateur">
+        <div class="origines"><b>Vocal en wolof</b><span>Lohène</span></div>
+        <div class="frequence" aria-hidden="true"></div>
+        <blockquote lang="wo">« Ndox amul ñetti fan. »</blockquote>
+        <p>Il n’y a plus d’eau depuis trois jours.</p>
+        <div id="fiche-exemple" aria-live="polite" hidden></div>
+        <button id="analyser" type="button">Créer la fiche mairie <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div class="resolution">
+      <img src="medias/trajet.jpg" alt="Transport de l’eau dans le sud-est du Sénégal" loading="lazy" width="1350" height="864">
+      <div class="recit">
+        <span class="chapitre">Après l’intervention</span>
+        <h2>L’eau est revenue ?</h2>
+        <p>La mairie a envoyé un technicien. Il annonce que le forage est réparé. À Lohène, c’est le village qui vérifie.</p>
+        <div class="choix-fin"><button type="button" data-reponse="oui">Oui, l’eau coule</button><button type="button" data-reponse="non">Toujours pas</button></div>
+        <p id="conclusion" role="status">Choisissez la réponse du village pour découvrir la suite.</p>
+      </div>
+    </div>
+    <div class="essai-final"><a href="village.html">Enregistrer mon vocal ↗</a><a href="?mairie=1">Ouvrir la mairie ↗</a></div>
+  </section>
+  <section class="film" id="film">
+
+    <h2>Voir Woote en deux minutes</h2>
     <video controls playsinline preload="none" width="1280" height="720"><source src="medias/woote.mp4" type="video/mp4"><a href="medias/woote.mp4">Voir la vidéo</a></video>
   </section>
 
   <section class="parlers">
-    <div class="parlers-texte"><h2>Une IA qui comprend les langues d’ici</h2><p>Le villageois parle comme à la maison. L’IA écoutera son vocal, le comprendra et remplira la fiche pour la Mairie.</p></div>
+    <div class="parlers-texte"><h2>Une demande dans sa langue</h2><p>Choisissez une langue pour voir comment un message peut devenir une demande à traiter.</p></div>
     <div class="parleurs" id="parleurs" role="group" aria-label="Choisir une langue"></div>
     <ol class="ecoute" id="ecoute" aria-live="polite"></ol>
-    <small>Ici, les vocaux sont des exemples. Prochaine étape : entraîner l’IA avec des voix de la commune. Part de chaque langue dans la région de Kaolack : ANSD, 2023.</small>
+    <small>Ces trois exemples illustrent le traitement souhaité. Part de chaque langue dans la région de Kaolack : ANSD, 2023.</small>
   </section>
 
   <section class="regle">
@@ -165,7 +251,7 @@
       <h2>La suite, avec la commune</h2>
       <ul>
         <li>Brancher de vrais appels</li>
-        <li>Transcrire de vrais vocaux en wolof, pulaar et sérère</li>
+        <li>Valider la transcription en wolof, pulaar et sérère avec les habitants</li>
         <li>Enregistrer les questions avec des voix d’ici</li>
         <li>Ajouter les 34 villages qui manquent sur 58</li>
       </ul>
@@ -179,13 +265,14 @@
     <div class="final-boutons"><a class="bouton code" href="https://github.com/algabah2004/woote" data-icone="github">Voir le code sur GitHub</a><button type="button" class="bouton" id="essayer-fin">Essayer Woote</button></div>
   </div>
   <div class="bas">
-    <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 43a17 17 0 0 1 0-22M44 21a17 17 0 0 1 0 22"/><circle cx="32" cy="32" r="6.5"/></svg>Woote</div>
+    <div class="marque"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</div>
     <p>« L’appel », en wolof. Par quatre élèves de l’École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026.</p>
-    <details><summary>Sources et crédits</summary><p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photos : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Langues : ANSD, RGPH-5. Dessins : faits pour Woote, d’après la peinture sous verre sénégalaise ; phrases à faire relire par des habitants. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p></details>
+    <details><summary>Sources et crédits</summary><a id="simulation" href="?simulation=1" hidden>Simuler un appel téléphonique</a><p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photographies redimensionnées et recadrées pour l’affichage, issues de Wikimedia Commons — <a href="https://commons.wikimedia.org/wiki/File:Senegal_village_well.jpg">Justin D. Pyle, USAF</a> (domaine public), <a href="https://commons.wikimedia.org/wiki/File:WL-Sénégal-Richard_Toll-Transport_de_l%27eau.jpg">WILLAV-FR, Richard Toll</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Girl_carrying_water,_Southeast_Sénégal_(West_Africa)_(1478609012).jpg">John Atherton, sud-est du Sénégal</a> (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>). Chaque adaptation conserve la licence indiquée. Images satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Langues : ANSD, RGPH-5. Dessins : faits pour Woote, d’après la peinture sous verre sénégalaise ; phrases à faire relire par des habitants. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p></details>
   </div>
 </footer>
 <div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>
 <noscript>Cette démonstration a besoin de JavaScript.</noscript>
 <script type="module" src="src/app.js"></script>
+<script type="module" src="src/participation.js"></script>
 </body>
 </html>
