@@ -4,7 +4,14 @@ Utilisez des exemples fictifs. Demandez l’accord de la personne avant d’enre
 
 ## Diaporama
 
-Ouvrez [les huit diapositives](https://algabah2004.github.io/woote/pitch.html). Utilisez les flèches ou balayez l’écran. La touche F passe en plein écran lorsque le navigateur le permet. Sur la diapositive 5, lancez le film de 64 secondes. Sur la 6, choisissez la réponse du village pour montrer comment le suivi évolue.
+Pour projeter et recevoir les essais en direct, ouvrez [la présentation du jury sur le poste préparé](http://localhost:8090/pitch.html). Les flèches ou un balayage changent de diapositive. La touche **F** passe en plein écran.
+
+1. Lancez le film sur la cinquième diapositive. La sixième permet de simuler la réponse du village.
+2. Appuyez sur **Q** ou sur **QR jury** à tout moment. La vidéo se met en pause. Le QR est aussi visible sur la huitième diapositive.
+3. Attendez la mention **En direct**. Demandez au jury de scanner puis de signaler un problème fictif. Le compteur suit les nouveaux dépôts de la séance depuis la première ouverture du QR. Seuls le village et la catégorie du dernier message sont projetés.
+4. Cliquez sur **Voir la mairie** pour consulter les demandes dans un autre onglet. Revenez au diaporama puis appuyez sur **Q** ou **Échap** pour reprendre la présentation. Relancez la vidéo si nécessaire.
+
+La [version publique](https://algabah2004.github.io/woote/pitch.html) et la version autonome présentent un QR stable. Le téléphone vérifie la disponibilité du serveur à l’ouverture. Si le serveur ne répond pas, l’essai sur le téléphone reste indépendant de la mairie. Le compteur est réservé à la présentation connectée au serveur du jury. L’accès distant au registre exige le compte de la mairie.
 
 Le [téléchargement hors ligne](https://algabah2004.github.io/woote/medias/Woote-jury.zip) contient **Woote.html**. Décompressez puis ouvrez ce fichier dans le navigateur. La vidéo est intégrée. Les liens vers l’application demandent une connexion.
 

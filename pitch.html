@@ -7,14 +7,18 @@
 <title>Woote · Présentation du projet</title>
 <meta name="description" content="Du signalement vocal à la réparation confirmée par le village. Présentation en huit diapositives avec démonstration vidéo.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%23101d39' rx='12'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffc452' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="pitch.css">
-<script defer src="src/pitch.js"></script>
+<link rel="stylesheet" href="pitch.css?v=20261218live">
+<script defer src="src/pitch.js?v=20261218live"></script>
 </head>
 <body>
 <div id="ecran">
   <header>
     <a class="marque" href="index.html" aria-label="Woote, retour au site"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</a>
     <div class="commandes">
+      <button id="inviter" type="button" aria-haspopup="dialog" aria-label="Afficher le QR code du jury" title="Inviter le jury (Q)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m0-4v1m-7 4v3h3m4 0h-.5M6 6h1v1H6zm11 0h1v1h-1zM6 17h1v1H6z"/></svg>
+        <span>QR jury</span>
+      </button>
       <button id="sommaire" type="button" aria-haspopup="dialog" aria-label="Sommaire et ressources" title="Sommaire et ressources">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/></svg>
         <span>Sommaire</span>
@@ -116,12 +120,20 @@
         <figcaption>Villages du prototype · OpenStreetMap et Copernicus</figcaption>
       </figure>
     </section>
-    <section class="pilote" data-nom="Le pilote à Ndiédieng" aria-labelledby="titre8" hidden>
+    <section class="pilote" data-nom="À vous de tester · QR jury" aria-labelledby="titre8" hidden>
       <div class="corps">
-        <h2 id="titre8">Testons Woote <br>à Ndiédieng.</h2>
-        <p>Nous cherchons une commune partenaire et des chefs de village pour valider les transcriptions et mesurer le délai entre l’alerte et la réparation confirmée.</p>
-        <div class="liens"><a href="village.html" target="_blank" rel="noopener">Faire un signalement</a><a href="bureau.html?mairie=1" target="_blank" rel="noopener">Voir la mairie <span aria-hidden="true">↗</span></a></div>
-        <p class="equipe">Une équipe de quatre élèves de l’École Polytechnique de Thiès.</p>
+        <p class="appel">Expérimentation à Ndiédieng</p>
+        <h2 id="titre8">À vous de<br> donner l’alerte.</h2>
+        <p class="consigne">Scannez le QR code, signalez un problème fictif et suivez son arrivée à la mairie.</p>
+        <div class="liens"><button type="button" id="agrandir-qr" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Agrandir le QR
+        </button><a data-bureau href="bureau.html?mairie=1" target="_blank" rel="noopener">Voir la mairie <span aria-hidden="true">↗</span></a></div>
+        <p class="equipe">Nous sommes quatre élèves de l’École Polytechnique de Thiès. Nous cherchons une commune partenaire.</p>
+      </div>
+      <div class="code-final">
+        <button class="qr" type="button" id="projection-qr" aria-label="Agrandir le QR code du formulaire du jury" aria-haspopup="dialog"><img src="medias/jury.svg" alt="QR code pour participer" width="480" height="480"></button>
+        <p class="etat-direct" role="status">Connexion requise sur le téléphone</p>
+        <a data-formulaire target="_blank" rel="noopener" href="https://algabah2004.github.io/woote/jury.html">Ouvrir le formulaire <span aria-hidden="true">↗</span></a>
       </div>
     </section>
   </main>
@@ -135,10 +147,10 @@
   </nav>
 </div>
 <p class="cache" id="info" role="status" aria-live="polite"></p>
-<dialog aria-labelledby="titre-menu">
+<dialog id="menu" aria-labelledby="titre-menu">
   <form method="dialog"><h2 id="titre-menu">Sommaire</h2><button aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
   <div id="chapitres"></div>
-  <p>Utilisez les flèches du clavier ou balayez l’écran. La touche F active le plein écran sur les navigateurs compatibles.</p>
+  <p>Utilisez les flèches du clavier ou balayez l’écran. F active le plein écran. Q affiche ou masque le QR code du jury.</p>
   <button id="imprimer" type="button">Imprimer ou enregistrer en PDF</button>
   <a class="copie" href="medias/Woote-jury.zip" download>Télécharger la version hors ligne</a>
   <details><summary>Sources et crédits</summary>
@@ -147,6 +159,30 @@
     <p><a href="credits.html">Crédits des photographies de terrain</a></p>
     <p>Photographies recadrées, avec leur licence d’origine. <a href="https://commons.wikimedia.org/wiki/File:WL-Sénégal-Richard_Toll-Transport_de_l%27eau.jpg">Richard Toll, WILLAV-FR</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). <a href="https://commons.wikimedia.org/wiki/File:Senegal_village_well.jpg">Puits, Justin D. Pyle, USAF</a> (domaine public).</p>
   </details>
+</dialog>
+<dialog id="participer" aria-labelledby="titre-qr">
+  <div class="seance">
+    <form method="dialog"><button aria-label="Fermer le QR et reprendre la présentation" title="Reprendre la présentation (Échap)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+    <div class="instructions">
+      <p class="appel">Woote · Démonstration</p>
+      <h2 id="titre-qr">À vous <br>de parler.</h2>
+      <ol>
+        <li>Scannez avec votre téléphone.</li>
+        <li>Choisissez un village et une langue.</li>
+        <li>Enregistrez un exemple fictif et envoyez-le.</li>
+      </ol>
+      <div class="retour-jury" role="status" aria-live="polite" aria-atomic="true">
+        <p class="etat-direct">Connexion requise sur le téléphone</p>
+        <p id="arrivee" hidden></p>
+      </div>
+      <div class="liens"><a data-bureau href="bureau.html?mairie=1" target="_blank" rel="noopener">Voir la mairie <span aria-hidden="true">↗</span></a></div>
+    </div>
+    <div class="scan">
+      <a class="qr" data-formulaire target="_blank" rel="noopener" href="https://algabah2004.github.io/woote/jury.html"><img src="medias/jury.svg" width="650" height="650" alt="Scanner ou ouvrir le formulaire du jury"></a>
+      <a data-formulaire target="_blank" rel="noopener" href="https://algabah2004.github.io/woote/jury.html">Ouvrir le formulaire <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
 </dialog>
 </body>
 </html>

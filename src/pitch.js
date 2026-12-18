@@ -3,7 +3,7 @@
   'use strict';
   const el = id => document.getElementById(id);
   const pages = [...document.querySelectorAll('#projection > section')];
-  const menu = document.querySelector('dialog');
+  const menu = el('menu');
   const film = document.querySelector('video');
   const numero = n => String(n + 1).padStart(2, '0');
   const mouvement = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -39,12 +39,189 @@
       onde.append(b);
     });
   }
+  // On garde la scène sortante sous la suivante pendant le passage. Une pression
+  // supplémentaire termine ce passage tout de suite, sans empiler les animations.
+  let sortie;
+  const pistes = new Set();
+  const entree = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim();
+  const passage = 'cubic-bezier(.77,0,.175,1)';
+  function jouer(element, images, duree, attente=0, courbe=entree) {
+    if (!element?.animate || !mouvement.matches) return;
+    const piste = element.animate(images, {duration:duree,delay:attente,easing:courbe,fill:'backwards'});
+    pistes.add(piste);
+    piste.onfinish = piste.oncancel = () => pistes.delete(piste);
+    return piste;
+  }
+  function retirerSortie() {
+    if (!sortie) return;
+    sortie.hidden = true;
+    sortie.classList.remove('sortante');
+    sortie.inert = false;
+    sortie = null;
+  }
+  function terminer() {
+    for (const piste of pistes) piste.cancel();
+    pistes.clear();
+    retirerSortie();
+  }
+  mouvement.addEventListener('change',terminer);
+  function choregraphier(scene, sens) {
+    if (!mouvement.matches || !scene.animate) { retirerSortie(); return; }
+    const liste = (selecteur,depart,intervalle=50) => {
+      scene.querySelectorAll(selecteur).forEach((elem,i) => jouer(elem,[
+        {opacity:0, transform:'translateY(8px)'},{opacity:1,transform:'none'}
+      ],300,depart+i*intervalle));
+    };
+    // Les visuels s'ouvrent dans le sens de la narration. Le QR reste immobile.
+    if (sortie) {
+      const ancienne = sortie;
+      jouer(ancienne,[{opacity:1},{opacity:.35,transform:'translateX('+(-sens*3)+'%)'}],400,0,passage);
+      const transition = jouer(scene,[
+        {clipPath:sens>0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)'},
+        {clipPath:'inset(0 0 0 0)'}
+      ],400,0,passage);
+      transition.addEventListener('finish',()=>{ if(sortie===ancienne) retirerSortie(); });
+    }
+    const t = sortie ? 150 : 0;
+    liste('.corps > h1,.corps > h2,.corps > p:not(.impression),.corps > .choix,.corps > .liens',t);
+    if (scene.classList.contains('usages')) {
+      liste('.scenes figure',t+100,100);
+      scene.querySelectorAll('figcaption').forEach((caption,i)=>jouer(caption,[{opacity:0},{opacity:1}],300,t+300+i*100));
+    }
+    if (scene.classList.contains('clair')) {
+      jouer(scene.querySelector('figure img'),[{transform:'scale(1.07)'},{transform:'none'}],1000);
+    }
+    if (scene.classList.contains('analyse')) {
+      scene.querySelectorAll('.signal span').forEach((barre,i)=>jouer(barre,[
+        {opacity:.2,transform:'scaleY(.25)'},{opacity:1,transform:'scaleY(1)'}
+      ],300,t+i*10));
+      liste('blockquote,.vocal p',t+150);
+      liste('dl',t+300);
+      liste('dl div',t+450,100);
+    }
+    if (scene.contains(film)) jouer(film,[{opacity:.35,transform:'scale(.97)'},{opacity:1,transform:'none'}],500,t);
+    if (scene.classList.contains('territoire')) {
+      scene.querySelectorAll('#villages circle').forEach((point,i)=>jouer(point,[
+        {transform:'scale(.9)',opacity:0},{transform:'none',opacity:1}
+      ],300,t+Math.min(i,24)*20));
+      liste('#villages rect,#villages text',t+600);
+    }
+  }
+  const participation = el('participer');
+  const local = !!document.querySelector('meta[name="woote-serveur"]');
+  const sitePublic = location.origin === 'https://algabah2004.github.io';
+  const accesDirect = local && (location.port === '8090' || location.protocol === 'https:');
+  const portail = 'https://algabah2004.github.io/woote/jury.html';
+  const imagePortail = el('projection-qr').querySelector('img').src;
+  let depuis, suivi, controle, verification, lecture, enLigne=false, dernierNombre=0;
+  const invite = () => participation.open || page === pages.length-1;
+  function etat(texte, valide=false) {
+    for (const zone of document.querySelectorAll('.etat-direct')) {
+      zone.classList.toggle('disponible',valide);
+      if (zone.textContent !== texte) zone.textContent = texte;
+    }
+  }
+  function lier(lien, image) {
+    for (const code of document.querySelectorAll('.qr img')) if (code.src !== image) code.src = image;
+    for (const a of document.querySelectorAll('[data-formulaire]')) a.href = lien;
+  }
+  async function reception() {
+    if (lecture || !invite() || !accesDirect || document.hidden) return;
+    lecture = true;
+    try {
+      const r = await fetch('api/projection' + (depuis ? '?depuis='+depuis : ''),{cache:'no-store',signal:AbortSignal.timeout(4500)});
+      if (!r.ok) throw Error();
+      const {maintenant,nombre,dernier} = await r.json();
+      depuis ??= maintenant;
+      if (!invite()) return;
+      if (enLigne) etat(nombre ? (nombre === 1 ? '1 signalement reçu' : nombre+' signalements reçus') : 'En direct · Prêt à recevoir',true);
+      const arrivee = el('arrivee');
+      arrivee.hidden = !dernier;
+      if (dernier) {
+        const texte = dernier.village + ' · ' + dernier.motif;
+        if (arrivee.textContent !== texte) arrivee.textContent = texte;
+        if (nombre > dernierNombre) jouer(arrivee,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300);
+      }
+      dernierNombre = nombre;
+    } catch { if (enLigne) etat('Suivi interrompu · Nouvelle tentative…'); }
+    finally { lecture = false; }
+  }
+  async function connecter() {
+    if (verification || document.hidden || (!sitePublic && !accesDirect)) return;
+    verification = true;
+    if (!enLigne) etat('Connexion à la séance…');
+    try {
+      if (accesDirect) {
+        const r = await fetch('api/qr?projection=1',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        if (!r.ok) throw Error();
+        const {lien,image} = await r.json();
+        if (!lien.startsWith('https://') || !image.startsWith('data:image/png;base64,')) throw Error();
+        lier(lien,image);
+      } else {
+        const {joindreDictee} = await import('./dictee.js?v=20261218live');
+        const service = await joindreDictee();
+        if (!service?.formulaire) throw Error();
+        lier(portail,imagePortail);
+        for (const a of document.querySelectorAll('[data-bureau]')) {
+          a.href = new URL('bureau.html?mairie=1',service.formulaire);
+          a.textContent = 'Accès mairie ↗';
+          a.title = 'Accès réservé aux agents de la mairie du jury';
+        }
+      }
+      if (!enLigne) etat('Séance ouverte · Prêt à recevoir',true);
+      enLigne = true;
+      reception();
+    } catch {
+      enLigne = false;
+      lier(portail,imagePortail);
+      etat('Séance indisponible · Essai sur téléphone uniquement');
+      if (sitePublic) for (const a of document.querySelectorAll('[data-bureau]')) {
+        a.href = 'bureau.html?mairie=1';
+        a.textContent = 'Mairie de démonstration ↗';
+      }
+    } finally { verification = false; }
+  }
+  function actualiserSeance() {
+    clearInterval(suivi);
+    clearInterval(controle);
+    if (!invite() || document.hidden) return;
+    if (accesDirect) {
+      reception();
+      suivi = setInterval(reception,2500);
+    }
+    if (accesDirect || sitePublic) {
+      connecter();
+      controle = setInterval(connecter,30000);
+    }
+  }
+  if (location.protocol === 'file:' || (local && !accesDirect)) {
+    for (const a of document.querySelectorAll('[data-bureau]')) {
+      a.href = 'http://localhost:8090/bureau.html?mairie=1';
+      a.textContent = 'Mairie locale ↗';
+    }
+  }
+  function inviter() {
+    if (participation.open) return participation.close();
+    film.pause();
+    participation.showModal();
+    actualiserSeance();
+  }
+  for (const id of ['inviter','projection-qr','agrandir-qr']) el(id).onclick = inviter;
+  participation.addEventListener('close',actualiserSeance);
+  addEventListener('online',actualiserSeance);
+  document.addEventListener('visibilitychange',actualiserSeance);
   function ouvrir(n, animer = true) {
     if (!Number.isInteger(n) || n < 0 || n >= pages.length || n === page) return;
     const sens = n > page ? 1 : -1;
+    if (sortie) animer = false;
+    terminer();
     if (page >= 0) {
       if (pages[page].contains(film)) film.pause();
-      pages[page].hidden = true;
+      if (animer && mouvement.matches) {
+        sortie = pages[page];
+        sortie.inert = true;
+        sortie.classList.add('sortante');
+      } else pages[page].hidden = true;
     }
     page = n;
     const diapo = pages[n];
@@ -62,10 +239,8 @@
       try { history.replaceState(null,'','#' + (n + 1)); }
       catch { location.hash = n + 1; }
     }
-    if (animer && mouvement.matches && diapo.animate) {
-      diapo.animate([{opacity:.65,transform:'translateX('+(sens*10)+'px)'},{opacity:1,transform:'none'}],
-        {duration:220,easing:'cubic-bezier(.23,1,.32,1)'});
-    }
+    if (animer) choregraphier(diapo,sens);
+    actualiserSeance();
   }
   pages.forEach((diapo,i) => {
     diapo.hidden = true;
@@ -92,7 +267,7 @@
     const n = Number(location.hash.slice(1)) - 1;
     return Number.isInteger(n) && n >= 0 && n < pages.length ? n : 0;
   }
-  ouvrir(cible(),false);
+  ouvrir(cible());
   addEventListener('hashchange',()=>ouvrir(cible()));
   el('precedente').onclick = () => ouvrir(page-1);
   el('suivante').onclick = () => ouvrir(page+1);
@@ -126,16 +301,23 @@
   const options = [...document.querySelectorAll('[data-solution]')];
   for (const b of options) b.onclick = () => {
     for (const option of options) option.setAttribute('aria-pressed',String(option === b));
-    document.querySelector('.resultat').textContent = b.dataset.solution === 'oui'
+    const resultat = document.querySelector('.resultat');
+    jouer(resultat,[{transform:'translateY(8px)',opacity:0},{transform:'none',opacity:1}],300);
+    resultat.textContent = b.dataset.solution === 'oui'
       ? 'Le village confirme. La demande est clôturée.'
       : 'La demande se rouvre. La mairie doit relancer le technicien.';
   };
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || menu.open || e.defaultPrevented || document.fullscreenElement === film) return;
+    if (e.key.toLowerCase() === 'q' && !e.repeat) { e.preventDefault(); inviter(); return; }
+    if (participation.open) {
+      if (e.key.toLowerCase() === 'f') el('grand').click();
+      return;
+    }
     if (e.target === film && !film.paused && !film.ended && !e.key.startsWith('Page')) return;
     if (e.key === ' ' && e.target.closest('button,a,video')) return;
     const touches = {ArrowLeft:page-1, ArrowRight:page+1, PageUp:page-1, PageDown:page+1, Home:0, End:pages.length-1,' ':page+1};
-    if (Object.hasOwn(touches,e.key)) { e.preventDefault(); ouvrir(touches[e.key],false); }
+    if (Object.hasOwn(touches,e.key)) { e.preventDefault(); ouvrir(touches[e.key],!e.repeat); }
     else if (/^[1-8]$/.test(e.key)) ouvrir(Number(e.key)-1,false);
     else if (e.key.toLowerCase() === 'f') el('grand').click();
   });

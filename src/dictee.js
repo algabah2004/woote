@@ -19,7 +19,7 @@ export async function joindreDictee() {
   if (!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, key, octets(signature), new TextEncoder().encode(nonce))) return;
   const fin = Date.now()+120000;
   return {
-    francais, wolof,
+    francais, wolof, formulaire:'https://' + hote + '/village.html',
     async transcrire(audio, langue) {
       if (Date.now() > fin) return (await joindreDictee())?.transcrire(audio,langue);
       const body = await (await fetch(audio)).blob();

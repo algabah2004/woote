@@ -41,3 +41,19 @@ test('La mairie reconnaît le serveur et la vidéo accepte les lectures partiell
   assert.match(piste.entetes['content-type'],/^text\/vtt/);
   piste.flux.destroy();
 });
+
+test('le QR du jury reste accessible sur la dernière diapositive, dans la barre et en grand',()=>{
+  const servir = creerFichiers();
+  const page = servir('/pitch.html').contenu;
+  assert.match(page,/name="woote-serveur"/);
+  assert.match(page,/id="inviter"/);
+  const huitieme = page.split(/<section\b/)[8].split('</section>')[0];
+  assert.match(huitieme,/src="medias\/jury.svg"/);
+  assert.match(huitieme,/id="agrandir-qr"/);
+  const plein = page.split('<dialog id="participer"')[1];
+  assert.match(plein,/https:\/\/algabah2004.github.io\/woote\/jury.html/);
+  assert.match(plein,/src="medias\/jury.svg"/);
+  assert.doesNotMatch(plein,/localhost|127\.0\.0\.1|trycloudflare/);
+  assert.ok(existsSync(new URL('../jury.html',import.meta.url)));
+  assert.ok(existsSync(new URL('../medias/jury.svg',import.meta.url)));
+});

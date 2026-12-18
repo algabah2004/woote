@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream';
 import { TYPES, appliquer, completer, etatVide, tournerSemaine } from '../src/registre.js';
 import { repondreMaire } from './maire.js';
 import { normaliser, trier } from '../src/tri.js';
-import { estVillage } from '../src/villages.js';
+import { estVillage, nomVillage } from '../src/villages.js';
 import { creerCitoyen, Refus } from './citoyen.js';
 import { creerFichiers } from './fichiers.js';
 import { creerConversation, lireMessages, signer, verifierAbonnement } from './whatsapp.js';
@@ -50,7 +50,7 @@ function lireJson(texte) {
  * @param {object} [o.whatsapp]   { secret, verification, numeroId, envoyer } ; sans lui, WhatsApp est éteint
  * @param {string} [o.racine]     dossier de la page, changé seulement dans les tests
  */
-export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, invitation, horloge = Date.now, journal = console.error }) {
+export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, invitation, verifierInvitation, horloge = Date.now, journal = console.error }) {
   const fichier = join(dossier, 'registre.json');
   mkdirSync(dossier, { recursive: true });
   let memoire = { revision: 0, recus: [], etat: etatVide() };
@@ -220,11 +220,30 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     if (req.method === 'GET' && chemin === '/api/services') return servicesVoix();
     if (chemin === '/api/village' || chemin.startsWith('/api/village/')) return citoyen.traiter(req, chemin);
     verifierAcces(req);
+    // Seulement sur le poste du jury authentifié. La projection exclut le texte libre et les médias.
+    if (req.method === 'GET' && chemin === '/api/projection' && invitation && motDePasse) {
+      const maintenant = horloge();
+      const depuis = Number(url.searchParams.get('depuis')) || maintenant;
+      const recus = memoire.etat.messages.filter(m => m.quand >= depuis && (m.audio || m.langue));
+      const dernier = recus[0];
+      const type = dernier?.fiche.type;
+      return {
+        maintenant, nombre:recus.length,
+        dernier: dernier && {
+          village:nomVillage(dernier.fiche.village),
+          motif:dernier.analyseDepuis ? 'Transcription en cours…' : dernier.aVerifier ? 'À vérifier' :
+            Object.hasOwn(TYPES,type) ? TYPES[type][1] : 'Message reçu',
+        },
+      };
+    }
     if (req.method === "GET" && chemin === "/api/qr") {
       const hote = invitation || req.headers.host;
       if (!motDePasse || !/^[a-z0-9.-]+(:[0-9]+)?$/i.test(hote)) throw new Refus(403, "Accès distant non configuré");
+      if (verifierInvitation && url.searchParams.has('projection') && !await verifierInvitation()) {
+        throw new Refus(503, 'Le formulaire distant ne répond pas.');
+      }
       const lien = "https://" + hote + "/village.html";
-      return { lien, image: await QRCode.toDataURL(lien, { width: 420, margin: 4 }) };
+      return { lien, image: await QRCode.toDataURL(lien, { width: 840, margin: 4, errorCorrectionLevel:'Q' }) };
     }
     if (req.method === 'GET' && (chemin.startsWith('/api/audio/') || chemin.startsWith('/api/photo/'))) return citoyen.ecouter(chemin, req.headers.range);
     if (req.method === 'GET' && chemin === '/api/etat') {

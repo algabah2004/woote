@@ -45,7 +45,7 @@ export function creerFichiers(racine = RACINE) {
       const [nom, type] = pages.get(chemin);
       let contenu = readFileSync(join(racine, nom), 'utf8');
       // Cette balise dit à la page qu'un vrai serveur lui répond.
-      if (chemin === '/' || chemin === '/index.html' || chemin === '/bureau.html' || chemin === '/village.html') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
+      if (chemin === '/' || chemin === '/index.html' || chemin === '/bureau.html' || chemin === '/pitch.html' || chemin === '/village.html') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
       return { code: 200, entetes: { 'content-type': `${type}; charset=utf-8` }, contenu };
     }
 

@@ -1,7 +1,7 @@
 // Démonstration temporaire isolée du registre municipal et des passerelles SMS.
 import { createServer } from 'node:http';
 import { creerDictee } from './dictee.js';
-import { createPrivateKey, randomBytes } from 'node:crypto';
+import { createPrivateKey, randomBytes, verify } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { creerServeur } from './application.js';
 import { analyserVocal } from './voix.js';
@@ -16,10 +16,22 @@ const chemin = dossier + '/acces.txt';
 if (!existsSync(chemin)) writeFileSync(chemin, randomBytes(20).toString('base64url') + '\n', {flag:'wx',mode:0o600});
 const motDePasse = readFileSync(chemin,'utf8').trim();
 if (motDePasse.length < 20) throw new Error('Accès jury invalide');
-const mairie = creerServeur({ dossier, analyserVocal, motDePasse, invitation });
-// Le tunnel ne donne accès qu’au port protégé, jamais au raccourci local.
+// Vérifier le passage par Internet avant de projeter l'adresse temporaire.
 const fichierDictee = dossier + '/dictee.pem';
-const dictee = existsSync(fichierDictee) && creerDictee(createPrivateKey(readFileSync(fichierDictee)));
+const cle = existsSync(fichierDictee) && createPrivateKey(readFileSync(fichierDictee));
+const dictee = cle && creerDictee(cle);
+async function verifierInvitation() {
+  const nonce = randomBytes(16).toString('hex');
+  try {
+    const r = await fetch('https://' + invitation + '/api/dictee?nonce=' + nonce, {
+      redirect:'error',signal:AbortSignal.timeout(5000),headers:{origin:'https://algabah2004.github.io'},
+    });
+    if (!r.ok) return false;
+    return verify('sha256', Buffer.from(nonce), {key:cle,dsaEncoding:'ieee-p1363'}, Buffer.from((await r.json()).signature,'base64'));
+  } catch { return false; }
+}
+const mairie = creerServeur({ dossier, analyserVocal, motDePasse, invitation, verifierInvitation });
+// Le tunnel ne donne accès qu’au port protégé, jamais au raccourci local.
 createServer((req,res) => {
   if (dictee && req.url.startsWith('/api/dictee')) return dictee(req,res);
   mairie.emit('request',req,res);

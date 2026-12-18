@@ -201,3 +201,24 @@ test('le vocal reste consultable si la transcription en arrière-plan échoue', 
   assert.equal(suivi.statut,'a_verifier');
   assert.ok((await s.etat()).messages[0].audio);
 });
+
+test('la projection du jury suit les nouveaux signalements sans projeter le texte ni les médias', async t => {
+  let instant = 1700000000000;
+  const s = await lancer(t, {invitation:'jury.example.org',horloge:()=>instant});
+  const projection = 'api/projection';
+  assert.equal((await s.get(projection)).status,401);
+  await s.post('api/village',{village:'lohene',texte:'Route coupée'});
+  instant+=5000;
+  const debut = await (await s.get(projection,{authorization})).json();
+  assert.equal(debut.nombre,0);
+  instant+=3000;
+  const recu = await s.post('api/village',{village:'lohene',texte:'Mon exemple privé. Pas d’eau depuis trois jours.'});
+  assert.equal(recu.status,200);
+  const r = await (await s.get(projection+'?depuis='+debut.maintenant,{authorization})).json();
+  assert.deepEqual(r,{maintenant:instant,nombre:1,dernier:{village:'Lohène',motif:'Pas d’eau'}});
+});
+
+test('une adresse révoquée ne fournit pas de QR au présentateur',async t=>{
+  const s=await lancer(t,{invitation:'jury.example.org',verifierInvitation:async()=>false});
+  assert.equal((await s.get('api/qr?projection=1',{authorization})).status,503);
+});

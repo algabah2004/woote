@@ -4,7 +4,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 131 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 134 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
@@ -39,3 +39,9 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 - Chromium, largeur de 390 px, microphone simulé avec un enregistrement français de synthèse, cache du navigateur vidé. Pour un vocal de huit secondes, le dépôt dans un registre de test a produit 26 440 octets de JSON audio inclus. Le reçu local est apparu en 91 ms et le classement en moins de cinq secondes. Le débit varie selon le navigateur et la connexion.
 - Contrôle des mêmes mots en WebM, Ogg Opus et MP4. L’extrait wolof a produit la même transcription après compression WebM que depuis le WAV d’origine. Cet extrait ne suffisait pas à classer une demande.
 - La démo Web envoie le son brut compressé uniquement après le choix de la transcription. Aucune requête de modèle dans le navigateur. Le cache hors ligne conserve le formulaire et sa carte de 56 684 octets. Le passage de la version précédente du cache à la nouvelle a été testé en réouvrant puis en supprimant un brouillon hors connexion.
+
+## Projection et participation du jury
+
+- Les sept passages entre diapositives ont été parcourus au clavier, avec contrôle de la navigation rapide et de la préférence de réduction des mouvements. Le PDF contient huit pages.
+- Les 16 captures du QR de la dernière diapositive et du QR agrandi ont été décodées avec ZXing à huit tailles de fenêtre de 320 à 1 440 px de large. La cible est le formulaire HTTPS. Le lecteur a aussi décodé le QR embarqué dans le fichier autonome.
+- Deux contextes Chromium ont servi à tester la projection et le dépôt dans un registre isolé. Le QR ouvert par Q a mis le film en pause. L’arrivée d’un message fictif a affiché le village de Lohène et la catégorie de la demande. La fermeture a conservé la position dans le film. Le test n’utilise pas de caméra physique.
