@@ -110,7 +110,8 @@
   const participation = el('participer');
   const local = !!document.querySelector('meta[name="woote-serveur"]');
   const sitePublic = location.origin === 'https://algabah2004.github.io';
-  const accesDirect = local && (location.port === '8090' || location.protocol === 'https:');
+  const inviteJury = document.querySelector('meta[name="woote-jury"]');
+  const accesDirect = local && !inviteJury && (location.port === '8090' || location.protocol === 'https:');
   const portail = 'https://algabah2004.github.io/woote/jury.html';
   const imagePortail = el('projection-qr').querySelector('img').src;
   let depuis, suivi, controle, verification, lecture, enLigne=false, dernierNombre=0;
@@ -164,8 +165,7 @@
         lier(portail,imagePortail);
         for (const a of document.querySelectorAll('[data-bureau]')) {
           a.href = new URL('bureau.html?mairie=1',service.formulaire);
-          a.textContent = 'Accès mairie ↗';
-          a.title = 'Accès réservé aux agents de la mairie du jury';
+          a.title = 'Voir vos signalements dans la mairie du jury';
         }
       }
       if (!enLigne) etat('Séance ouverte · Prêt à recevoir',true);
@@ -177,7 +177,7 @@
       etat('Séance indisponible · Essai sur téléphone uniquement');
       if (sitePublic) for (const a of document.querySelectorAll('[data-bureau]')) {
         a.href = 'bureau.html?mairie=1';
-        a.textContent = 'Mairie de démonstration ↗';
+        a.title = 'Explorer les exemples sur cet appareil';
       }
     } finally { verification = false; }
   }
@@ -194,7 +194,9 @@
       controle = setInterval(connecter,30000);
     }
   }
-  if (location.protocol === 'file:' || (local && !accesDirect)) {
+  if (sitePublic || location.protocol === 'file:') {
+    for (const a of document.querySelectorAll('[data-bureau]')) a.href = portail + '?mairie=1';
+  } else if (local && !accesDirect && !inviteJury) {
     for (const a of document.querySelectorAll('[data-bureau]')) {
       a.href = 'http://localhost:8090/bureau.html?mairie=1';
       a.textContent = 'Mairie locale ↗';

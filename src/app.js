@@ -33,6 +33,7 @@ const QUI = { wo: 'chef', ff: 'berger', srr: 'vocal', fr: 'mere' }; // l'habitan
 const URGENCES = { haute: 'urgent', moyenne: 'à traiter vite' };
 
 const simulation = document.body.classList.contains('simulateur');
+const jury = !!document.querySelector('meta[name="woote-jury"]');
 const source = await ouvrirSource();
 // « fiche » est le village ouvert sur la carte ; « village » est celui du téléphone.
 const vue = { village: 'lohene', onglet: 'commune', fiche: null, appareil: 'appel', langue: 'wo', semaine: 5, appel: null, fin: null, fils: {}, echange: null, dernierVu: null, recadrer: 0 };
@@ -388,10 +389,14 @@ const VUES = {
     const c = chiffres(etat());
     const incompris = etat().messages.filter(m => m.aVerifier).length;
     if (enMairie() && !c.attendent) {
-      const texte = incompris ? (incompris === 1 ? 'Un message à classer' : incompris + ' messages à classer') : 'Aucune demande en cours';
-      return `${filtres()}<div class="vide-mairie${incompris === 1 ? ' unique' : ''}">
+      const premierEssai = jury && !etat().messages.length;
+      const texte = premierEssai ? 'À vous de tester' : incompris ? (incompris === 1 ? 'Un message à classer' : incompris + ' messages à classer') : 'Aucune demande en cours';
+      return `${filtres()}<div class="vide-mairie${incompris === 1 ? ' unique' : ''}${premierEssai ? ' premier-essai' : ''}">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 13a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H21L9 43v-8a6 6 0 0 1-2-5Z"/><path d="M15 20v4m6-10v15m6-12v9m6-7v4"/></svg>
-        <h2>${texte}</h2>${incompris ? '<button class="bouton doux" data-onglet="messages">Ouvrir les messages</button>'
+        <h2>${texte}</h2>${premierEssai ? `<p>Votre vocal apparaîtra ici et sur le poste de présentation.</p>
+            <a class="bouton fort" href="village.html" target="_blank" rel="noopener">Faire un signalement</a>
+            <a class="bouton doux" href="https://algabah2004.github.io/woote/bureau.html?mairie=1" target="_blank" rel="noopener">Explorer des exemples</a>`
+          : incompris ? '<button class="bouton doux" data-onglet="messages">Ouvrir les messages</button>'
           : '<p>Les signalements apparaîtront sur la carte. Consultez une fiche pour voir l’historique de l’eau dans un village.</p><button type="button" class="bouton doux" data-action="chercher-village">Choisir un village</button>'}
         </div>`;
     }
@@ -817,7 +822,7 @@ if (source.serveur) {
   $('mode').textContent = source.ia ? 'Connecté au serveur, tri par IA. ' : 'Connecté au serveur, tri par règles. ';
 
   source.surConnexion = (ok) => {
-    $('nature-vue').textContent = ok ? 'Connecté' : 'Hors ligne';
+    $('nature-vue').textContent = ok ? (jury ? 'Mes essais' : 'Connecté') : 'Hors ligne';
     $('nature-vue').classList.toggle('hors-ligne', !ok);
   };
   source.surConnexion(true);

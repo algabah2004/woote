@@ -238,3 +238,82 @@ test('Un vocal sans catégorie ni texte arrive à la mairie, même sans transcri
     assert.equal(etat.tickets.length, 0);
   }
 });
+
+test('le jury entre sans compte et traite ses alertes sans accès aux autres essais', async t => {
+  const posteJury = new WeakSet();
+  const invitation = 'jury.example.org';
+  const s = await lancer(t, {posteJury, invitation, motDePasse:undefined});
+  async function visiter(chemin) {
+    const r = await s.get(chemin);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.has('www-authenticate'), false);
+    assert.match(await r.text(), /name="woote-jury"/);
+    const cookie = r.headers.get('set-cookie');
+    assert.match(cookie,/^__Host-woote=[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Lax/);
+    return {cookie:cookie.split(';')[0]};
+  }
+  const a = await visiter('village.html');
+  const b = await visiter('bureau.html?mairie=1');
+  assert.notEqual(a.cookie,b.cookie);
+  const etat = async headers => (await (await s.get('api/etat',headers)).json()).etat;
+  const action = (headers, corps) => s.post('api/action', corps, headers);
+  const photo = 'data:image/jpeg;base64,/9j/2Q==';
+  const recu = await (await s.post('api/village',{...vocal, photo, texte:'Pas d’eau depuis cinq jours.'},a)).json();
+  const m = (await etat(a)).messages[0];
+  assert.equal(m.suite,recu.reference);
+  assert.equal((await etat(a)).villages.lohene.semaines[5],2);
+  for (const intrus of [b, {}, {authorization}, {cookie:'__Host-woote=mairie'}]) {
+    const vue = await etat(intrus);
+    assert.equal(vue.messages.length,0);
+    assert.equal(vue.tickets.length,0);
+    assert.equal(vue.villages.lohene.semaines[5],null);
+    for (const chemin of [m.photo,m.audio]) assert.equal((await s.get(chemin,intrus)).status,404);
+    for (const chemin of ['api/qr','api/projection']) assert.equal((await s.get(chemin,intrus)).status,403);
+    assert.equal((await action(intrus,{type:'statut',id:m.suite,statut:'transmis'})).status,403);
+  }
+  for (const chemin of [m.photo,m.audio]) assert.equal((await s.get(chemin,a)).status,200);
+  const autre = await (await s.post('api/village',{...vocal,texte:'Pas d’eau, deuxième essai'},b)).json();
+  assert.notEqual(autre.reference,m.suite);
+  const encore = await (await s.post('api/village',{...vocal,texte:'Pas d’eau'},a)).json();
+  assert.equal(encore.reference,m.suite);
+  assert.equal((await etat(a)).tickets[0].signalements,2);
+  for (const statut of ['transmis','a_confirmer']) {
+    const r = await action(a,{type:'statut',id:m.suite,statut});
+    assert.equal(r.status,200);
+    const reponse = await r.json();
+    assert.equal(reponse.etat.tickets.length,1);
+    assert.equal(reponse.resultat.ticket.statut,statut);
+    assert.doesNotMatch(JSON.stringify(reponse), /deuxième essai|groupe|__Host-woote/);
+    assert.equal((await (await s.get('api/village/'+recu.jeton,a)).json()).statut,statut);
+  }
+  assert.equal((await etat(b)).tickets[0].statut,'ouvert');
+  assert.equal((await action(a,{type:'confirmer',id:m.suite,oui:true})).status,403);
+  assert.equal((await s.post('api/village/'+recu.jeton,{confirme:true},a)).status,200);
+  assert.equal((await etat(a)).tickets[0].statut,'clos');
+  assert.equal((await action(a,{type:'message',texte:'piste coupée',village:'lohene'})).status,403);
+  // Le présentateur peut suivre les deux essais, même après une relance du serveur.
+  const bureau = await lancer(t,{dossier:s.dossier,invitation,posteJury:{has:()=>true},motDePasse:undefined});
+  assert.equal((await bureau.etat()).messages.length,3);
+  assert.equal((await bureau.etat()).tickets.length,2);
+  assert.equal((await bureau.get('api/qr')).status,200);
+  assert.equal((await bureau.get('api/projection')).status,200);
+  assert.doesNotMatch(await (await bureau.get('bureau.html')).text(),/name="woote-jury"/);
+});
+
+test('le classement manuel et les déclarations restent propres à chaque juré', async t => {
+  const s = await lancer(t, {posteJury:new WeakSet()});
+  const deposer = async (corps) => {
+    const r = await s.post('api/village',corps);
+    return {headers:{cookie:r.headers.get('set-cookie').split(';')[0]}, id:(await r.json()).reference};
+  };
+  const a = await deposer(vocal);
+  const b = await deposer({village:'lohene',texte:'Piste coupée'});
+  const correction = {type:'corriger',id:a.id,village:'lohene',nature:'piste'};
+  assert.equal((await s.post('api/action',correction,b.headers)).status,403);
+  const resultat = await (await s.post('api/action',correction,a.headers)).json();
+  assert.notEqual(resultat.resultat.ticket.id,b.id);
+  const c = await deposer({village:'lohene',texte:'Naissance ce matin'});
+  const declaration = {type:'acte',id:c.id};
+  assert.equal((await s.post('api/action',declaration,b.headers)).status,403);
+  assert.equal((await s.post('api/action',declaration,c.headers)).status,200);
+});

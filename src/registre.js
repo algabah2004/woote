@@ -120,8 +120,8 @@ function ajouterMessage(etat, message) {
 }
 
 // Le village annonce lui-même le retour de l'eau : sa coupure en cours passe « à confirmer ».
-function annoncerRetour(etat, village, maintenant) {
-  const t = ticketsOuverts(etat, 'eau').find((x) => x.village === village && ['sans_eau', 'panne_eau'].includes(x.type) && x.statut !== 'a_confirmer');
+function annoncerRetour(etat, village, maintenant, groupe) {
+  const t = ticketsOuverts(etat, 'eau').find((x) => x.groupe === groupe && x.village === village && ['sans_eau', 'panne_eau'].includes(x.type) && x.statut !== 'a_confirmer');
   if (!t) return null;
   t.statut = 'a_confirmer';
   t.suivi.push({ quand: maintenant, quoi: 'Le village signale le retour de l’eau' });
@@ -130,7 +130,7 @@ function annoncerRetour(etat, village, maintenant) {
 
 // Donne suite à une fiche : déclaration d'état civil, ticket, ou lecture par un agent.
 function traiter(etat, message, maintenant) {
-  const { fiche, canal } = message;
+  const { fiche, canal, groupe } = message;
   const lieu = nomVillage(fiche.village);
   message.aVerifier = !fiche.village || fiche.domaine === 'averifier';
   if (message.aVerifier) return { reponse: 'Message bien reçu. Un agent de la Mairie va le lire.' };
@@ -138,6 +138,7 @@ function traiter(etat, message, maintenant) {
   if (fiche.domaine === 'etatcivil') {
     const acte = {
       id: numero(etat, 'C'),
+      ...(groupe && { groupe }),
       domaine: 'etatcivil',
       type: fiche.type,
       libelle: fiche.libelle,
@@ -152,13 +153,14 @@ function traiter(etat, message, maintenant) {
   }
 
   if (fiche.type === 'eau_ok') {
-    message.suite = annoncerRetour(etat, fiche.village, maintenant) ?? 'Noté';
+    message.suite = annoncerRetour(etat, fiche.village, maintenant, groupe) ?? 'Noté';
     return { reponse: `Merci. La Mairie sait qu’il y a de l’eau à ${lieu}.` };
   }
 
   if (fiche.type === 'sans_eau' && fiche.jours) limiterSemaine(etat, fiche.village, fiche.jours);
 
-  const existant = ticketsOuverts(etat).find((t) => t.village === fiche.village && t.type === fiche.type);
+  // Deux jurés peuvent tester le même incident sans partager une fiche.
+  const existant = ticketsOuverts(etat).find((t) => t.groupe === groupe && t.village === fiche.village && t.type === fiche.type);
   if (existant) {
     existant.signalements += 1;
     if (RANG[fiche.urgence] < RANG[existant.urgence]) existant.urgence = fiche.urgence;
@@ -171,6 +173,7 @@ function traiter(etat, message, maintenant) {
 
   const ticket = {
     id: numero(etat, fiche.domaine === 'eau' ? 'E' : 'P'),
+    ...(groupe && { groupe }),
     village: fiche.village,
     domaine: fiche.domaine,
     type: fiche.type,
@@ -214,6 +217,7 @@ export function appliquer(etat, action, maintenant = Date.now()) {
     case 'fiche': {
       const canal = CANAUX.includes(action.canal) ? action.canal : 'message';
       const message = { id: numero(etat, 'M'), quand: maintenant, canal, fiche: action.fiche, aVerifier: false, suite: null };
+      if (action.groupe) message.groupe = action.groupe;
       ajouterMessage(etat, message);
       return { message, ...traiter(etat, message, maintenant) };
     }
@@ -274,6 +278,23 @@ export function appliquer(etat, action, maintenant = Date.now()) {
     default:
       return refuser('Action inconnue');
   }
+}
+
+// Reconstituer le baromètre depuis les seuls signalements visibles sur ce téléphone.
+// L'historique commun, y compris celui d'avant la séance, reste sur le poste du jury.
+export function etatEssai(etat, groupe, maintenant) {
+  const vue = etatVide();
+  for (const cle of ['messages', 'tickets', 'etatcivil']) {
+    vue[cle] = etat[cle].filter(x => x.groupe === groupe).map(({groupe, ...ligne}) => ligne);
+  }
+  for (const m of [...vue.messages].reverse()) {
+    const f = m.fiche;
+    if (f.type !== 'sans_eau' || !f.jours || !f.village) continue;
+    tournerSemaine(vue, m.quand);
+    limiterSemaine(vue, f.village, f.jours);
+  }
+  tournerSemaine(vue, maintenant);
+  return vue;
 }
 
 /** Le lundi, la semaine écoulée rejoint l'historique et le baromètre repart à vide (heure de Dakar = UTC). */

@@ -4,7 +4,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 141 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 144 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
@@ -53,3 +53,9 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 - Le tableau de bord déjà ouvert a affiché une coupure d’eau à Lohène, depuis trois jours, en priorité haute. L’agent a pu écouter le vocal et transmettre le dossier. La confirmation finale est venue du navigateur du village. Le registre de séance était vide avant et après cet essai.
 - Sur 40 dimensions de fenêtre, contrôle des débordements et de la position du micro et des deux sélecteurs. Dans les quatre modes de langue, dépôt de vocaux courts sans texte ni catégorie. Ce contrôle de transmission ne mesure pas la qualité de transcription des langues locales.
 - Sur une largeur de 390 pixels, les contrôles axe-core WCAG 2 A, AA et 2.1 AA n’ont identifié aucune violation sur le formulaire ni dans les deux sélecteurs. Cela reste un contrôle automatisé.
+
+## Mairie du jury sans compte
+
+- Un essai vocal dans Chromium sur un serveur de test isolé a permis de constater la réception chez le juré et sur le poste de présentation, la transcription en français, la lecture du vocal, la transmission, la réparation puis la confirmation côté village.
+- Les tests du serveur vérifient le cas de deux jurés qui signalent le même problème au même endroit. Chacun retrouve ses propres fiches. Les demandes de lecture de médias ou de changement de statut d’un autre juré sont refusées.
+- Contrôle du reçu et de la mairie sans données aux dimensions 320 × 568, 390 × 844, 768 × 1 024 et 1 366 × 810. Les boutons de passage entre les deux rôles sont visibles.

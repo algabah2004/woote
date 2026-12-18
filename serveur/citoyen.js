@@ -57,7 +57,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     return 'api/photo/' + id;
   }
 
-  async function deposer(corps) {
+  async function deposer(corps, groupe) {
     const { village, langue = 'fr', audio, consentementIA } = corps;
     const texte = nettoyer(corps.texte);
     if (!estVillage(village) || typeof langue !== 'string' || !/^(wo|ff|sr|se|fr|pulaar|wolof|sérère|sereer|français)$/i.test(langue)) {
@@ -91,7 +91,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       writeFileSync(fichier, son.octets, { flag: 'wx', mode: 0o600 });
     }
     try {
-      modifier({ type: 'fiche', canal: son ? 'message vocal' : 'message', fiche }, null, (copie, { message }) => {
+      modifier({ type: 'fiche', canal: son ? 'message vocal' : 'message', fiche, groupe }, null, (copie, { message }) => {
         copie.suivis ??= {};
         copie.suivis[empreinte(jeton)] = message.id;
         Object.assign(message, { transcription, resume, langue, photo: photo(corps.photo) });
@@ -122,7 +122,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     return recu;
   }
 
-  async function traiter(req, chemin) {
+  async function traiter(req, chemin, groupe) {
     const jeton = /^\/api\/village\/([a-f0-9]{64})$/.exec(chemin)?.[1];
     const apercu = chemin === '/api/village/transcription';
     if (!jeton && !apercu && chemin !== '/api/village') throw new Refus(404, 'Signalement introuvable.');
@@ -161,21 +161,22 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
         }
         return { texte: await transcrire(corps.audio) };
       }
-      return await deposer(corps);
+      return await deposer(corps, groupe);
     } finally {
       enCours--;
     }
   }
 
-  function ecouter(chemin, plage) {
+  function ecouter(chemin, plage, groupe) {
+    const visible = m => !groupe || m.groupe === groupe;
     const image = /^\/api\/photo\/([a-f0-9]{40})$/.exec(chemin)?.[1];
-    if (image && registre().etat.messages.some(m=>[m.photo,m.apres].includes(chemin.slice(1))) && existsSync(join(repertoire,image))) {
+    if (image && registre().etat.messages.some(m=>visible(m) && [m.photo,m.apres].includes(chemin.slice(1))) && existsSync(join(repertoire,image))) {
       const r = servirFlux(join(repertoire,image),'image/jpeg');
       r.entetes['cache-control'] = 'no-store';
       return r;
     }
     const id = /^\/api\/audio\/([a-f0-9]{40})$/.exec(chemin)?.[1];
-    const message = registre().etat.messages.find((m) => m.audio === chemin.slice(1));
+    const message = registre().etat.messages.find((m) => visible(m) && m.audio === chemin.slice(1));
     if (!id || !message || !existsSync(join(repertoire, id))) throw new Refus(404, 'Vocal introuvable.');
     return servirFlux(join(repertoire, id), message.typeAudio, plage);
   }

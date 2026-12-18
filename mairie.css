@@ -153,6 +153,13 @@ html[data-theme=sombre] .bureau-mairie {
 .raccourcis button:hover { background:#ffffff15; }
 .bureau-mairie .vide-mairie svg { stroke:var(--violet); }
 .bureau-mairie .vide-mairie .bouton { margin-top:14px; }
+.bureau-mairie .premier-essai .bouton { display:flex; width:fit-content; text-decoration:none; }
+@media (max-width:900px) and (max-height:760px) {
+  .bureau-mairie .premier-essai { padding:10px 0; }
+  .bureau-mairie .premier-essai svg { display:none; }
+  .bureau-mairie .premier-essai h2 { margin:0 0 6px; }
+  .bureau-mairie .premier-essai .bouton { min-height:44px; margin:8px auto 0; }
+}
 .bureau-mairie .choix,.bureau-mairie .invitation { background:var(--papier); color:var(--indigo); border-radius:18px; }
 .bureau-mairie .choix::backdrop,.bureau-mairie .invitation::backdrop { background:#09132790; }
 .bureau-mairie .navigation-mairie .glisse,.bureau-mairie .panneau .objet { display:none; }

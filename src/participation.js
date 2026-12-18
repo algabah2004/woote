@@ -1,15 +1,16 @@
 // Ne pas inviter un participant à scanner une adresse qui pointe vers son propre téléphone.
 const barre = document.getElementById('participation');
 if (barre) {
-  const distant = document.querySelector('meta[name="woote-serveur"]') && (location.protocol === 'https:' || location.port === '8090');
+  const jury = !!document.querySelector('meta[name="woote-jury"]');
+  const distant = !jury && document.querySelector('meta[name="woote-serveur"]') && (location.protocol === 'https:' || location.port === '8090');
   if (!distant) {
     const lien = document.createElement('a');
     lien.className = 'bouton fort';
     lien.href = 'village.html';
     lien.target = '_blank';
     lien.rel = 'noopener';
-    lien.textContent = 'Accès village';
-    lien.setAttribute('aria-label', 'Accès village dans un nouvel onglet');
+    lien.textContent = jury ? 'Signaler' : 'Accès village';
+    lien.setAttribute('aria-label', lien.textContent + ' dans un nouvel onglet');
     barre.append(lien);
   } else inviter();
 }
