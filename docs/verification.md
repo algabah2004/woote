@@ -59,3 +59,10 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 - Un essai vocal dans Chromium sur un serveur de test isolé a permis de constater la réception chez le juré et sur le poste de présentation, la transcription en français, la lecture du vocal, la transmission, la réparation puis la confirmation côté village.
 - Les tests du serveur vérifient le cas de deux jurés qui signalent le même problème au même endroit. Chacun retrouve ses propres fiches. Les demandes de lecture de médias ou de changement de statut d’un autre juré sont refusées.
 - Contrôle du reçu et de la mairie sans données aux dimensions 320 × 568, 390 × 844, 768 × 1 024 et 1 366 × 810. Les boutons de passage entre les deux rôles sont visibles.
+
+## Espace mairie sur téléphone
+
+- Dans Chromium, les vues du premier essai, des demandes, des messages et du bilan ont été contrôlées sur 40 dimensions de fenêtre, en portrait et paysage. Aucun débordement horizontal de la liste ou de la navigation n’a été observé.
+- Sur téléphone simulé, MapLibre se charge à l’ouverture de la carte. Le retour vers les demandes a été testé avec WebGL et avec la carte de secours. La recherche de village utilise les miniatures du fond Sentinel déjà présent sur la page.
+- Les contrôles axe-core WCAG 2 A, AA et 2.1 AA n’ont relevé aucune violation sur la première visite, la liste, les messages, le bilan et le choix du village, ni sur la liste en thème sombre. Le contrôle est automatisé et partiel.
+- Le diaporama se parcourt avec les flèches, les touches 1 à 8 ou la barre de progression. La touche Q interrompt la vidéo et affiche le QR. La version hors ligne se télécharge depuis le pied de page du site.

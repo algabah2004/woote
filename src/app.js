@@ -11,7 +11,7 @@ import { photo } from './photos.js?v=20261218b';
 import { TISSUS, habitant, objet } from './gens.js';
 import { glisser, petitEcran, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
-import { installer as installerConsole } from './console.js?v=20261218b';
+import { installer as installerConsole } from './console.js?v=20261218mobile';
 import { installer as installerOral } from './oral.js';
 import { ouvrirSource } from './source.js';
 
@@ -33,6 +33,7 @@ const QUI = { wo: 'chef', ff: 'berger', srr: 'vocal', fr: 'mere' }; // l'habitan
 const URGENCES = { haute: 'urgent', moyenne: 'à traiter vite' };
 
 const simulation = document.body.classList.contains('simulateur');
+const mobile = matchMedia('(max-width:900px), (max-height:500px)');
 const jury = !!document.querySelector('meta[name="woote-jury"]');
 const source = await ouvrirSource();
 // « fiche » est le village ouvert sur la carte ; « village » est celui du téléphone.
@@ -236,18 +237,18 @@ function souligner(texte, indices) {
   return texte.split(/(\s+)/).map((m) => (normaliser(m).split(' ').some((x) => x && mots.has(x)) ? `<mark>${html(m)}</mark>` : html(m))).join('');
 }
 
-function pieceJointe(message) {
+function pieceJointe(message, lecteur = false) {
   const local = !source.serveur && /^data:audio\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(message.audio);
   const audio = message.audio && (local || !/^(?:[a-z]+:|[\/]{2})/i.test(message.audio))
     ? `<audio controls preload="metadata" aria-label="Message vocal original" src="${html(message.audio)}"></audio>` : '';
-  const pieceAudio = audio && !message.aVerifier ? `<details><summary>Écouter le vocal original</summary>${audio}</details>` : audio;
+  const pieceAudio = audio && !lecteur && !message.aVerifier ? `<details data-cle="son-${message.id}"><summary>Écouter le vocal original</summary>${audio}</details>` : audio;
   const transcription = message.transcription && message.transcription !== message.fiche.texte
     ? `<p>Transcription · ${html(message.transcription)}</p>` : '';
   const resume = message.resume && message.resume !== message.fiche.texte
     ? `<p>Résumé · ${html(message.resume)}</p>` : '';
   const photos = [[message.photo,'Signalement'],[message.apres,'Après intervention']].map(([src,titre]) => {
     if (!src || !(source.serveur ? /^api\/photo\/[a-f0-9]{40}$/ : /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(src)) return '';
-    return `<details class="photo-suivi"><summary>${titre} · photo</summary><img loading="lazy" src="${html(src)}" alt="${titre}"></details>`;
+    return `<details class="photo-suivi" data-cle="photo-${message.id}-${titre}"><summary>${titre} · photo</summary><img loading="lazy" src="${html(src)}" alt="${titre}"></details>`;
   }).join('');
   return audio || transcription || resume || photos ? `<div class="piece">${pieceAudio}${transcription}${resume}${photos}</div>` : '';
 }
@@ -284,7 +285,7 @@ function rendreDernier() {
     LANGUES[m.langue === 'sr' ? 'srr' : m.langue]?.[0]].filter(Boolean).join(' · ');
   const compris = m.audio && !m.aVerifier;
   if (compris && f.type !== 'eau_ok') details.unshift(m.suite);
-  zone.className = 'dernier';
+  zone.className = m.aVerifier || !m.suite || f.type === 'eau_ok' ? 'dernier' : 'dernier classe';
   zone.innerHTML = `${habitant(QUI[f.village === vue.village ? vue.langue : langueDe(f.village)])}
     <div><p class="recu">${html(titre)}</p><p class="fort">${compris ? html(f.libelle) : f.methode === 'touches' ? html(f.texte) : `« ${souligner(f.texte, f.indices)} »`}</p>
     <p>${traitement ? 'Transcription en cours…' : compris ? html(details.filter(Boolean).join(' · ')) : m.aVerifier ? (m.audio ? 'Écoutez le vocal et choisissez une catégorie.' : 'Un agent doit vérifier la catégorie.') : `${f.methode === 'touches' ? '' : `<b>${html(f.libelle)}</b>${details.length ? ', ' : ''}`}${html(f.methode === 'touches' ? majuscule(details.filter((d) => !d.startsWith('depuis')).join(', ')) : details.join(', '))}`}</p>
@@ -298,6 +299,45 @@ const enMairie = () => document.body.classList.contains('serveur');
 const lienVillage = (id) => `<button type="button" class="lien" data-action="voir" data-village="${id}">${html(nomVillage(id))}</button>`;
 const signe = (x) => objet(besoin(x));
 
+// Sur téléphone, garder le vocal et la photo à portée de la fiche, sans
+// intercaler une seconde copie du message entre le titre et les actions.
+function boutonMessage(id) {
+  const m = etat().messages.find(m => m.suite === id);
+  if (!m) return '';
+  return `<button type="button" class="voir-message" data-action="message" data-id="${m.id}" aria-haspopup="dialog">
+    ${m.audio ? icone('lecture') + ' Vocal' : 'Message'}${m.photo ? ' + photo' : ''}</button>`;
+}
+const detailDemande = $('detail-demande');
+function ouvrirMessage(id) {
+  const m = etat().messages.find(m => m.id === id);
+  if (!m) return;
+  $('titre-detail').textContent = nomVillage(m.fiche.village);
+  const langue = LANGUES[m.langue === 'sr' ? 'srr' : m.langue]?.[0];
+  const titre = [m.suite, langue, depuis(m.quand)].filter(Boolean).join(' · ');
+  detailDemande.querySelector('div').innerHTML = `<small>${html(titre)}</small><p>${html(m.fiche.texte)}</p>${pieceJointe(m, true)}`;
+  detailDemande.showModal();
+  detailDemande.querySelector('audio')?.play().catch(() => {});
+}
+detailDemande.onclose = () => {
+  detailDemande.querySelector('audio')?.pause();
+  detailDemande.querySelector('div').replaceChildren();
+};
+detailDemande.onclick = e => {
+  if (e.target === detailDemande && e.clientY < detailDemande.getBoundingClientRect().top) detailDemande.close();
+};
+
+function suiviUnique(t) {
+  const message = etat().messages.find(m => m.suite === t.id);
+  const texte = message?.transcription || message?.fiche.texte;
+  const citation = texte && texte !== t.libelle && texte !== 'Message vocal à écouter';
+  return `<div class="suivi-unique">
+    ${citation ? `<blockquote>« ${html(texte)} »</blockquote>` : ''}
+    <h4>Suivi de la demande <span>${html(t.id)}</span></h4>
+    <ol>${t.suivi.map(x => `<li>${html(x.quoi)} <small>${depuis(x.quand)}</small></li>`).join('')}</ol>
+    ${jury && t.statut === 'a_confirmer' ? '<p>Revenez dans l’onglet du village pour confirmer la réparation.</p>' : ''}
+  </div>`;
+}
+
 function ligneTicket(t, plus = '') {
   const bouton = {
     ouvert: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="transmis">Transmettre</button>`,
@@ -307,11 +347,11 @@ function ligneTicket(t, plus = '') {
   }[t.statut];
   const n = ETAPES[t.statut], presse = t.urgence === 'haute' && n < 3;
   if (enMairie() && !vue.fiche) {
-    return `<li data-domaine="${t.domaine}" data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}">
+    return `<li data-domaine="${t.domaine}" data-nature="${html(t.type)}" data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}">
       <div><small class="etat-demande">${presse ? '<span class="urgent">Urgent</span>' : ''}${html(STATUTS[t.statut])} · ${depuis(t.ouvertLe)}</small>
       <h3>${lienVillage(t.village)}</h3>
       <p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div>
-      <div class="pied">${bouton}</div>${plus}</li>`;
+      <div class="pied">${boutonMessage(t.id)}${bouton}</div>${plus}</li>`;
   }
   return `<li data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}">${signe(t)}<div>${vue.fiche ? '' : `<h3>${lienVillage(t.village)}</h3>`}<p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div><div class="pied">${presse ? '<span class="urgent">Urgent</span>' : ''}${bouton}</div>${plus}
     ${vue.fiche ? `<div class="pas" role="img" aria-label="Étape ${n} sur 4">${[1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="fait"' : ''}></i>`).join('')}</div><details data-cle="${t.id}"><summary>${STATUTS[t.statut]}${icone('bas')}</summary><ol>${t.suivi.map((x) => `<li>${html(x.quoi)}<span>${depuis(x.quand)}</span></li>`).join('')}</ol><small>Ticket ${t.id}${t.signalements > 1 ? `, signalé ${t.signalements} fois` : ''}</small></details>` : ''}</li>`;
@@ -321,7 +361,7 @@ const liste = (elements, vide) => (elements.length ? `<ul class="tickets">${elem
 
 const jourMois = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const ligneActe = (a) => `<li data-domaine="etatcivil" data-village="${a.village}" data-fiche="${a.id}" data-pas="${a.statut === 'declare' ? 2 : 1}">${signe(a)}<div>${vue.fiche ? '' : `<h3>${lienVillage(a.village)}</h3>`}<p>${html(a.libelle)}${a.statut === 'declare' ? '' : `, avant le ${jourMois(a.rappelAvant)}`}</p></div>
-  <div class="pied">${a.statut === 'declare' ? '<span>Déclaré</span>' : `<button type="button" class="bouton doux" data-action="acte" data-id="${a.id}">Déclaré</button>`}</div></li>`;
+  <div class="pied">${vue.fiche ? '' : boutonMessage(a.id)}${a.statut === 'declare' ? '<span>Déclaré</span>' : `<button type="button" class="bouton doux" data-action="acte" data-id="${a.id}">Déclaré</button>`}</div></li>`;
 
 // La fiche d'un village, ouverte depuis la carte : ce qu'il a demandé, et son eau sur six semaines.
 function ficheVillage(id) {
@@ -390,11 +430,16 @@ const VUES = {
     const incompris = etat().messages.filter(m => m.aVerifier).length;
     if (enMairie() && !c.attendent) {
       const premierEssai = jury && !etat().messages.length;
-      const texte = premierEssai ? 'À vous de tester' : incompris ? (incompris === 1 ? 'Un message à classer' : incompris + ' messages à classer') : 'Aucune demande en cours';
+      const resolu = jury && !incompris && etat().tickets.find(t => t.statut === 'clos' && t.id === etat().messages[0]?.suite);
+      if (resolu) return `<div class="vide-mairie confirme-village">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15 24 6 6 12-13"/></svg>
+        <h2>Réparation confirmée</h2><p>Le village de ${html(nomVillage(resolu.village))} a confirmé la résolution de la demande ${resolu.id}.</p>
+        <button class="bouton doux" data-action="voir" data-village="${resolu.village}">Voir l’historique</button></div>`;
+      const texte = premierEssai ? 'Votre première alerte' : incompris ? (incompris === 1 ? 'Un message à classer' : incompris + ' messages à classer') : 'Aucune demande en cours';
       return `${filtres()}<div class="vide-mairie${incompris === 1 ? ' unique' : ''}${premierEssai ? ' premier-essai' : ''}">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 13a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H21L9 43v-8a6 6 0 0 1-2-5Z"/><path d="M15 20v4m6-10v15m6-12v9m6-7v4"/></svg>
-        <h2>${texte}</h2>${premierEssai ? `<p>Votre vocal apparaîtra ici et sur le poste de présentation.</p>
-            <a class="bouton fort" href="village.html" target="_blank" rel="noopener">Faire un signalement</a>
+        ${premierEssai ? $('illustration-village').innerHTML : '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 13a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H21L9 43v-8a6 6 0 0 1-2-5Z"/><path d="M15 20v4m6-10v15m6-12v9m6-7v4"/></svg>'}
+        <h2>${texte}</h2>${premierEssai ? `<p>Envoyez un vocal depuis le village. Retrouvez ici l’alerte créée par Woote et suivez son traitement.</p>
+            <a class="bouton fort" href="village.html" target="_blank" rel="noopener">${icone('micro')}Faire un signalement</a>
             <a class="bouton doux" href="https://algabah2004.github.io/woote/bureau.html?mairie=1" target="_blank" rel="noopener">Explorer des exemples</a>`
           : incompris ? '<button class="bouton doux" data-onglet="messages">Ouvrir les messages</button>'
           : '<p>Les signalements apparaîtront sur la carte. Consultez une fiche pour voir l’historique de l’eau dans un village.</p><button type="button" class="bouton doux" data-action="chercher-village">Choisir un village</button>'}
@@ -408,7 +453,8 @@ const VUES = {
     return `${filtres()}<div class="entete-liste">
       <h2>${n ? `${compte(n)} village${n > 1 ? 's' : ''} concerné${n > 1 ? 's' : ''}` : 'Aucune demande'}</h2>
       ${enMairie() ? commandesSuivi([...tickets, ...actes]) : ''}</div>
-      ${liste([...retenus.map((t) => ligneTicket(t)), ...annonces.map(ligneActe)], enMairie() ? 'Aucun résultat pour ce filtre.' : 'Aucune demande en cours.')}`;
+      ${liste([...retenus.map((t) => ligneTicket(t)), ...annonces.map(ligneActe)], enMairie() ? 'Aucun résultat pour ce filtre.' : 'Aucune demande en cours.')}
+      ${enMairie() && tickets.length === 1 && !actes.length && retenus.length ? suiviUnique(retenus[0]) : ''}`;
   },
   eau() {
     const c = chiffres(etat());
@@ -433,7 +479,7 @@ const VUES = {
   messages() {
     const options = (paires, choisi) => paires.map(([v, l]) => `<option value="${v}"${v === choisi ? ' selected' : ''}>${html(l)}</option>`).join('');
     const tous = [...etat().messages].sort((a, b) => Number(b.aVerifier) - Number(a.aVerifier)).slice(0, 60);
-    const lignes = tous.map((m) => `<li data-fiche="m${m.id}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
+    const lignes = tous.map((m) => `<li data-fiche="m${m.id}" data-village="${html(m.fiche.village)}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
       <div class="heure-message">${enAnalyse(m) ? '<span>Transcription…</span>' : m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
       ${pieceJointe(m)}
       ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}</li>`);
@@ -501,20 +547,26 @@ function fermerDernier() {
 function voirVillage(id) {
   if (!id && !vue.fiche) return;
   if (id && enMairie() && document.body.classList.contains('sans-panneau')) plier('panneau', false);
-  if (enMairie() && document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
   vue.fiche = id || null;
   if (id) fermerDernier();
   rendreMairie();
   $('defilement').scrollTop = 0;
 }
 
+function actualiserNavigation() {
+  const section = !simulation && document.body.classList.contains('sans-panneau') ? 'carte'
+    : vue.onglet in FILTRES ? 'commune' : vue.onglet;
+  for (const b of $('onglets').querySelectorAll('button')) {
+    if ((b.dataset.onglet || b.dataset.section) === section) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
+}
+
 const noteMode = $('note-mode');
 function rendreMairie() {
   const aClasser = etat().messages.filter((m) => m.aVerifier).length;
   if (!$('onglets').childElementCount) $('onglets').innerHTML = `<i class="glisse" aria-hidden="true"></i>${Object.entries(ONGLETS).map(([k, l]) => `<button type="button" data-onglet="${k}"><span>${l}</span><em hidden></em></button>`).join('')}`;
-  for (const b of $('onglets').querySelectorAll('button')) {
-    if (b.dataset.onglet === (vue.onglet in FILTRES ? 'commune' : vue.onglet)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-  }
+  actualiserNavigation();
   const aLire = $('onglets').querySelector('[data-onglet="messages"] em');
   aLire.hidden = !aClasser;
   aLire.textContent = aClasser;
@@ -584,22 +636,35 @@ document.body.insertAdjacentHTML('afterbegin', TISSUS);
 $('langues').innerHTML = Object.entries(LANGUES).map(([k, [l]]) => `<button type="button" data-langue="${k}">${l}</button>`).join('');
 $('langues').onclick = (e) => { const l = e.target.dataset.langue; if (l) { vue.langue = l; rendreTelephone(); } };
 
-// Choisir un village : une galerie de vraies photos.
+// Le téléphone recadre la mosaïque Sentinel déjà utilisée par le bandeau.
+// Les coordonnées sont celles du fond de secours de carte.js, à un zoom de 10×.
+function vignette(v) {
+  if (!mobile.matches || simulation) return photo(v.lon, v.lat, v.batiments);
+  const position = u => (u * 10 - 0.5) * 100 / 9;
+  const x = position((v.lon + 16.215) / .158);
+  const y = position((14.007 - v.lat) / .161);
+  return `<i class="vue" aria-hidden="true" style="background-position:${x}% ${y}%"></i>`;
+}
 let suiteChoix = null;
-// Chargées d'avance, pour que la galerie s'ouvre déjà remplie.
 function choisir(suite) {
   suiteChoix = suite;
   $('chercher').value = '';
   $('vignettes').innerHTML = [...VILLAGES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((v) => {
     const x = parPriorite(etat(), enAttente(etat(), v.id).filter((y) => y.statut))[0];
-    return `<button type="button" data-village="${v.id}" >${photo(v.lon, v.lat, v.batiments)}<b>${html(v.nom)}</b>${x ? `<span>${html(x.libelle)}</span>` : ''}</button>`;
+    return `<button type="button" data-village="${v.id}">${vignette(v)}<b>${html(v.nom)}</b>${x ? `<span>${html(x.libelle)}</span>` : ''}</button>`;
   }).join('');
+  $('aucun-village').hidden = true;
+  $('vignettes').scrollTop = 0;
   $('choix').showModal();
   $('chercher').focus({preventScroll:true});
 }
 $('choisir').onclick = () => choisir((id) => { choisirVillage(id); carte?.montrerVillage(id); });
 $('vignettes').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('choix').close(); suiteChoix(b.dataset.village); } };
-$('chercher').oninput = () => { const t = normaliser($('chercher').value); for (const b of $('vignettes').children) b.hidden = !normaliser(nomVillage(b.dataset.village)).includes(t); };
+$('chercher').oninput = () => {
+  const t = normaliser($('chercher').value);
+  for (const b of $('vignettes').children) b.hidden = !normaliser(nomVillage(b.dataset.village)).includes(t);
+  $('aucun-village').hidden = !!$('vignettes').querySelector('button:not([hidden])');
+};
 $('chercher').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vignettes').querySelector('button:not([hidden])')?.click(); } };
 $('fermer-choix').onclick = () => $('choix').close();
 $('choix').onclick = (e) => { if (e.target === $('choix')) $('choix').close(); };
@@ -655,7 +720,6 @@ $('dernier').onclick = (e) => {
   if (e.target.closest('#classer-dernier')) {
     ouvrirOnglet('messages');
     montrer('mairie');
-    if (enMairie() && poignee.offsetHeight) etendreSuivi(true);
     $('contenu').querySelector('[name="nature"]')?.focus({ preventScroll: true });
   }
   if (e.target.closest('#fermer-dernier')) fermerDernier();
@@ -671,6 +735,7 @@ $('contenu').onclick = (e) => {
   const b = e.target.closest('button[data-action]');
   if (!b) return;
   const { action, id, statut, village } = b.dataset;
+  if (action === 'message') return ouvrirMessage(id);
   if (action === 'chercher-village') { choisir(voirVillage); return; }
   if (action === 'priorite') {
     ouvrirOnglet('commune', b.dataset.etat);
@@ -752,7 +817,6 @@ $('outils').onclick = (e) => {
 // Les panneaux se replient ensemble, et celui de la Mairie s'élargit en tirant son bord : la carte prend la place libre.
 const plie = (cote) => document.body.classList.contains(`sans-${cote}`);
 function plier(cote, oui) {
-  if (cote === 'panneau' && oui) etendreSuivi(false);
   if (plie(cote) === oui) return;
   document.body.classList.toggle(`sans-${cote}`, oui);
   $(cote).inert = oui;
@@ -761,24 +825,11 @@ function plier(cote, oui) {
   seule.title = oui ? 'Rouvrir le registre' : 'Agrandir la carte';
   seule.setAttribute('aria-label', seule.title);
   if (simulation) { vue.recadrer++; rendreCarte(); }
+  else if (cote === 'panneau') {
+    actualiserNavigation();
+    actualiserAtlas();
+  }
 }
-const poignee = $('agrandir-suivi');
-function etendreSuivi(oui) {
-  document.body.classList.toggle('suivi-ouvert', oui);
-  poignee.setAttribute('aria-expanded', String(oui));
-  document.querySelector('.atlas').inert = oui && !!poignee.offsetHeight;
-  poignee.setAttribute('aria-label', oui ? 'Afficher la carte' : 'Agrandir le suivi');
-}
-poignee.onclick = () => etendreSuivi(poignee.getAttribute('aria-expanded') !== 'true');
-let departSuivi;
-poignee.onpointerdown = e => { departSuivi = e.clientY; poignee.setPointerCapture(e.pointerId); };
-poignee.onpointerup = e => {
-  if (Math.abs(e.clientY - departSuivi) < 20) return;
-  etendreSuivi(e.clientY < departSuivi);
-  const ignorerClic = clic => clic.stopImmediatePropagation();
-  poignee.addEventListener('click', ignorerClic, { once:true, capture:true });
-  setTimeout(() => poignee.removeEventListener('click', ignorerClic, true), 250);
-};
 const bureau = () => document.body.classList.contains('bureau-mairie');
 const elargir = (px) => {
   const largeurMax = innerWidth - (bureau() ? $('onglets').offsetWidth + 320 : 640);
@@ -805,13 +856,11 @@ $('fonds').onclick = (e) => {
   for (const x of $('fonds').querySelectorAll('[data-fond]')) presse(x, x === b);
 };
 addEventListener('resize', () => {
-  if (!poignee.offsetHeight && document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
   placerGlisse();
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open]') || simulation) return;
   if (plie('panneau')) plier('panneau',false);
-  else if (document.body.classList.contains('suivi-ouvert')) etendreSuivi(false);
   else if (vue.fiche) voirVillage(null);
   else carte?.cadrer();
 });
@@ -844,7 +893,6 @@ source.surChangement = () => {
   rendreMairie();
   const id = message?.fiche.village;
   if (nouveau && id && parId[id] && document.body.dataset.mode === 'essai') {
-    if (!$('contenu').contains(document.activeElement)) etendreSuivi(false);
     if (!carte) villageEnAttente = id;
     else { carte.montrerVillage(id); carte.onde(id, false); }
   }
@@ -896,4 +944,12 @@ async function ouvrirCarte() {
     console.error('Chargement de la carte', erreur);
   }
 }
-requestAnimationFrame(() => setTimeout(ouvrirCarte, 0));
+// Tant que la liste occupe l'écran, le téléphone n'a besoin que de l'aperçu.
+let ouvertureAtlas;
+function actualiserAtlas() {
+  const visible = simulation || !mobile.matches || plie('panneau');
+  document.querySelector('.atlas').inert = !visible;
+  if (visible) ouvertureAtlas ??= ouvrirCarte();
+}
+mobile.addEventListener('change', actualiserAtlas);
+requestAnimationFrame(actualiserAtlas);

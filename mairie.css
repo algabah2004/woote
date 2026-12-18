@@ -67,9 +67,11 @@ html[data-theme=sombre] .bureau-mairie {
   font-weight:530; border-radius:8px; padding:11px 12px; color:#ced9ef; position:relative;
 }
 .bureau-mairie .navigation-mairie button:hover { background:#ffffff16; color:white; }
-.bureau-mairie:not(.sans-panneau) .navigation-mairie:not(:has(.selection)) [aria-current],
-.bureau-mairie:not(.sans-panneau) .navigation-mairie .selection,
-.bureau-mairie.sans-panneau .navigation-mairie [data-section=carte] { background:#2254d5; color:white; font-weight:680; }
+@media (min-width:901px) and (min-height:501px) {
+  .bureau-mairie:not(.sans-panneau) .navigation-mairie:not(:has(.selection)) [aria-current],
+  .bureau-mairie:not(.sans-panneau) .navigation-mairie .selection,
+  .bureau-mairie.sans-panneau .navigation-mairie [data-section=carte] { background:#2254d5; color:white; font-weight:680; }
+}
 .bureau-mairie .navigation-mairie em { color:inherit; font-size:13px; margin-left:auto; background:transparent; min-width:0; }
 .bureau-mairie .navigation-mairie [data-onglet=messages] em { color:var(--accent); }
 .bureau-mairie .navigation-mairie button:focus-visible { outline-color:var(--accent); }
@@ -154,12 +156,6 @@ html[data-theme=sombre] .bureau-mairie {
 .bureau-mairie .vide-mairie svg { stroke:var(--violet); }
 .bureau-mairie .vide-mairie .bouton { margin-top:14px; }
 .bureau-mairie .premier-essai .bouton { display:flex; width:fit-content; text-decoration:none; }
-@media (max-width:900px) and (max-height:760px) {
-  .bureau-mairie .premier-essai { padding:10px 0; }
-  .bureau-mairie .premier-essai svg { display:none; }
-  .bureau-mairie .premier-essai h2 { margin:0 0 6px; }
-  .bureau-mairie .premier-essai .bouton { min-height:44px; margin:8px auto 0; }
-}
 .bureau-mairie .choix,.bureau-mairie .invitation { background:var(--papier); color:var(--indigo); border-radius:18px; }
 .bureau-mairie .choix::backdrop,.bureau-mairie .invitation::backdrop { background:#09132790; }
 .bureau-mairie .navigation-mairie .glisse,.bureau-mairie .panneau .objet { display:none; }
@@ -335,51 +331,6 @@ html[data-theme=sombre] .bureau-mairie {
   .jour-mairie { display:none; }
   .territoire-mairie { margin-right:auto; }
 }
-@media (max-width:900px), (max-height:500px) {
-  .bureau-mairie { --barre:56px; --rail:0px; --bas:calc(62px + env(safe-area-inset-bottom)); --gouttiere:16px; }
-  .bureau-mairie .navigation-mairie {
-    inset:auto 0 0; width:100%; flex-direction:row; align-items:stretch;
-    height:var(--bas); gap:2px; overflow:hidden; padding:4px 4px calc(4px + env(safe-area-inset-bottom));
-  }
-  .bureau-mairie .navigation-mairie button { min-height:0; flex:1; padding:1px; gap:4px; font-size:clamp(10px,2.85vw,13px); }
-  .bureau-mairie .navigation-mairie em { top:1px; right:3px; }
-  .bureau-mairie .navigation-mairie [data-onglet=commune] em { display:none; }
-  .bureau-mairie .entete-carte { gap:9px; padding:0 12px; }
-  .bureau-mairie .entete-carte>a { font-size:22px; gap:4px; }
-  .bureau-mairie .entete-carte>a svg { width:23px; }
-  .bureau-mairie .panneau { border:0; }
-  .bureau-mairie .mairie-titre { display:grid; padding:0 var(--gouttiere) 10px; gap:6px; }
-  .bureau-mairie .mairie-titre h2 { font-size:22px; }
-  .bureau-mairie:not(.suivi-ouvert) .resume-mairie { display:none; }
-  .bureau-mairie .outils-registre { padding-bottom:4px; }
-  .bureau-mairie .outils-registre label { height:39px; }
-  .bureau-mairie .outils-registre input[type=search] { font-size:16px; }
-  .bureau-mairie .imprimer-bilan { min-height:34px; }
-  .bureau-mairie .filtres { margin-bottom:5px; }
-  .bureau-mairie .filtres button:nth-child(n) { min-height:40px; }
-  .bureau-mairie .tickets>li { padding-block:13px; }
-  .bureau-mairie .panneau #defilement { border-radius:0; }
-}
-@media (max-width:680px) {
-  .territoire-mairie { display:none; }
-  .bureau-mairie .entete-carte>a { margin-right:auto; }
-  .bureau-mairie #participation .bouton { min-height:36px; font-size:13px; padding-inline:9px; }
-  .bureau-mairie #nature-vue { font-size:0; gap:0; }
-}
-@media (max-width:360px) {
-  .bureau-mairie { --gouttiere:12px; }
-  .bureau-mairie .entete-carte { padding-inline:8px; gap:6px; }
-  .bureau-mairie .mairie-titre h2 { font-size:18px; }
-  .bureau-mairie .navigation-mairie em { right:1px; }
-}
-@media screen and (min-width:540px) and (max-height:500px) {
-  .bureau-mairie { --bas:calc(48px + env(safe-area-inset-bottom)); --barre:46px; --gouttiere:13px; }
-  .bureau-mairie .navigation-mairie button { flex-direction:row; font-size:12px; }
-  .bureau-mairie .mairie-titre { padding-block:8px 4px; }
-  .bureau-mairie .mairie-titre h2 { font-size:19px; }
-  .bureau-mairie .entete-carte [data-theme-toggle] { height:34px; }
-  .bureau-mairie #participation .bouton { min-height:34px; }
-}
 #rapport-commune { display:none; }
 @media print {
   .navigation-mairie,.outils-registre,.compteur-resultats,body:has(#rapport-commune) > :not(#rapport-commune) { display:none !important; }
@@ -433,63 +384,6 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   .bureau-mairie .imprimer-bilan { padding-inline:8px; }
 }
 
-@media screen and (max-width:900px),screen and (max-height:500px) {
-  .bureau-mairie .scene { --dessous:var(--bas); --fiche:clamp(144px,calc(40dvh - var(--dessus)),46dvh); }
-  .bureau-mairie .scene .navigation-mairie { top:auto; bottom:0; padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right)); }
-  .bureau-mairie .scene .panneau {
-    inset:calc(var(--dessus) + var(--fiche) - 10px) 0 var(--dessous); width:auto; transform:none; height:auto; padding:0;
-    border-radius:14px 14px 0 0; box-shadow:0 -3px 16px #07122729;
-  }
-  .bureau-mairie .atlas { inset:var(--dessus) 0 auto; height:var(--fiche); --marge-carte:10px; }
-  .bureau-mairie.sans-panneau .atlas { inset:var(--dessus) 0 var(--dessous); height:auto; }
-  .bureau-mairie.suivi-ouvert .scene .panneau { top:var(--dessus); border-radius:0; }
-  .bureau-mairie.suivi-ouvert .scene .atlas { visibility:hidden; }
-  .bureau-mairie .scene .panneau #agrandir-suivi { display:grid; height:28px; touch-action:none; }
-  .bureau-mairie #agrandir-suivi i { background:var(--doux); width:45px; opacity:.55; }
-  .bureau-mairie .scene .panneau .largeur { display:none; }
-  .bureau-mairie .scene .entete-carte { padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right)); }
-  .bureau-mairie .scene .panneau .filtres { padding-inline:0; }
-  .bureau-mairie .scene .panneau .mairie-titre h2 { font-size:clamp(18px,4.9vw,25px); }
-  .bureau-mairie .scene #defilement { overscroll-behavior:contain; scroll-padding-block:8px 24px; }
-  .bureau-mairie .scene .panneau .mairie-titre,.bureau-mairie .scene .panneau .outils-registre { flex:none; }
-  .bureau-mairie .scene .entete-carte [data-theme-toggle] { flex:none; }
-  .bureau-mairie .scene .panneau .outils-registre input { font-size:16px; }
-  .bureau-mairie .scene .panneau .tickets .pied button { min-height:42px; }
-  .bureau-mairie.sans-panneau .scene .panneau { translate:0 110%; }
-}
-@media screen and (min-width:540px) and (max-height:500px),screen and (min-width:680px) and (max-width:900px) and (min-aspect-ratio:6/5) {
-  .bureau-mairie .scene { --liste:min(52vw,450px); }
-  .bureau-mairie .scene .panneau,.bureau-mairie.suivi-ouvert .scene .panneau {
-    inset:var(--dessus) auto var(--dessous) 0; width:var(--liste); border-radius:0; padding-left:env(safe-area-inset-left);
-  }
-  .bureau-mairie .scene .atlas { inset:var(--dessus) 0 var(--dessous) var(--liste); height:auto; visibility:visible; }
-  .bureau-mairie.sans-panneau .scene .atlas { left:0; }
-  .bureau-mairie .scene .panneau #agrandir-suivi { display:none; }
-  .bureau-mairie .scene .panneau .mairie-titre { padding-block:10px; }
-  .bureau-mairie.sans-panneau .scene .panneau { translate:-110% 0; }
-}
-@media screen and (max-height:500px) and (min-width:540px) {
-  .bureau-mairie .scene .panneau .mairie-titre { padding-block:4px; }
-  .bureau-mairie .scene .panneau:has(.outils-registre:not([hidden])) .mairie-titre { position:static; display:none; }
-  .bureau-mairie .scene .panneau .outils-registre { padding:7px var(--gouttiere) 4px; }
-  .bureau-mairie .scene .panneau .filtres { margin-bottom:4px; }
-  .bureau-mairie .scene .panneau .filtres button:nth-child(n) { min-height:37px; padding-block:6px; }
-  .bureau-mairie .scene .panneau .tickets>li { padding-block:9px; }
-}
-@media screen and (max-height:680px) and (max-width:539px) {
-  .bureau-mairie .scene { --fiche:clamp(142px,26dvh,178px); }
-  .bureau-mairie .scene .panneau #agrandir-suivi { height:24px; }
-  .bureau-mairie .scene .panneau .mairie-titre { padding-bottom:6px; }
-  .bureau-mairie .panneau .imprimer-bilan { min-height:32px; }
-  .bureau-mairie .scene .panneau .outils-registre label { height:36px; }
-  .bureau-mairie:not(.suivi-ouvert) .scene .panneau .outils-registre input::placeholder { font-size:14px; }
-}
-@media screen and (max-height:480px) and (max-width:539px) {
-  .bureau-mairie .scene { --fiche:0px; }
-  .bureau-mairie:not(.sans-panneau) .atlas,.bureau-mairie .scene .panneau #agrandir-suivi { display:none; }
-  .bureau-mairie .scene .panneau { top:var(--dessus); }
-  .bureau-mairie .scene .panneau .mairie-titre { padding-top:6px; }
-}
 @media screen and (min-width:901px) and (min-height:501px) and (max-height:640px) {
   .bureau-mairie .mairie-titre { padding-block:12px 10px; }
   .bureau-mairie .navigation-mairie { gap:3px; padding-block:12px; }
@@ -528,3 +422,207 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
 .atlas[aria-busy=true] .outils button[data-outil]:not([data-outil=chercher],[data-outil=seule]),
 .atlas[aria-busy=true] :is(.fonds,.legende-mairie) { display:none!important; }
 .atlas[aria-busy=true] .etat-carte { bottom:auto; top:50%; transform:translateY(-50%); max-width:calc(100% - 82px); font-size:14px; }
+
+/* Au téléphone, la liste et la carte ont chacune leur écran. */
+#apercu-commune,.commandes-registre,.nombre-mobile,.voir-message,.titre-mobile,.suivi-unique { display:none; }
+.bureau-mairie .vide-mairie .icone { stroke:none; fill:currentColor; width:21px; height:21px; }
+.bureau-mairie .vide-mairie .village-voix { color:var(--indigo); width:min(95%,278px); height:auto; stroke:none; }
+.bureau-mairie .mairie-titre .titre-long { color:inherit; font:inherit; }
+#detail-demande {
+  inset:auto 0 0; margin:0 auto; width:min(100%,540px); max-height:88dvh;
+  padding:18px 22px max(24px,env(safe-area-inset-bottom)); color:var(--indigo);
+  background:var(--papier); border:none; border-radius:24px 24px 0 0;
+  overflow-wrap:anywhere; overscroll-behavior:contain;
+}
+#detail-demande::backdrop { background:#05122c99; }
+#detail-demande form { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+#detail-demande form h2 { font:740 24px/1.16 var(--titre); letter-spacing:-.035em; }
+#detail-demande .fermer { width:44px; height:44px; background:var(--surface); }
+#detail-demande small { color:var(--doux); }
+#detail-demande p { font-size:17px; line-height:1.5; margin-top:16px; }
+#detail-demande summary { min-height:44px; color:var(--violet); }
+#aucun-village { margin:14px 20px; color:var(--doux); }
+.bureau-mairie .vignettes .vue:empty { aspect-ratio:1; background-image:url(medias/commune-mobile.webp); background-size:1000% 1000%; }
+
+@media screen and (max-width:900px), screen and (max-height:500px) {
+  .bureau-mairie { --rail:0px; --barre:58px; --bas:calc(68px + env(safe-area-inset-bottom)); --gouttiere:clamp(15px,4.7vw,28px); }
+  .bureau-mairie .scene { --dessous:var(--bas); background:var(--encre); }
+  .bureau-mairie .scene .entete-carte {
+    padding-inline:max(var(--gouttiere),env(safe-area-inset-left)) max(var(--gouttiere),env(safe-area-inset-right));
+    gap:10px; border:0;
+  }
+  .bureau-mairie .entete-carte [data-theme-toggle] { flex:none; background:none; height:44px; width:44px; }
+  .bureau-mairie .entete-carte>a { margin-right:auto; font-size:23px; gap:6px; }
+  .bureau-mairie:not(.sans-panneau):has(.panneau.premier) #nature-vue { font-size:13px; gap:6px; }
+  .bureau-mairie #participation { flex:none; }
+  .bureau-mairie #participation .bouton { min-height:40px; border-radius:11px; padding:0 13px; font-size:14px; }
+  .bureau-mairie .territoire-mairie { display:none; }
+  .bureau-mairie .scene .navigation-mairie {
+    inset:auto 0 0; width:100%; height:var(--bas); flex-direction:row; align-items:stretch; overflow:hidden;
+    padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));
+    gap:0; border-top:1px solid var(--trait); background:var(--papier);
+  }
+  .bureau-mairie .scene .navigation-mairie [data-section=villages],
+  .bureau-mairie .scene .navigation-mairie [data-onglet=commune] em { display:none; }
+  .bureau-mairie .entete-carte>a svg { width:23px; }
+  .bureau-mairie .scene .panneau { border:0; }
+  .bureau-mairie .panneau .filtres { margin-bottom:5px; }
+  .bureau-mairie .outils-registre input[type=search] { font-size:16px; }
+  .bureau-mairie .scene .mairie-titre { gap:6px; }
+  .bureau-mairie .scene .navigation-mairie button {
+    min-height:0; flex:1; padding:1px; color:var(--doux); background:none; border-radius:0; font:600 clamp(12px,3.2vw,14px)/1.2 var(--titre);
+    flex-direction:column; justify-content:center; gap:5px;
+  }
+  .bureau-mairie .scene .navigation-mairie button svg { width:23px; height:23px; }
+  .bureau-mairie .scene .navigation-mairie [data-onglet=messages] em {
+    background:var(--alerte); color:var(--papier); border-radius:14px; font:700 11px/17px var(--titre);
+    padding:0 5px; min-width:17px; top:5px; left:calc(50% + 7px); right:auto;
+  }
+  .bureau-mairie:not(.sans-panneau) .scene .navigation-mairie [aria-current],
+  .bureau-mairie.sans-panneau .scene .navigation-mairie [data-section=carte] { color:var(--violet); font-weight:760; }
+  .bureau-mairie:not(.sans-panneau) .scene .navigation-mairie [aria-current]::before,
+  .bureau-mairie.sans-panneau .scene .navigation-mairie [data-section=carte]::before {
+    content:''; position:absolute; inset:0 22% auto; height:3px; background:currentColor; border-radius:0 0 4px 4px;
+  }
+  .bureau-mairie .scene .panneau,.bureau-mairie .scene .atlas {
+    inset:var(--dessus) 0 var(--dessous); width:auto; height:auto; padding:0; border-radius:0; box-shadow:none;
+  }
+  .bureau-mairie .scene .atlas { --marge-carte:10px; }
+  .bureau-mairie:not(.sans-panneau) .scene .atlas { visibility:hidden; background:none; }
+  .bureau-mairie.sans-panneau .scene .panneau { translate:0 100%; }
+  .bureau-mairie .scene .panneau .largeur { display:none; }
+  .bureau-mairie .scene #defilement { overscroll-behavior:contain; scroll-padding-block:8px 24px; }
+  .bureau-mairie .scene .panneau .mairie-titre,.bureau-mairie .scene .panneau .outils-registre { flex:none; }
+  .bureau-mairie .scene .panneau .mairie-titre { padding:12px var(--gouttiere); min-height:68px; background:var(--papier); }
+  .bureau-mairie .scene .panneau .mairie-titre h2 { display:flex; align-items:center; gap:10px; font-size:clamp(24px,6.8vw,32px); }
+  .bureau-mairie .panneau:not([data-page=assistant]) .imprimer-bilan,
+  .bureau-mairie .panneau .resume-mairie,.bureau-mairie .panneau .dernier.classe,
+  .bureau-mairie .panneau:not(.recherche-active) .outils-registre,
+  .bureau-mairie .panneau:not(.filtres-actifs) :is(.filtres,.entete-liste) { display:none; }
+  .bureau-mairie .panneau .imprimer-bilan { min-height:44px; align-self:center; border-radius:12px; }
+  .bureau-mairie .panneau .outils-registre { padding-bottom:12px; }
+  .bureau-mairie .panneau .outils-registre label { border-radius:12px; height:46px; background:var(--surface); border:0; }
+  .bureau-mairie .titre-mobile { display:inline; color:inherit; font:inherit; }
+  .bureau-mairie .titre-long { display:none; }
+  .bureau-mairie .nombre-mobile { display:inline-block; border-radius:9px; background:var(--surface); color:var(--doux); padding:3px 8px; font:700 15px/1.3 var(--titre); letter-spacing:0; }
+  .commandes-registre { display:flex; gap:6px; }
+  .commandes-registre button { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--trait); border-radius:14px; }
+  .commandes-registre [aria-expanded=true] { background:var(--lilas); color:var(--violet); border-color:currentColor; }
+  .bureau-mairie .panneau .filtres button:nth-child(n),.bureau-mairie .panneau .tri-suivi select { min-height:44px; }
+  .bureau-mairie .panneau .tri-suivi select { font-size:16px; }
+  .bureau-mairie :where(.panneau[data-page=commune]:not(.recherche-active):not(.filtres-actifs)) #apercu-commune {
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+    width:100%; height:clamp(94px,14dvh,142px); flex:none; color:#fff;
+    background:linear-gradient(180deg,var(--encre),transparent 60%),linear-gradient(90deg,#091932f7 0%,#091932c4 34%,#0919322b 84%),url(medias/commune-mobile.webp) 1% 34% / 210% auto;
+    padding:0 var(--gouttiere) 12px; position:relative; gap:5px; text-align:left;
+  }
+  #apercu-commune strong { font:750 clamp(21px,6.7vw,38px)/1.1 var(--titre); letter-spacing:-.04em; }
+  #apercu-commune span { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; }
+  #apercu-commune svg { width:18px; height:18px; stroke:currentColor; stroke-width:2; fill:none; }
+  #apercu-commune i {
+    position:absolute; left:80%; top:42%; background:var(--accent); width:18px; height:18px; border-radius:50%;
+    border:3px solid white; box-shadow:0 0 0 9px #ffc45255,0 0 0 20px #ffc4522b,0 1px 12px #101d3999;
+  }
+  #apercu-commune::after { content:''; position:absolute; inset:auto 0 0; height:16px; background:var(--papier); border-radius:18px 18px 0 0; }
+  .bureau-mairie .scene .panneau:where([data-page=commune]:not(.filtres-actifs):not(.recherche-active)) .mairie-titre { padding-top:0; min-height:58px; }
+  .bureau-mairie .scene .panneau .tickets>li { padding:16px 0; gap:9px 12px; align-items:start; }
+  .bureau-mairie .scene .panneau .tickets>li:first-child { padding-top:5px; }
+  .bureau-mairie .scene .panneau .tickets>li:has(>.outil-mairie) { grid-template-columns:44px minmax(0,1fr); }
+  .bureau-mairie .scene .tickets>li>.outil-mairie { display:block; width:44px; height:44px; padding:10px; border-radius:14px; }
+  .bureau-mairie .scene .tickets h3 { font:750 19px/1.25 var(--titre); letter-spacing:-.03em; }
+  .bureau-mairie .scene .tickets h3 .lien { font:inherit; letter-spacing:inherit; }
+  .bureau-mairie .scene .tickets p { font-size:15px; line-height:1.4; }
+  .bureau-mairie .scene .etat-demande { font:560 13px/1.35 var(--titre); gap:8px; margin-bottom:4px; }
+  .bureau-mairie .scene .tickets .urgent { display:inline-flex; align-items:center; gap:5px; }
+  .bureau-mairie .scene .tickets .urgent::before { content:''; width:7px; height:7px; border-radius:100%; background:currentColor; }
+  .bureau-mairie .suivi-unique { display:block; margin:18px 0 0; }
+  .bureau-mairie .tickets:has(li[hidden]) + .suivi-unique { display:none; }
+  .suivi-unique blockquote { margin:0 0 22px; border-radius:14px; padding:15px 17px; font-size:16px; line-height:1.45; background:var(--surface); overflow-wrap:anywhere; }
+  .suivi-unique h4 { display:flex; justify-content:space-between; align-items:center; font:700 17px/1.3 var(--titre); letter-spacing:-.02em; }
+  .suivi-unique h4 span { color:var(--doux); font-size:14px; font-weight:550; }
+  .suivi-unique ol { padding:0; list-style:none; margin-top:14px; }
+  .suivi-unique li { font-size:15px; position:relative; padding:0 0 14px 24px; line-height:1.4; }
+  .suivi-unique li::before { content:''; position:absolute; left:2px; top:6px; background:var(--violet); width:9px; height:9px; border-radius:50%; }
+  .suivi-unique li:not(:last-child)::after { content:''; position:absolute; left:6px; top:19px; height:calc(100% - 16px); border-left:1px solid var(--trait); }
+  .suivi-unique li small { display:block; color:var(--doux); font-size:13px; }
+  .suivi-unique p { color:var(--violet); font-size:15px; font-weight:600; }
+  .bureau-mairie .scene .tickets>li:has(>.outil-mairie) .pied { grid-column:2; max-width:none; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; }
+  .bureau-mairie .scene .panneau .tickets .pied button { min-height:44px; }
+  .bureau-mairie .scene .panneau .tickets .pied .bouton { padding-inline:14px; font-size:15px; border-radius:12px; }
+  .bureau-mairie .scene .tickets .pied .voir-message { display:inline-flex; align-items:center; gap:7px; color:var(--violet); padding-inline:0; font-weight:660; }
+  .bureau-mairie .scene .tickets .pied .voir-message svg { width:15px; }
+  .bureau-mairie .panneau .attente-village { max-width:130px; font-size:14px; }
+  .bureau-mairie .scene .tickets [data-pas="1"] .pied .bouton { background:var(--fond-actif); color:var(--texte-actif); }
+  .bureau-mairie .scene #contenu[data-ecran=messages] .tickets>li { grid-template-columns:minmax(0,1fr); }
+  .bureau-mairie .scene .tickets .heure-message { grid-row:1; display:flex; justify-content:space-between; }
+  .bureau-mairie .scene #contenu[data-ecran=messages] .tickets h3 { font:650 17px/1.38 var(--titre); letter-spacing:-.015em; }
+  .bureau-mairie .panneau .piece summary { min-height:44px; color:var(--violet); font-weight:650; }
+  .bureau-mairie .panneau .classer select { min-width:100%; border:1px solid var(--trait); background-color:var(--surface); padding-inline:12px; appearance:auto; }
+  .bureau-mairie .panneau .classer button { min-height:46px; font-size:16px; }
+  .bureau-mairie .choix { width:100%; max-width:600px; border-radius:22px 22px 0 0; margin:auto auto 0; }
+  .bureau-mairie .choix input { min-height:46px; font-size:16px; background:var(--surface); color:var(--indigo); border-radius:12px; }
+  .bureau-mairie .choix .fermer { width:44px; height:44px; }
+  .bureau-mairie .vignettes { display:flex; flex-direction:column; gap:0; padding:0 18px max(20px,env(safe-area-inset-bottom)); }
+  .bureau-mairie .vignettes button {
+    grid-template-columns:48px 1fr auto; align-items:center; align-content:center; flex:none;
+    gap:3px 10px; min-height:72px; padding-block:8px; border-bottom:1px solid var(--trait); border-radius:0;
+  }
+  .bureau-mairie .vignettes .vue { width:48px; height:48px; border-radius:12px; margin:0; }
+  .bureau-mairie .vignettes button:has(span) .vue { grid-row:1/3; }
+  .bureau-mairie .vignettes span { grid-column:2; color:var(--violet); }
+  .bureau-mairie .vignettes button::after {
+    content:''; grid-column:3; grid-row:1; width:7px; height:7px; rotate:45deg;
+    border-right:2px solid var(--doux); border-top:2px solid var(--doux); margin-right:6px;
+  }
+  .bureau-mairie .panneau .retour { min-height:44px; padding:0 0 8px; font-size:15px; }
+  .bureau-mairie .scene .panneau .tickets .lien { position:relative; }
+  .bureau-mairie .scene .panneau .tickets .lien::before { content:''; position:absolute; inset:-9px -6px; }
+  .bureau-mairie .scene .panneau .dernier .fermer { width:44px; height:44px; }
+  .bureau-mairie .scene .panneau .dernier .recu { padding-right:36px; }
+  .bureau-mairie .scene .panneau.premier .mairie-titre,.bureau-mairie .panneau.premier .filtres { display:none; }
+  .bureau-mairie:not(.sans-panneau):has(.panneau.premier) #participation { display:none; }
+  .bureau-mairie .panneau.premier #defilement { display:flex; flex-direction:column; }
+  .bureau-mairie .panneau.premier #contenu { margin-block:auto; flex:none; padding-block:18px; }
+  .bureau-mairie .scene .premier-essai { padding:0; max-width:360px; }
+
+  .bureau-mairie .scene #contenu .premier-essai h2 { font:760 clamp(25px,6.9vw,32px)/1.2 var(--titre); margin:18px auto 10px; letter-spacing:-.045em; }
+  .bureau-mairie .scene .premier-essai p { max-width:32ch; margin:auto; font-size:16px; line-height:1.5; text-wrap:pretty; }
+  .bureau-mairie .scene .premier-essai .bouton { min-height:52px; border-radius:15px; width:100%; font-size:16px; margin:24px auto 0; gap:8px; }
+  .bureau-mairie .scene .premier-essai .bouton.doux { background:none; margin-top:4px; color:var(--violet); }
+  .bureau-mairie .scene .premier-essai .bouton.doux::after { content:'→'; }
+}
+@media screen and (max-width:394px) {
+  .bureau-mairie #nature-vue { font-size:0; gap:0; }
+}
+@media screen and (max-width:380px) {
+  .bureau-mairie .scene .entete-carte { padding-inline:12px; gap:5px; }
+  .bureau-mairie .entete-carte>a { gap:4px; font-size:21px; }
+  .bureau-mairie #participation .bouton { font-size:13px; padding-inline:10px; }
+  .bureau-mairie .scene .tickets>li:has(>.outil-mairie) .pied { grid-column:1/-1; }
+  .bureau-mairie .scene .tickets .pied .voir-message { padding-left:8px; }
+}
+@media screen and (max-height:670px) and (max-width:900px) {
+  .bureau-mairie .scene .panneau .premier-essai>svg { width:172px; }
+  .bureau-mairie .scene #contenu .premier-essai h2 { margin-block:10px 6px; }
+  .bureau-mairie .scene .premier-essai p { font-size:15px; }
+  .bureau-mairie .scene .premier-essai .bouton { margin-top:15px; min-height:48px; }
+}
+@media screen and (max-height:500px) {
+  .bureau-mairie { --bas:calc(48px + env(safe-area-inset-bottom)); --barre:46px; }
+  .bureau-mairie .scene #apercu-commune { display:none; }
+  .bureau-mairie .scene .panneau .mairie-titre { padding-block:4px; min-height:50px; }
+  .bureau-mairie .scene .navigation-mairie button { flex-direction:row; }
+  .bureau-mairie .scene .navigation-mairie [data-onglet=messages] em { left:auto; right:0; top:1px; }
+  .bureau-mairie .scene .navigation-mairie button svg { width:17px; height:17px; }
+  .bureau-mairie .scene .entete-carte { gap:6px; }
+  .bureau-mairie .entete-carte>a { font-size:20px; gap:5px; }
+  .bureau-mairie .scene .panneau.premier #contenu { padding-block:10px; }
+  .bureau-mairie .scene .premier-essai>svg { display:none; }
+}
+@media screen and (max-width:470px) and (max-height:500px) {
+  .bureau-mairie .scene .navigation-mairie button { flex-direction:column; font-size:11px; gap:3px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #detail-demande[open] { animation:message-entrant .22s var(--ease-out); }
+  @keyframes message-entrant { from { transform:translateY(30px); opacity:0; } }
+}

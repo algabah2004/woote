@@ -42,8 +42,7 @@ nav{bottom:0;height:var(--bas);padding-bottom:env(safe-area-inset-bottom)}
 button{justify-content:center;gap:.5em;min-height:44px;min-width:44px}
 .commandes button,.fleches button,dialog form button{border-radius:100vw;font-weight:650}
 .commandes button,.fleches button{background:#101d39b8;border:1px solid #ffffff5e;min-height:max(44px,2.7em);min-width:max(44px,2.7em)}
-#sommaire,#inviter{padding-inline:1em}
-#inviter{background:var(--or);color:var(--encre);border-color:var(--or)}
+#inviter{padding-inline:1em;background:var(--or);color:var(--encre);border-color:var(--or)}
 .fleches button{min-height:max(46px,3em);min-width:max(46px,3em)}
 .fleches #suivante:enabled{background:var(--or);border-color:var(--or);color:var(--encre)}
 .repere{font-variant-numeric:tabular-nums;font-size:1.05em;letter-spacing:.01em;white-space:nowrap}
@@ -116,8 +115,8 @@ figcaption{position:absolute;bottom:var(--bas);left:5%;right:5%;font-size:max(12
 .secours button{margin:auto}
 .impression{display:none}
 .choix,.liens{display:flex;gap:.7em;flex-wrap:wrap}
-#agrandir-qr,.choix button,.liens a,#imprimer{font-size:.77em;line-height:1.25;padding:.85em 1.18em;border:1px solid currentColor;font-weight:710;border-radius:99px;text-decoration:none}
-.choix [aria-pressed=true],#imprimer{color:white;background:var(--bleu);border-color:var(--bleu)}
+#agrandir-qr,.choix button,.liens a{font-size:.77em;line-height:1.25;padding:.85em 1.18em;border:1px solid currentColor;font-weight:710;border-radius:99px;text-decoration:none}
+.choix [aria-pressed=true]{color:white;background:var(--bleu);border-color:var(--bleu)}
 .resultat{font-weight:700;min-height:2.75em;font-size:.88em;max-width:24em;color:var(--bleu)}
 .territoire{background:var(--bleu)}
 .territoire h2{font-size:1.65em}
@@ -138,12 +137,7 @@ dialog{width:min(94%,530px);color:var(--encre);background:var(--papier);max-heig
 dialog::backdrop{background:rgb(4 12 26/.78)}
 dialog form{justify-content:space-between;margin-bottom:12px}
 dialog h2{font-size:30px}
-#chapitres button{width:100%;text-align:left;justify-content:flex-start;gap:1em;padding:0 10px;border-radius:6px}
-#chapitres button span{font-variant-numeric:tabular-nums;color:var(--bleu)}
-#chapitres button[aria-current]{background:#dce7ff;font-weight:700}
 dialog p{font-size:14px;margin:14px 0}
-dialog details{margin-top:20px}
-#imprimer{font-size:15px}
 @media (prefers-reduced-motion:no-preference) {
   #progression button::after{transition:background-color 200ms ease,opacity 200ms ease}
   button,.liens a{transition:transform 150ms var(--ease-out),background-color 150ms ease}
@@ -159,7 +153,7 @@ dialog details{margin-top:20px}
   #inviter:hover,#agrandir-qr:hover{background:#ffd982}
   .commandes button:hover,.fleches button:enabled:hover{background:#2254d5}
   #progression button:hover::after{opacity:1}
-  #chapitres button:hover,.choix button:hover{background:#dce7ff;color:var(--encre)}
+  .choix button:hover{background:#dce7ff;color:var(--encre)}
   .liens a:hover{filter:brightness(1.1)}
 }
 @media (max-aspect-ratio:6/5) {
@@ -170,7 +164,6 @@ dialog details{margin-top:20px}
   #ecran #progression button[aria-current]::after{background:var(--or)}
   .commandes button{border-color:transparent;background:none}
   .commandes,.fleches{gap:4px}
-  #sommaire{padding-inline:.4em}
   #progression{position:static;transform:none;width:35%;gap:2px}
   #progression button{padding:0}
   #projection{height:calc(100% - var(--haut) - var(--bas));position:relative;top:var(--haut)}
@@ -211,7 +204,7 @@ dialog details{margin-top:20px}
   .choix svg:not(#carte){width:1.1em}
   .resultat{font-size:.95em}
   .territoire figure{height:36cqh;background-image:linear-gradient(#101d39c9,#101d39c9),url(medias/satellite-large.jpg);background-size:cover}
-  .territoire figcaption{font-size:11px;max-width:28%;right:1%;padding:.5em}
+  .territoire figcaption{font-size:12px;max-width:95%;right:2.5%;padding:.5em;border-radius:6px}
   #carte{max-height:36cqh}
   .territoire h2{font-size:1.6em}
   .territoire h2 span{display:inline;font-size:1.3em}
@@ -221,7 +214,6 @@ dialog details{margin-top:20px}
   .equipe{font-size:max(14px,.76em)}
 }
 @media (max-width:469px) {
-  #sommaire span{display:none}
   .repere{font-size:14px}
   .choix button{padding:.65em .8em;font-size:13px}
 }
@@ -267,7 +259,6 @@ dialog details{margin-top:20px}
   .film video{display:block!important}
   .film h2{font-size:2.3cqw}
 }
-dialog .copie {display:inline-flex;align-items:center;font-size:15px;font-weight:700;margin:8px 12px;min-height:44px;color:inherit;text-underline-offset:4px}
 
 /* Le QR reste net sur le projecteur et immobile pendant toute la lecture. */
 .pilote{display:grid;grid-template-columns:57% 43%;align-items:center}
@@ -309,12 +300,7 @@ a[data-formulaire]:not(.qr){font-size:max(14px,.67em);font-weight:610;color:#e2e
   .instructions{transition:transform 250ms var(--ease-out)}
 }
 @media (max-width:1100px){
-  #inviter span{display:none}
-  #inviter{padding:0}
-}
-@media (max-width:900px){
-  #sommaire span{display:none}
-  #sommaire{padding:0}
+  #inviter{padding-inline:14px;font-size:14px}
 }
 @media (max-aspect-ratio:6/5){
   .pilote{display:flex;flex-direction:column;justify-content:safe center;padding:1.8cqh var(--gouttiere);gap:1.6cqh}

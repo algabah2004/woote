@@ -13,6 +13,11 @@ const chemins = {
   etatcivil: 'M5 3h14v18H5ZM9 7h6m-6 5h6m-6 5h3',
   pannes: 'M3 21V9l9-6 9 6v12ZM9 21v-8h6v8M11 9h2',
   trouver: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  filtrer: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
+  sante: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  piste: 'M8 3 3 21M16 3l5 18M12 3v3m0 5v2m0 5v3',
+  ecole: 'M2 9 12 4l10 5-10 5ZM6 12v5l6 3 6-3v-5m4-3v7',
+  lumiere: 'M9 21h6m-6-4c0-4-4-4-4-8a7 7 0 0 1 14 0c0 4-4 4-4 8z',
 };
 const icone = nom => `<svg viewBox="0 0 24 24" aria-hidden="true" class="outil-mairie"><path d="${chemins[nom]}"/></svg>`;
 const nettoyer = valeur => valeur.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '').trim();
@@ -86,7 +91,6 @@ export function installer({ etat, ouvrirOnglet }) {
   const contenu = document.getElementById('contenu');
   const panneau = document.getElementById('panneau');
   const defilement = document.getElementById('defilement');
-  const poignee = document.getElementById('agrandir-suivi');
   const seule = document.querySelector('[data-outil="seule"]');
   const replie = () => document.body.classList.contains('sans-panneau');
   document.body.classList.add('bureau-mairie');
@@ -112,11 +116,11 @@ export function installer({ etat, ouvrirOnglet }) {
   legende.className = 'legende-mairie';
   legende.innerHTML = '<span>Urgence</span><span>Demande</span><span>Village</span><span class="groupes">Villages groupés</span>';
   document.getElementById('fonds').after(legende);
+  document.getElementById('apercu-commune').onclick = () => seule.click();
   barre.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.section === 'carte') {
-      if (poignee.getAttribute('aria-expanded') === 'true') poignee.click();
       seule.click();
       return;
     }
@@ -125,7 +129,6 @@ export function installer({ etat, ouvrirOnglet }) {
       document.querySelector('[data-outil="chercher"]').click();
       return;
     }
-    if (poignee.offsetHeight && poignee.getAttribute('aria-expanded') === 'false') poignee.click();
   });
 
   const outils = document.createElement('div');
@@ -135,7 +138,14 @@ export function installer({ etat, ouvrirOnglet }) {
   defilement.before(outils);
   const champ = outils.querySelector('input');
   const imprimerBilan = outils.querySelector('button');
-  panneau.querySelector('.mairie-titre').append(imprimerBilan);
+  const titre = panneau.querySelector('.mairie-titre');
+  const commandes = document.createElement('div');
+  commandes.className = 'commandes-registre';
+  commandes.innerHTML = `<button type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="recherche-registre">${icone('trouver')}</button>
+    <button type="button" aria-label="Filtrer les demandes" aria-expanded="false" aria-controls="contenu">${icone('filtrer')}</button>`;
+  const [rechercher, filtres] = commandes.children;
+  outils.id = 'recherche-registre';
+  titre.append(imprimerBilan,commandes);
   const compteur = document.createElement('p');
   compteur.className = 'compteur-resultats';
   compteur.setAttribute('role','status');
@@ -148,11 +158,31 @@ export function installer({ etat, ouvrirOnglet }) {
       ligne.hidden = !mots.every(mot => texte.includes(mot));
     }
     const n = lignes.filter(l => !l.hidden).length;
+    const compte = titre.querySelector('.nombre-mobile');
+    if (compte) compte.textContent = n;
     compteur.hidden = !lignes.length || !champ.value.trim();
     compteur.textContent = n ? n + (n > 1 ? ' résultats' : ' résultat') : 'Aucun résultat dans cette liste.';
     if (!compteur.hidden) defilement.scrollTop = 0;
   };
   champ.addEventListener('input', filtrer);
+  function recherche(visible) {
+    panneau.classList.toggle('recherche-active', visible);
+    rechercher.setAttribute('aria-expanded', String(visible));
+    if (visible) champ.focus();
+    else { champ.value = ''; filtrer(); }
+  }
+  function montrerFiltres(visible) {
+    panneau.classList.toggle('filtres-actifs', visible);
+    filtres.setAttribute('aria-expanded', String(visible));
+  }
+  rechercher.onclick = () => recherche(!panneau.classList.contains('recherche-active'));
+  champ.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && rechercher.offsetWidth) { e.stopPropagation(); recherche(false); rechercher.focus(); }
+  });
+  filtres.onclick = () => {
+    montrerFiltres(!panneau.classList.contains('filtres-actifs'));
+    defilement.scrollTop = 0;
+  };
   const zone = document.getElementById('carte');
   // Le lien entre fiche et géographie reste visible au survol comme au clavier.
   let cible;
@@ -184,7 +214,10 @@ export function installer({ etat, ouvrirOnglet }) {
     reperer(null);
     const vue = contenu.dataset.ecran;
     const nom = {messages:'Messages reçus', assistant:'Bilan et analyse', eau:'Accès à l’eau', pannes:'Équipements', etatcivil:'État civil', commune:'Suivi des demandes'};
-    panneau.querySelector('.mairie-titre h2').textContent = nom[vue] || 'Fiche du village';
+    const rubrique = titre.querySelector('h2');
+    const court = {commune:'Demandes',messages:'Messages',assistant:'Bilan'};
+    if (court[vue]) rubrique.innerHTML = `<span class="titre-long">${nom[vue]}</span><span class="titre-mobile">${court[vue]}</span>`;
+    else rubrique.textContent = nom[vue] || 'Fiche du village';
     panneau.dataset.page = vue;
     const ouverts = ticketsOuverts(etat());
     const urgence = ouverts.filter(t => t.urgence === 'haute' && t.statut !== 'a_confirmer').length;
@@ -197,16 +230,37 @@ export function installer({ etat, ouvrirOnglet }) {
     etiquette();
     for (const ligne of contenu.querySelectorAll('li[data-domaine]')) {
       if (!ligne.querySelector('.outil-mairie') && !ligne.querySelector('.pas')) {
-        ligne.insertAdjacentHTML('afterbegin', icone(ligne.dataset.domaine));
+        const nature = ligne.dataset.nature;
+        ligne.insertAdjacentHTML('afterbegin', icone(Object.hasOwn(chemins,nature) ? nature : ligne.dataset.domaine));
       }
     }
-    if (vue !== precedent) champ.value = '';
+    if (vue !== precedent) {
+      recherche(false);
+      montrerFiltres(false);
+    }
     precedent = vue;
     champ.parentElement.hidden = !contenu.querySelector('.tickets > li');
     outils.hidden = champ.parentElement.hidden;
     if (champ.parentElement.hidden) champ.value = '';
-    filtrer();
     const c = chiffres(etat());
+    const total = c.ouverts + c.actes;
+    const premier = !!contenu.querySelector('.premier-essai');
+    panneau.classList.toggle('premier', premier);
+    const parService = !!contenu.querySelector('.filtres');
+    const tri = contenu.querySelector('#tri-suivi');
+    const avecFiltre = parService && (vue !== 'commune' || (tri && tri.value !== 'tout'));
+    rechercher.hidden = outils.hidden || contenu.querySelectorAll('.tickets > li').length < 2;
+    if (rechercher.hidden && panneau.classList.contains('recherche-active')) recherche(false);
+    filtres.hidden = !parService || (total < 2 && !avecFiltre);
+    if (filtres.hidden) montrerFiltres(false);
+    commandes.hidden = filtres.hidden && rechercher.hidden;
+    if (avecFiltre) montrerFiltres(true);
+    if (vue === 'commune' && total) {
+      const compte = document.createElement('span');
+      compte.className = 'nombre-mobile';
+      rubrique.append(compte);
+    }
+    filtrer();
     barre.querySelector('[data-onglet="commune"] em').textContent = c.ouverts + c.actes;
     barre.querySelector('[data-onglet="commune"] em').hidden = !(c.ouverts + c.actes);
     barre.querySelector('[data-section="villages"]').classList.toggle('selection', !nom[vue]);

@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="maplibre/maplibre-gl.css">
 <script src="src/theme.js"></script>
 <link rel="stylesheet" href="style.css?v=20261218b">
-<link rel="stylesheet" href="mairie.css?v=20261218jury">
+<link rel="stylesheet" href="mairie.css?v=20261218mobile">
 <link rel="stylesheet" href="oral.css">
 <link rel="stylesheet" href="theme.css">
-<link rel="modulepreload" href="src/app.js?v=20261218jury">
-<link rel="modulepreload" href="src/console.js?v=20261218b">
+<link rel="modulepreload" href="src/app.js?v=20261218mobile">
+<link rel="modulepreload" href="src/console.js?v=20261218mobile">
 <link rel="modulepreload" href="src/oral.js">
 <link rel="modulepreload" href="src/villages.js">
 <link rel="modulepreload" href="src/tri.js">
@@ -124,7 +124,10 @@
   </div>
   <section class="panneau" id="panneau" aria-label="À la Mairie">
     <div class="largeur" id="largeur" role="separator" aria-valuenow="50" aria-controls="panneau" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"></div>
-    <button id="agrandir-suivi" aria-controls="defilement" aria-expanded="false" aria-label="Agrandir le suivi"><i></i></button>
+    <button type="button" id="apercu-commune" aria-label="Voir les villages sur la carte de Ndiédieng">
+      <strong>Mairie de Ndiédieng</strong><span>Carte des 24 villages <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <i aria-hidden="true"></i>
+    </button>
     <header class="mairie-titre"><div><small>Commune de Ndiédieng</small><h2>Suivi des demandes</h2></div><span id="nature-vue">Simulation</span></header>
     <nav class="onglets" id="onglets" aria-label="Rubriques de la Mairie"></nav>
     <div id="defilement">
@@ -141,12 +144,34 @@
 
 <dialog class="choix" id="choix" aria-labelledby="choix-titre">
   <header><h2 id="choix-titre">Quel village ?</h2><input type="search" id="chercher" placeholder="Chercher un nom" aria-label="Chercher un village" autocomplete="off"><button type="button" class="fermer" id="fermer-choix" data-icone="fermer" aria-label="Fermer"></button></header>
+  <p id="aucun-village" hidden role="status">Aucun village trouvé. Essayez un autre nom.</p>
   <div class="vignettes" id="vignettes"></div>
 </dialog>
 
 <div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>
 <noscript><style>#ouverture,main{display:none!important}</style>Activez JavaScript pour ouvrir la mairie.</noscript>
-<script type="module" src="src/app.js?v=20261218jury"></script>
+<template id="illustration-village">
+  <svg class="village-voix" viewBox="0 0 300 132" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="108" cy="66" r="43" fill="#ffc452" stroke="none"/>
+    <path d="M29 104Q81 88 143 101T274 99M34 110q50-9 87-3t61 4q44-11 78-5M160 118l-22-2m54-1 34-5" stroke="currentColor" opacity=".38"/>
+    <g fill="var(--papier)" stroke="currentColor" stroke-width="2">
+      <path d="M49 82v21q20-4 44-3V82M43 82q13-8 28-24 11 13 28 23-25 8-56 1Z"/>
+      <path d="M58 82l13-24-4 24m11 0-7-24 16 23M71 59v-5" stroke-width="1.4"/>
+      <path d="M89 79v22q24-1 49 4V79m-56 0q20-13 31-29 13 19 32 29-32 8-63 0Z"/>
+      <path d="M95 79l18-29-8 30m11 0-3-30 15 30m-15-30v-5" stroke-width="1.4"/>
+      <path d="M66 100V90h9v9m31 2V88h11v13m10-13h5v6h-5z" fill="currentColor"/>
+      <path d="M189 105c15-6 16-15 15-24l-3-17-14-11-14-3-11-14 16 10 9 3-5-15 9 15 12 7 2-14-10-18 13 14 6-20-2 22 1 12 13-14 2-12 2 13-11 15 17-5 15-15-10 17 15-3-19 7-16 8c-5 10-4 32 9 38l-13-1-9 4-6-3z"/>
+      <path d="M162 38q-14-2-7-9-3-7 8-8 4-8 15-4 2-10 16-6 6-8 17-5 8-5 19 3 14-3 16 7 14-1 15 7 11 4 4 10-5 5-19 2l-8-6-10 1-5-5-7 2-2-9-12 7-9-2-10 11-10-2z" fill="var(--lilas)"/>
+      <path d="M163 36q7-7 16-4m13-9 6-5 7 1m23 10 5-6 7 1m-27 45q-3 18 3 26m-9-12q2 10-4 15" stroke-width="1.3"/>
+    </g>
+    <path d="M139 47v6m6-13v19m6-13v9m6-15v19m6-9v3" stroke="var(--violet)" stroke-width="3"/>
+  </svg>
+</template>
+<dialog id="detail-demande" aria-labelledby="titre-detail">
+  <form method="dialog"><h2 id="titre-detail"></h2><button class="fermer" aria-label="Fermer le message" data-icone="fermer"></button></form>
+  <div></div>
+</dialog>
+<script type="module" src="src/app.js?v=20261218mobile"></script>
 <script type="module" src="src/participation.js?v=20261218jury"></script>
 </body>
 </html>

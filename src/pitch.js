@@ -3,7 +3,6 @@
   'use strict';
   const el = id => document.getElementById(id);
   const pages = [...document.querySelectorAll('#projection > section')];
-  const menu = el('menu');
   const film = document.querySelector('video');
   const numero = n => String(n + 1).padStart(2, '0');
   const mouvement = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -247,23 +246,13 @@
   pages.forEach((diapo,i) => {
     diapo.hidden = true;
     diapo.setAttribute('aria-roledescription','diapositive');
-    for (const cible of ['progression','chapitres']) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.diapo = i;
-      b.title = numero(i) + ' · ' + diapo.dataset.nom;
-      b.setAttribute('aria-label', b.title);
-      if (cible === 'chapitres') {
-        const rang = document.createElement('span');
-        rang.textContent = numero(i);
-        b.append(rang,diapo.dataset.nom);
-      }
-      b.onclick = () => {
-        if (menu.open) menu.close();
-        ouvrir(i);
-      };
-      el(cible).append(b);
-    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.diapo = i;
+    b.title = numero(i) + ' · ' + diapo.dataset.nom;
+    b.setAttribute('aria-label', b.title);
+    b.onclick = () => ouvrir(i);
+    el('progression').append(b);
   });
   function cible() {
     const n = Number(location.hash.slice(1)) - 1;
@@ -273,13 +262,6 @@
   addEventListener('hashchange',()=>ouvrir(cible()));
   el('precedente').onclick = () => ouvrir(page-1);
   el('suivante').onclick = () => ouvrir(page+1);
-  el('sommaire').onclick = () => { film.pause(); menu.showModal(); };
-  menu.addEventListener('click', e => {
-    if (e.target !== menu) return;
-    const {left,top,right,bottom} = menu.getBoundingClientRect();
-    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) menu.close();
-  });
-  el('imprimer').onclick = () => { menu.close(); window.print(); };
   el('grand').hidden = !document.fullscreenEnabled;
   el('grand').onclick = async () => {
     try {
@@ -310,7 +292,7 @@
       : 'La demande se rouvre. La mairie doit relancer le technicien.';
   };
   document.addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || menu.open || e.defaultPrevented || document.fullscreenElement === film) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || document.fullscreenElement === film) return;
     if (e.key.toLowerCase() === 'q' && !e.repeat) { e.preventDefault(); inviter(); return; }
     if (participation.open) {
       if (e.key.toLowerCase() === 'f') el('grand').click();

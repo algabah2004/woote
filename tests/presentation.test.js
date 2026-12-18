@@ -47,6 +47,9 @@ test('le QR du jury reste accessible sur la dernière diapositive, dans la barre
   const page = servir('/pitch.html').contenu;
   assert.match(page,/name="woote-serveur"/);
   assert.match(page,/id="inviter"/);
+  assert.match(page,/id="progression"/);
+  assert.match(page,/id="grand"/);
+  assert.doesNotMatch(page,/sommaire|id="chapitres"|id="menu"/i);
   const huitieme = page.split(/<section\b/)[8].split('</section>')[0];
   assert.match(huitieme,/src="medias\/jury.svg"/);
   assert.match(huitieme,/id="agrandir-qr"/);
