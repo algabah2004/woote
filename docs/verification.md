@@ -4,7 +4,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Tests Node | 140 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
+| Tests Node | 141 tests réussis, dont six exemples classés, l’école qui prend l’eau, les annotations de bruit, les pages et les plages de lecture du film |
 | Affichage | Pas de débordement horizontal du document sur accueil, village, mairie et présentation aux douze dimensions ci-dessous |
 | Accessibilité | Aucune violation remontée par les règles axe-core WCAG 2 A, AA et 2.1 AA sur les états initiaux de l’accueil, du village, du bureau, des crédits et du diaporama en vue ordinateur. Ce contrôle partiel ne constitue pas une certification. |
 | Récit | La lecture continue lors du passage de la piste à l’école, avec changement de la forme d’onde et de l’alerte |
@@ -13,7 +13,7 @@ Les manipulations ont été faites dans Chromium piloté par Playwright, avec de
 | Wolof | Un extrait court tronqué donne une sortie de bruit. Avec une marge de silence avant et après l’extrait, des mots en wolof sont reconnus. L’extrait sans demande précise reste à vérifier par un agent |
 | Pulaar et sérère | Les deux modes déposent le vocal sans texte ni catégorie. Le message est accessible dans « À classer » pour écoute par un agent. Essai de transport uniquement. |
 | Photo | Un signalement écrit joint une image réencodée au registre de test |
-| Projection | Huit diapositives. Le film H.264 et AAC de 64 secondes en diapositive 5 contient une piste de sous-titres séparée de 16 séquences. La lecture se suspend au passage à la 6. Vérifié aussi avec le fichier autonome sur disque |
+| Projection | Huit diapositives. Le film H.264 et AAC de 80,5 secondes en diapositive 5 contient une piste de sous-titres séparée de 21 séquences. La lecture se suspend au passage à la 6. Vérifié aussi avec le fichier autonome sur disque |
 
 Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrait et en paysage.
 

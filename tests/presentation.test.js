@@ -104,3 +104,13 @@ test('Les deux films sont sous-titrés en français et le nom reste écrit Woote
     }
   }
 });
+
+test('Le film présente les trois voix locales puis le suivi du signalement en français', () => {
+  const lire = nom => readFileSync(new URL('../' + nom, import.meta.url),'utf8');
+  const sousTitres = lire('medias/presentation.vtt');
+  assert.deepEqual([...sousTitres.matchAll(/^\[([^\]]+)\]/gm)].map(m => m[1]), ['Sérère', 'Pulaar', 'Wolof', 'Français']);
+  assert.match(sousTitres, /sérère et en pulaar, un agent écoute/);
+  assert.match(lire('credits.html'), /openslr\.org\/151\//);
+  const media = lire('pitch.html').match(/<source src="(medias\/presentation\.mp4[^"]*)"/)[1];
+  assert.ok(lire('index.html').includes('href="' + media + '"'));
+});

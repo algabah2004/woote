@@ -105,7 +105,7 @@ for (const lien of tous('.film, #archives')) lien.onclick = e => {
   e.preventDefault();
   son.pause();
   if (video.src !== lien.href) {
-    video.querySelector('track').src = lien.href.replace(/\.mp4$/, '.vtt');
+    video.querySelector('track').src = lien.href.replace(/\.mp4(?=\?|$)/, '.vtt');
     video.src = lien.href;
     film.setAttribute('aria-label', lien.textContent.trim());
   }

@@ -6,7 +6,7 @@ Utilisez des exemples fictifs. Demandez l’accord de la personne avant d’enre
 
 Pour projeter et recevoir les essais en direct, ouvrez [la présentation du jury sur le poste préparé](http://localhost:8090/pitch.html). Les flèches ou un balayage changent de diapositive. La touche **F** passe en plein écran.
 
-1. Lancez le film sur la cinquième diapositive. La sixième permet de simuler la réponse du village.
+1. Lancez le film sur la cinquième diapositive. À partir de 23 secondes, on entend le sérère, le pulaar et le wolof, puis un signalement de démonstration en français. Les traductions du film ont été préparées pour le jury. Les trois premiers extraits viennent du corpus Kallaama. La sixième permet de simuler la réponse du village.
 2. Appuyez sur **Q** ou sur **QR jury** à tout moment. La vidéo se met en pause. Le QR est aussi visible sur la huitième diapositive.
 3. Attendez la mention **En direct**. Demandez au jury de scanner puis de signaler un problème fictif. Le compteur suit les nouveaux dépôts de la séance depuis la première ouverture du QR. Seuls le village et la catégorie du dernier message sont projetés.
 4. Cliquez sur **Voir la mairie** pour consulter les demandes dans un autre onglet. Revenez au diaporama puis appuyez sur **Q** ou **Échap** pour reprendre la présentation. Relancez la vidéo si nécessaire.

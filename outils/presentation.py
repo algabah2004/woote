@@ -21,7 +21,8 @@ def inclure(match):
     return "data:" + types[fichier.suffix[1:]] + ";base64," + contenu
 
 
-page = lire("pitch.html")
+# Les suffixes de version du site ne font pas partie des fichiers intégrés.
+page = re.sub(r'(medias/presentation\.(?:jpg|mp4|vtt))\?v=[a-zA-Z0-9_-]+', r'\1', lire("pitch.html"))
 page = re.sub(r'  <a class="copie"[^\n]+\n', "", page)
 page = re.sub(r'<link rel="stylesheet" href="pitch\.css[^"]*">', lambda _: '<style>' + lire("pitch.css") + '</style>', page)
 page = re.sub(r'<script defer src="src/pitch\.js[^"]*"></script>', "", page)
