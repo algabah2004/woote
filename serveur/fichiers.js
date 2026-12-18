@@ -33,7 +33,7 @@ function lirePlage(entete, taille) {
 export function creerFichiers(racine = RACINE) {
   // La liste de src/ est lue une fois au démarrage : après l'ajout d'un fichier, on relance le serveur.
   const pages = new Map([['/', ['index.html', 'text/html']], ['/style.css', ['style.css', 'text/css']]]);
-  for (const [nom, type] of [['theme.css','text/css'], ['mairie.css','text/css'], ['village.html', 'text/html'], ['village.css', 'text/css']]) {
+  for (const [nom, type] of [['hors-ligne.js','text/javascript'], ['theme.css','text/css'], ['mairie.css','text/css'], ['oral.css','text/css'], ['village.html', 'text/html'], ['village.css', 'text/css']]) {
     if (nomsDans(racine).includes(nom)) pages.set('/' + nom, [nom, type]);
   }
   for (const nom of nomsDans(join(racine, 'src'))) {

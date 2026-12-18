@@ -1,0 +1,10 @@
+.assistant .outils-oraux {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.assistant .commande-orale {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 13px;border-radius:26px;font-size:14px;font-weight:650;color:var(--indigo);background:var(--papier);border:1px solid var(--trait)}
+.assistant .commande-orale svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.assistant>.outils-oraux button:first-child,.assistant .commande-orale:is(:hover,[aria-pressed=true]) {background:var(--fond-actif);color:var(--texte-actif);border-color:transparent}
+.assistant .info-orale {display:block;font-size:13px;line-height:1.4;color:var(--doux);margin-top:-6px}
+.assistant .info-orale:empty {display:none}
+.assistant .reponse .outils-oraux:not(:empty) {margin:14px 0}
+@media print {.assistant .outils-oraux {display:none}}
+.assistant .accord-maire {display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:var(--doux);cursor:pointer}
+.assistant .accord-maire input {flex:none;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:#14634e}

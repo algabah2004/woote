@@ -110,3 +110,38 @@ test('le QR de participation est réservé à la mairie et ne contient aucune cl
   assert.deepEqual(Object.keys(services).sort(), ['deepseek', 'gemini', 'wolof']);
   assert.ok(Object.values(services).every(v => typeof v === 'boolean'));
 });
+
+test('Les photos avant et après sont réservées à la mairie', async t => {
+  const s = await lancer(t);
+  const photo = 'data:image/jpeg;base64,' + Buffer.from([255,216,255,217]).toString('base64');
+  const corps = {village:'lohene', texte:'Pas d’eau depuis trois jours', photo};
+  assert.equal((await s.post('api/village',{...corps,photo:'bad'})).status,400);
+  const d = await (await s.post('api/village',corps)).json();
+  assert.equal(d.statut,'ouvert');
+  for (const statut of ['transmis','a_confirmer']) await s.action({type:'statut',id:d.reference,statut});
+  const reponse = await s.post('api/village/'+d.jeton,{confirme:true,photo});
+  assert.equal((await reponse.json()).statut,'clos');
+  const m = (await s.etat()).messages[0];
+  for (const url of [m.photo,m.apres]) {
+    assert.equal((await s.get(url)).status,401);
+    const image = await s.get(url,{authorization});
+    assert.equal(image.headers.get('content-type'),'image/jpeg');
+    assert.equal(image.headers.get('cache-control'),'no-store');
+  }
+});
+
+test('Aperçu wolof sans dépôt et accord explicite', async t => {
+  const s = await lancer(t);
+  const audio = 'data:audio/wav;base64,QUJD';
+  assert.equal((await s.post('api/village/transcription',{audio})).status,400);
+  const r = await s.post('api/village/transcription',{audio,consentementIA:true});
+  assert.deepEqual(await r.json(),{texte:''});
+  assert.equal((await s.etat()).messages.length,0);
+});
+
+test('Le QR de la mairie locale ouvre le formulaire HTTPS partagé', async t => {
+  const s = await lancer(t,{invitation:'jury.example.org'});
+  const qr = await (await s.get('api/qr',{authorization})).json();
+  assert.equal(qr.lien,'https://jury.example.org/village.html');
+  for (const page of ['hors-ligne.js','theme.css','src/theme.js','src/terrain.js','src/tri.js']) assert.equal((await s.get(page)).status,200);
+});

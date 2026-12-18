@@ -773,3 +773,80 @@ html[data-theme=clair] .accueil {background:linear-gradient(90deg,#0b2726f7,#0b2
   .accueil .marque svg {width:24px}
   #escales {display:none}
 }
+
+/* Le même ciel sombre relie la vue satellite à la première photographie. */
+.projet #parcours {padding-top:0;overflow:clip}
+.projet #parcours #terrain {
+  --secondaire:#eef5ef;--action-recit:#ffcf65;
+  position:relative;isolation:isolate;max-width:none;
+  grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);
+  margin-inline:-6.3vw;padding:clamp(88px,10vw,150px) max(6.3vw,calc((100vw - 1480px)/2)) clamp(108px,11vw,188px);
+  min-height:83svh;color:#fffdf5;background:#0b2421;
+}
+.reportage figure {position:static;padding:0;grid-column:2;grid-row:1}
+.reportage .recit {grid-column:1;grid-row:1}
+#parcours .reportage img:first-child {
+  position:absolute;inset:0;width:100%;height:100%;border-radius:0;z-index:-2;
+  object-position:50% 60%;
+}
+.reportage::before {
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#0b2421,transparent 30%,transparent 74%,#091d1ae6),
+    linear-gradient(90deg,#061f1ef5,#081f1ce8 24%,#09232055 73%,#0b24212b);
+}
+#parcours .reportage img:nth-child(2) {
+  position:static;display:block;width:min(83%,440px)!important;margin:auto;
+  aspect-ratio:.85;border:0;border-radius:50% 50% 16px 16px;object-position:50% 65%;
+  box-shadow:0 18px 64px #0018135e;
+}
+.reportage figcaption {left:auto;right:6.3vw;bottom:28px;width:auto;color:#fffdf5;font-size:13px}
+#parcours .reportage h2 {font-size:clamp(52px,6.25vw,110px);max-width:8em}
+#parcours .reportage p {max-width:30em}
+.reportage .suite {min-height:44px}
+#intelligence {scroll-margin-top:7svh}
+.demonstrateur {display:grid;grid-template-rows:auto auto 1fr auto}
+.phases {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:22px 0 26px}
+.phases button {color:#cedeD7;position:relative;text-align:left;min-height:46px;font-weight:600}
+.phases button::after {content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:6px;background:#ffffff42}
+.phases button[aria-pressed=true] {color:#ffcf65}
+.phases button[aria-pressed=true]::after {background:currentColor}
+.vues-ia {display:grid;align-items:center;min-height:185px}
+.demonstrateur .frequence {margin:0 0 20px}
+#parcours #fiche-exemple {margin:0;padding:0;border:none;display:grid;grid-template-columns:1fr auto;align-items:baseline}
+#fiche-exemple strong {font:700 clamp(22px,2.25vw,38px)/1.2 var(--titre);letter-spacing:-.03em}
+#fiche-exemple span,#fiche-exemple p {grid-column:1/-1}
+.demonstrateur mark {background:none;color:#ffcf65}
+.demonstrateur mark+mark {color:#a5eacf}
+#lire-traduction {margin-top:14px;padding:8px 14px;min-height:44px;border-radius:26px;border:1px solid #ffffff60;font-size:15px}
+#erreur-lecture:not(:empty){margin-top:6px}
+#analyser {justify-self:start;margin-top:24px}
+#parcours :is(.reportage,.demonstrateur) :focus-visible {outline-color:#ffcf65;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference) {
+  .vues-ia>div:not([hidden]) {animation:entree-fiche .42s var(--ease-out) backwards}
+  @keyframes entree-fiche {from {opacity:0;transform:translateY(8px)}}
+  .demonstrateur mark {animation:surligner .6s ease-out backwards}
+  .demonstrateur mark+mark {animation-delay:.38s}
+  @keyframes surligner {from {color:#fffdf5}}
+  @supports (animation-timeline:view()) {
+    .reportage img:nth-child(2) {animation:devoiler linear both;animation-timeline:view();animation-range:entry 0% entry 80%}
+    @keyframes devoiler {from {opacity:.72} to {opacity:1}}
+    .resolution img {animation:ouvrir-photo linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+    @keyframes ouvrir-photo {from {clip-path:inset(8% 5% round 22px)} to {clip-path:inset(0 round 22px)}}
+  }
+}
+@media(max-width:900px) {
+  .projet #parcours #terrain {grid-template-columns:1fr;gap:26px;min-height:0;padding:60px 6.3vw 66px}
+  .reportage figure,.reportage .recit {grid-column:1;grid-row:auto;width:min(100%,580px);margin:auto}
+  #parcours .reportage img:nth-child(2) {width:clamp(160px,49vw,270px)!important;margin:0 0 0 auto}
+  #parcours .reportage h2 {font-size:clamp(44px,9vw,68px)}
+  .reportage::before {background:linear-gradient(180deg,#0b2421,transparent 18%,#061e1dc7 37%,#071f1efc 80%)}
+  .reportage figcaption {bottom:22px;left:6.3vw;font-size:12px;color:#d1ded8}
+  .reportage .suite {margin-top:14px}
+  .vues-ia {min-height:170px}
+}
+@media(max-width:440px) {
+  #parcours #fiche-exemple {grid-template-columns:1fr;gap:5px}
+  #fiche-exemple b {grid-row:3}
+  .phases {margin:12px 0 18px}
+  #analyser {margin-top:16px}
+}

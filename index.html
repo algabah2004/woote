@@ -13,6 +13,7 @@
 <script src="src/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mairie.css">
+<link rel="stylesheet" href="oral.css">
 <link rel="stylesheet" href="theme.css">
 <script type="module" src="src/recit.js"></script>
 <link rel="modulepreload" href="src/app.js">
@@ -148,35 +149,54 @@
 
 <article class="projet">
   <section id="parcours" aria-labelledby="titre-parcours">
-    <div class="reportage">
+    <div class="reportage" id="terrain">
       <figure>
         <img src="medias/puits.jpg" width="1350" height="880" alt="Un puits à ciel ouvert près de Dakar" loading="lazy">
         <img src="medias/transport.jpg" width="1350" height="1800" alt="À Richard Toll, des enfants transportent de l’eau" loading="lazy">
         <figcaption>Sénégal · Photographies d’illustration</figcaption>
       </figure>
       <div class="recit">
-        <span class="chapitre">Lohène · Scénario de démonstration</span>
+        <span class="chapitre">Lohène · Une histoire fictive</span>
         <h2 id="titre-parcours">Trois jours sans eau.</h2>
         <p>Le forage est à l’arrêt. Pour remplir les seaux, il faut repartir à pied vers un autre point d’eau. Qui a prévenu la mairie ? Quand l’équipe pourra-t-elle venir ?</p>
-        <p>Le chef de village sort son téléphone. Il choisit Lohène, touche le micro et parle en wolof.</p>
+        <p>Le chef de village choisit Lohène sur son téléphone. Il touche le micro et parle en wolof.</p>
         <a class="suite" href="#intelligence">Suivre son message <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <div id="intelligence">
       <div class="recit">
         <span class="chapitre">Du vocal à la fiche</span>
-        <h2>Ce que l’IA peut entendre.</h2>
-        <p>Avec son accord, l’IA transcrit les mots du chef. Woote repère le problème et sa durée pour proposer une priorité. L’agent peut réécouter le vocal et corriger la fiche.</p>
-        <p>Si la transcription échoue, le message reste disponible pour une écoute humaine.</p>
-        <small>Exemple de transcription préparé. Le classement de la fiche fonctionne par règles. La transcription wolof sur serveur est expérimentale.</small>
+        <h2>Que fait l’IA de ces quelques mots ?</h2>
+        <p>Avec l’accord du chef, l’IA transcrit son vocal. Woote repère la panne et sa durée, puis propose une priorité à la mairie.</p>
+        <p>À la mairie, un agent vérifie la demande. Il peut toujours écouter l’original, même si la transcription échoue.</p>
+        <small>Exemple préparé en wolof, avec traduction en français et classement par règles. La transcription vocale sur serveur est expérimentale.</small>
       </div>
       <div class="demonstrateur">
-        <div class="origines"><b>Vocal en wolof</b><span>Lohène</span></div>
-        <div class="frequence" aria-hidden="true"></div>
-        <blockquote lang="wo">« Ndox amul ñetti fan. »</blockquote>
-        <p>Il n’y a plus d’eau depuis trois jours.</p>
-        <div id="fiche-exemple" aria-live="polite" hidden></div>
-        <button id="analyser" type="button">Créer la fiche mairie <span aria-hidden="true">→</span></button>
+        <div class="origines"><b>Lohène</b><span>Message en wolof</span></div>
+        <div class="phases" role="group" aria-label="Étapes du traitement">
+          <button type="button" aria-pressed="true">Vocal</button>
+          <button type="button" aria-pressed="false">Analyse</button>
+          <button type="button" aria-pressed="false">Fiche</button>
+        </div>
+        <div class="vues-ia" aria-live="polite" aria-atomic="true">
+          <div>
+            <div class="frequence" aria-hidden="true"></div>
+            <blockquote lang="wo">« Ndox amul ñetti fan. »</blockquote>
+            <p>Transcription d’exemple</p>
+          </div>
+          <div hidden>
+            <blockquote lang="wo">« <mark>Ndox amul</mark> <mark>ñetti fan.</mark> »</blockquote>
+            <p id="traduction">Il n’y a plus d’eau depuis trois jours.</p>
+            <button type="button" id="lire-traduction" hidden>Écouter en français</button>
+            <small id="erreur-lecture" role="status"></small>
+          </div>
+          <div id="fiche-exemple" hidden>
+            <strong></strong><b></b>
+            <span></span>
+            <p>La mairie peut transmettre la demande au service hydraulique.</p>
+          </div>
+        </div>
+        <button id="analyser" type="button">Analyser les mots →</button>
       </div>
     </div>
     <div class="resolution">
@@ -185,7 +205,7 @@
         <span class="chapitre">Après l’intervention</span>
         <h2>L’eau est revenue ?</h2>
         <p>La mairie a envoyé un technicien. Il annonce que le forage est réparé. À Lohène, c’est le village qui vérifie.</p>
-        <div class="choix-fin"><button type="button" data-reponse="oui">Oui, l’eau coule</button><button type="button" data-reponse="non">Toujours pas</button></div>
+        <div class="choix-fin" role="group" aria-label="Réponse du village"><button type="button" data-reponse="oui">Oui, l’eau coule</button><button type="button" data-reponse="non">Toujours pas</button></div>
         <p id="conclusion" role="status">Choisissez la réponse du village pour découvrir la suite.</p>
       </div>
     </div>
@@ -267,7 +287,7 @@
   <div class="bas">
     <div class="marque"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</div>
     <p>« L’appel », en wolof. Par quatre élèves de l’École Polytechnique de Thiès, pour le hackathon des Journées du Développement Local 2026.</p>
-    <details><summary>Sources et crédits</summary><a id="simulation" href="?simulation=1" hidden>Simuler un appel téléphonique</a><p><span id="pied-mode">Dans cette version en ligne, le tri se fait par règles, sans IA, et vos essais restent dans votre navigateur.</span> Photographies redimensionnées et recadrées pour l’affichage, issues de Wikimedia Commons — <a href="https://commons.wikimedia.org/wiki/File:Senegal_village_well.jpg">Justin D. Pyle, USAF</a> (domaine public), <a href="https://commons.wikimedia.org/wiki/File:WL-Sénégal-Richard_Toll-Transport_de_l%27eau.jpg">WILLAV-FR, Richard Toll</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Girl_carrying_water,_Southeast_Sénégal_(West_Africa)_(1478609012).jpg">John Atherton, sud-est du Sénégal</a> (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>). Chaque adaptation conserve la licence indiquée. Images satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Langues : ANSD, RGPH-5. Dessins : faits pour Woote, d’après la peinture sous verre sénégalaise ; phrases à faire relire par des habitants. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p></details>
+    <details><summary>Sources et crédits</summary><a id="simulation" href="?simulation=1" hidden>Simuler un appel téléphonique</a><p><span id="pied-mode">Le classement utilise des règles. La transcription wolof facultative se fait dans votre navigateur avec Whisper et Transformers.js. Vos essais restent sur cet appareil.</span> Photographies redimensionnées et recadrées pour l’affichage, issues de Wikimedia Commons — <a href="https://commons.wikimedia.org/wiki/File:Senegal_village_well.jpg">Justin D. Pyle, USAF</a> (domaine public), <a href="https://commons.wikimedia.org/wiki/File:WL-Sénégal-Richard_Toll-Transport_de_l%27eau.jpg">WILLAV-FR, Richard Toll</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Girl_carrying_water,_Southeast_Sénégal_(West_Africa)_(1478609012).jpg">John Atherton, sud-est du Sénégal</a> (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>). Chaque adaptation conserve la licence indiquée. Images satellite : Esri, Maxar, Earthstar Geographics. Image de secours : données Copernicus Sentinel modifiées, 2026. Bâtiments : Google Open Buildings v3. Langues : ANSD, RGPH-5. Dessins : faits pour Woote, d’après la peinture sous verre sénégalaise ; phrases à faire relire par des habitants. Plan, villages et limite : © contributeurs OpenStreetMap, OpenFreeMap ; la limite est à valider avec la Mairie. Nombre de villages : diagnostic de l’ADL, octobre 2026.</p></details>
   </div>
 </footer>
 <div class="curseur" id="curseur" aria-hidden="true" hidden><svg viewBox="0 0 28 32"><path d="M4 2l20 15-9.500 1.500L20 28l-4.500 2.500L10 20.500 4 27z"/></svg></div>

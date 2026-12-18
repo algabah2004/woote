@@ -1,7 +1,7 @@
 // Ne pas inviter un participant à scanner une adresse qui pointe vers son propre téléphone.
 const barre = document.getElementById('participation');
 if (barre) {
-  const distant = document.querySelector('meta[name="woote-serveur"]') && location.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const distant = document.querySelector('meta[name="woote-serveur"]') && (location.protocol === 'https:' || location.port === '8090');
   if (!distant) {
     const lien = document.createElement('a');
     lien.className = 'bouton fort';
@@ -17,7 +17,7 @@ if (barre) {
 function inviter() {
   const bouton = document.createElement('button');
   bouton.type = 'button';
-  bouton.textContent = 'Inviter par QR code';
+  bouton.textContent = 'Inviter · QR';
   bouton.className = 'bouton fort';
   barre.append(bouton);
   const fenetre = document.createElement('dialog');
@@ -36,7 +36,9 @@ function inviter() {
       const reponse = await fetch('/api/qr');
       if (!reponse.ok) throw new Error();
       const img = fenetre.querySelector('img');
-      img.src = (await reponse.json()).image;
+      const {image, lien} = await reponse.json();
+      img.src = image;
+      fenetre.querySelector('a').href = lien;
       img.hidden = false;
       info.textContent = 'Scannez avec votre téléphone. Utilisez un exemple sans données personnelles.';
     } catch {

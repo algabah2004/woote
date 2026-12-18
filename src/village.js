@@ -1,11 +1,16 @@
 import { VILLAGES, LANGUES, estVillage } from './villages.js';
 
+import { joindrePhoto, precision } from './terrain.js';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.querySelector('meta[name="woote-serveur"]') ? './hors-ligne.js?serveur' : './hors-ligne.js').catch(()=>{});
 const el = id => document.getElementById(id);
 const village = el('village');
 const langue = el('langue');
 const micro = el('micro');
 const texte = el('texte');
 const envoyer = el('envoyer');
+const photo = joindrePhoto(envoyer, 'Joindre une photo');
+const retour = joindrePhoto(el('oui'), 'Photo après intervention');
+const complement = precision(texte);
 const audio = el('audio');
 const lecture = el('jouer');
 const position = el('position');
@@ -68,16 +73,81 @@ for (const [code, [nom]] of Object.entries(LANGUES)) {
 const Reconnaissance = window.SpeechRecognition || window.webkitSpeechRecognition;
 let dictee;
 let services = {};
+let analyseEnCours;
+const previsualiser = el('transcrire');
+const avance = el('avance');
+function annulerAnalyse() {
+  analyseEnCours?.abort();
+  analyseEnCours = null;
+  previsualiser.textContent = 'Transcrire en wolof';
+  avance.textContent = '';
+}
+async function apercu(signal) {
+  if (!demonstration) {
+    const r = await fetch('api/village/transcription', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({audio:vocal,consentementIA:true}), signal,
+    });
+    if (!r.ok) return '';
+    return (await r.json()).texte;
+  }
+  const contexte = new OfflineAudioContext(1,1,16000);
+  const son = await contexte.decodeAudioData(await (await fetch(vocal)).arrayBuffer());
+  const echantillons = son.getChannelData(0);
+  if (signal.aborted || !echantillons.some(x=>Math.abs(x)>.01)) return '';
+  return new Promise(resolve => {
+    const worker = new Worker(new URL('./transcription.js', import.meta.url), {type:'module'});
+    const terminer = resultat => { worker.terminate(); resolve(resultat); };
+    signal.addEventListener('abort', () => terminer(''), {once:true});
+    worker.onerror = () => terminer('');
+    worker.onmessage = ({data}) => {
+      if (data.calcul) avance.textContent = 'Transcription sur votre appareil…';
+      else if (data.progression != null) avance.textContent = 'Modèle ' + data.fichier + '/2 · ' + data.progression + ' %';
+      else terminer(data.texte || '');
+    };
+    worker.postMessage(echantillons);
+  });
+}
+previsualiser.onclick = async () => {
+  if (analyseEnCours) { annulerAnalyse(); return; }
+  const controle = analyseEnCours = new AbortController();
+  const initial = texte.value;
+  previsualiser.textContent = 'Annuler la transcription';
+  avance.textContent = demonstration ? 'Chargement du modèle…' : 'Transcription sur Woote…';
+  const limite = setTimeout(() => controle.abort(), demonstration ? 240000 : 35000);
+  const resultat = await apercu(controle.signal).catch(() => '');
+  clearTimeout(limite);
+  if (analyseEnCours !== controle) return;
+  annulerAnalyse();
+  if (!resultat) {
+    avance.textContent = 'Transcription indisponible. Vous pouvez envoyer le vocal ou ajouter un texte.';
+    return;
+  }
+  if (texte.value !== initial) { avance.textContent = 'Votre texte a été conservé.'; return; }
+  texte.value = resultat.slice(0,500);
+  texte.hidden = false;
+  el('ecrire').setAttribute('aria-expanded','true');
+  el('legende').textContent = 'Transcription proposée. Relisez-la et corrigez-la avant l’envoi.';
+  actualiser();
+  texte.focus();
+};
+
 function optionsVoix() {
   el('choix-dictee').hidden = !Reconnaissance || langue.value !== 'fr' || !!vocal || !texte.hidden;
   const local = langue.value === 'wo' && services.wolof;
-  el('choix-ia').hidden = !(local || services.gemini);
+  const possible = langue.value === 'wo' && (demonstration || local);
+  el('modele').hidden = !possible || !vocal || !!texte.value.trim();
+  el('notice').textContent = demonstration
+    ? 'Option expérimentale sur cet appareil. Environ 130 Mo à télécharger la première fois. Wi-Fi conseillé.'
+    : 'Option expérimentale. Le serveur Woote traite le vocal sans l’enregistrer avant votre envoi.';
+  el('choix-ia').hidden = possible || !services.gemini;
   el('conditions').textContent = (local
     ? 'Transcrire en wolof sur Woote (expérimental)'
     : 'Envoyer le vocal à Google Gemini pour transcription. Google peut utiliser le message pour améliorer ses produits.')
     + (services.deepseek ? ' Le texte sera envoyé à DeepSeek pour résumé.' : '');
 }
 langue.onchange = () => {
+  annulerAnalyse();
   el('accord').checked = el('dictee').checked = false;
   optionsVoix();
 };
@@ -120,9 +190,13 @@ function actualiser() {
   el('voix').hidden = !!vocal || (!texte.hidden && !appareil);
   optionsVoix();
   envoyer.hidden = !vocal && texte.hidden;
+  complement.actualiser();
+  photo.afficher(!envoyer.hidden);
+  el('garder').hidden = demonstration || envoyer.hidden || navigator.onLine;
   envoyer.disabled = ouvertureMicro || !!appareil || !(vocal || texte.value.trim());
 }
-texte.oninput = actualiser;
+actualiser();
+texte.oninput = () => { annulerAnalyse(); actualiser(); };
 el('ecrire').onclick = () => {
   texte.hidden = !texte.hidden;
   el('ecrire').setAttribute('aria-expanded', String(!texte.hidden));
@@ -134,6 +208,7 @@ el('ecrire').onclick = () => {
   actualiser();
 };
 function effacerVocal() {
+  annulerAnalyse();
   vocal = undefined;
   el('legende').textContent = '';
   el('dictee').checked = false;
@@ -148,10 +223,11 @@ function effacerVocal() {
 }
 el('supprimer').onclick = () => {
   effacerVocal();
+  texte.value = '';
   if (!texte.hidden) {
     texte.hidden = true;
     el('ecrire').setAttribute('aria-expanded', 'false');
-    el('ecrire').querySelector('span').textContent = 'Revoir le texte';
+    el('ecrire').querySelector('span').textContent = 'Écrire un message';
     el('voix').hidden = false;
     envoyer.hidden = true;
   }
@@ -281,6 +357,15 @@ async function requete(id, corps) {
   return d;
 }
 
+function lireEtat(texte) {
+  if (!window.speechSynthesis) return;
+  const phrase = new SpeechSynthesisUtterance(texte);
+  phrase.lang = 'fr-FR';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(phrase);
+}
+el('lecture-etat').hidden = !window.speechSynthesis;
+el('notifier').onchange = () => { if (el('notifier').checked) lireEtat(el('statut').textContent); };
 let version = 0;
 let transcriptionAbsente = false;
 function afficher(d) {
@@ -295,6 +380,7 @@ function afficher(d) {
   });
   el('reference').textContent = 'Votre demande ' + d.reference;
   const statut = statuts[d.statut] || statuts.recu;
+  if (el('statut').textContent !== statut && el('notifier').checked) lireEtat(statut);
   if (el('statut').textContent !== statut) el('statut').textContent = statut;
   el('resume').textContent = d.resume || (transcriptionAbsente
     ? 'Transcription indisponible. La mairie a bien reçu votre enregistrement et peut l’écouter.' : '');
@@ -310,7 +396,9 @@ async function suivre(corps) {
   el('decision').disabled = true;
   el('nouveau').disabled = !!corps;
   try {
+    if (corps) corps.photo = retour.lire();
     const d = await requete(jeton, corps);
+    if (corps) retour.vider();
     if (tour !== version) return;
     el('connexion').textContent = '';
     afficher(d);
@@ -329,6 +417,7 @@ el('non').onclick = () => suivre({ confirme: false });
 el('nouveau').onclick = () => {
   version++;
   clearTimeout(attente);
+  retour.vider();
   jeton = undefined;
   try { sessionStorage.removeItem(cle); } catch { /* stockage bloqué */ }
   el('suivi').hidden = true;
@@ -340,15 +429,18 @@ el('demande').onsubmit = async e => {
   e.preventDefault();
   if (appareil || envoyer.disabled || envoyer.hidden) return;
   el('erreur').textContent = '';
+  annulerAnalyse();
   el('champs').disabled = true;
   audio.pause();
   envoyer.textContent = el('accord').checked ? 'Transcription et envoi…' : 'Envoi en cours…';
   try {
     const d = await requete(null, {
-      village: village.value, langue: langue.value, texte: texte.value.trim(),
+      village: village.value, langue: langue.value, texte: complement.lire(), photo: photo.lire(),
       audio: vocal, consentementIA: el('accord').checked,
     });
     transcriptionAbsente = el('accord').checked && !d.transcription;
+    oublier();
+    photo.vider();
     jeton = d.jeton;
     try { sessionStorage.setItem(cle, jeton); } catch { /* stockage bloqué */ }
     effacerVocal();
@@ -361,6 +453,7 @@ el('demande').onsubmit = async e => {
     afficher(d);
     el('statut').focus();
   } catch (e) {
+    el('garder').hidden = demonstration;
     el('erreur').textContent = e instanceof TypeError ? 'Connexion impossible. Réessayez.' : e.message;
   } finally {
     el('champs').disabled = false;
@@ -401,3 +494,42 @@ async function normaliserVocal(blob) {
   }
   return new Blob([tampon], { type: 'audio/wav' });
 }
+// L'envoi reste explicite après un retour en ligne, même si le brouillon est restauré.
+const brouillon = cle + '-brouillon';
+const reseau = el('reseau');
+function connexion() {
+  reseau.hidden = demonstration || navigator.onLine;
+  reseau.textContent = 'Hors connexion. Gardez votre message ici et envoyez-le au retour du réseau.';
+  el('garder').hidden = demonstration || envoyer.hidden || navigator.onLine;
+}
+for (const evenement of ['online','offline']) addEventListener(evenement,connexion);
+el('garder').onclick = () => {
+  try {
+    localStorage.setItem(brouillon,JSON.stringify({village:village.value,langue:langue.value,texte:complement.lire(),vocal,photo:photo.lire()}));
+    el('erreur').textContent = 'Brouillon enregistré sur cet appareil jusqu’à l’envoi ou à sa suppression.';
+    el('oublier').hidden = false;
+  } catch { el('erreur').textContent = 'Impossible de garder le brouillon. Gardez cette page ouverte.'; }
+};
+function oublier() {
+  try { localStorage.removeItem(brouillon); } catch {}
+  el('oublier').hidden = true;
+}
+el('oublier').onclick = () => { oublier(); el('erreur').textContent = 'Copie sauvegardée supprimée.'; };
+try {
+  const d = JSON.parse(localStorage.getItem(brouillon));
+  if (!jeton && d && estVillage(d.village)) {
+    village.value = d.village;
+    langue.value = d.langue;
+    texte.value = d.texte || '';
+    texte.hidden = !texte.value;
+    if (d.vocal && /^data:audio\//.test(d.vocal)) {
+      audio.src = vocal = d.vocal;
+      el('lecture').hidden = false;
+    }
+    if (d.photo) photo.restaurer(d.photo);
+    el('oublier').hidden = false;
+    el('legende').textContent = 'Brouillon retrouvé. Vérifiez le message avant de l’envoyer.';
+    actualiser();
+  }
+} catch {}
+connexion();

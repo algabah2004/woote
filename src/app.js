@@ -240,7 +240,11 @@ function pieceJointe(message) {
     ? `<p>Transcription · ${html(message.transcription)}</p>` : '';
   const resume = message.resume && message.resume !== message.fiche.texte
     ? `<p>Résumé · ${html(message.resume)}</p>` : '';
-  return audio || transcription || resume ? `<div class="piece">${audio}${transcription}${resume}</div>` : '';
+  const photos = [[message.photo,'Signalement'],[message.apres,'Après intervention']].map(([src,titre]) => {
+    if (!src || !(source.serveur ? /^api\/photo\/[a-f0-9]{40}$/ : /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(src)) return '';
+    return `<details class="photo-suivi"><summary>${titre} · photo</summary><img loading="lazy" src="${html(src)}" alt="${titre}"></details>`;
+  }).join('');
+  return audio || transcription || resume || photos ? `<div class="piece">${audio}${transcription}${resume}${photos}</div>` : '';
 }
 
 function rendreDernier() {
@@ -259,7 +263,7 @@ function rendreDernier() {
   // Les messages de départ sont fictifs et déjà traités : on n'affiche que les nouveaux.
   zone.hidden = !m || m.quand < source.debut || m.id === vue.ferme;
   if (zone.hidden) { zone.querySelector('audio')?.pause(); vue.dernierVu = null; return; }
-  const cle = `${m.id} ${m.suite} ${m.aVerifier}`;
+  const cle = `${m.id} ${m.suite} ${m.aVerifier} ${Boolean(m.apres)}`;
   if (vue.dernierVu === cle) return;
   vue.dernierVu = cle;
   const f = m.fiche;
@@ -307,6 +311,7 @@ function ficheVillage(id) {
   const v = parId[id];
   const tickets = parPriorite(etat(), ticketsOuverts(etat()).filter((t) => t.village === id));
   const actes = actesADeclarer(etat()).filter((a) => a.village === id);
+  const clos = etat().tickets.filter(t => t.village === id && t.statut === 'clos');
   const semaines = etat().villages[id].semaines;
   const derniere = semaines.at(-1);
   return `<button type="button" class="retour" data-action="voir" data-village="">${icone('retour')}Toute la commune</button>
@@ -314,7 +319,8 @@ function ficheVillage(id) {
     ${enMairie() ? '' : `<button type="button" class="bouton fort entier" data-action="rappeler" data-village="${id}">Lancer un appel automatique</button>`}
     <section class="bloc"><h3>L’eau depuis six semaines</h3><p>${derniere === null ? 'Pas encore de réponse cette semaine.' : `${pluriel(derniere, 'jour')} d’eau sur 7 cette semaine.`}</p>
     <ol class="histoire">${semaines.map((j, i) => `<li class="${j !== null && j < 3 ? 'basse' : ''}" style="--n:${i}"><div aria-hidden="true">${Array.from({ length: 7 }, (_, n) => `<i${j !== null && n < j ? ' class="plein"' : ''}></i>`).join('')}</div><b>${j ?? '?'}</b></li>`).join('')}</ol></section>
-    <h3 class="sous">Demandes en cours</h3>${liste([...tickets.map((t) => ligneTicket(t)), ...actes.map(ligneActe)], 'Rien en attente dans ce village.')}`;
+    <h3 class="sous">Demandes en cours</h3>${liste([...tickets.map((t) => ligneTicket(t)), ...actes.map(ligneActe)], 'Rien en attente dans ce village.')}
+    ${clos.length ? `<h3 class="sous">Interventions terminées</h3>${liste(clos.map(t=>ligneTicket(t)), '')}` : ''}`;
 }
 
 // Les quatre filtres. La carte suit : elle n'allume que les villages concernés.
@@ -383,12 +389,14 @@ const VUES = {
   },
   eau() {
     const c = chiffres(etat());
-    const bilan = c.alertes === 0 ? 'Aucun village ne manque d’eau' : c.alertes === 1 ? `${compte(1)} village manque d’eau` : `${compte(c.alertes)} villages manquent d’eau`;
+    const bilan = c.alertes === 0 ? 'Aucune alerte d’eau enregistrée' : c.alertes === 1 ? `${compte(1)} village manque d’eau` : `${compte(c.alertes)} villages manquent d’eau`;
     const delai = c.delai === null ? '' : `Il faut en moyenne ${c.delai.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} jours entre le premier appel et la confirmation du village.`;
     const villages = VILLAGES.map((v) => ({ ...v, jours: joursCetteSemaine(etat(), v.id) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    const vigilance = villages.filter(v => etat().villages[v.id].semaines.slice(-3).filter(j=>j!==null && j<3).length>=2);
+    const risque = vigilance.length ? `<section class="bloc"><h3>Vigilance · manque d’eau récurrent</h3><p>Moins de trois jours d’eau sur au moins deux des trois dernières semaines renseignées ou en cours.</p>${vigilance.map(v=>lienVillage(v.id)).join(' · ')}</section>` : '';
     return `${filtres()}<h2>${bilan}</h2><section class="bloc temps"><h3>Revoir les six semaines</h3>
       <div><button type="button" class="bouton fort" data-action="jouer-semaines" aria-label="Voir défiler les six semaines">${icone('lecture')}</button><input type="range" id="semaine" min="0" max="5" value="${vue.semaine}" aria-label="Semaine affichée sur la carte"><output id="quelle-semaine">${quelleSemaine()}</output></div></section>
-      <section class="bloc"><h3>Jours d’eau cette semaine</h3><p>Un rond, un village.</p>${essaim(villages)}</section>
+      ${risque}<section class="bloc"><h3>Jours d’eau cette semaine</h3><p>Un rond, un village.</p>${essaim(villages)}</section>
       ${liste(parPriorite(etat(), ticketsOuverts(etat(), 'eau')).map((t) => ligneTicket(t, semaine(joursCetteSemaine(etat(), t.village)))), 'Aucun problème d’eau en cours.')}${delai ? `<p class="intro">${delai}</p>` : ''}`;
   },
   pannes() {
@@ -555,8 +563,15 @@ function ouvrir(mode) {
 
 async function demander(question) {
   try {
-    vue.echange = { question, ...(await source.demander(question)) };
+    const option = $('accord-deepseek');
+    const accord = option?.checked === true;
+    if (option) option.checked = false;
+    vue.echange = { question, ...(await source.demander(question, accord)) };
     rendreMairie();
+    if (vue.onglet === 'assistant' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const lieu = VILLAGES.find(v => vue.echange.texte.includes(v.nom));
+      if (lieu) carte.montrerVillage(lieu.id);
+    }
   } catch (e) {
     signalerErreur(e.message);
   }
@@ -841,11 +856,19 @@ document.body.dataset.mode = '';
 const espaceMairie = new URLSearchParams(location.search).get('mairie') === '1';
 ouvrir(espaceMairie || simulation ? 'essai' : 'accueil');
 if (espaceMairie) {
+  document.body.dataset.deepseek = source.deepseek ? 'oui' : 'non';
   $('entete-carte').hidden = false;
   montrer('mairie');
   plier('village', true);
 }
 document.body.classList.add('pret');
+if (espaceMairie) {
+  const actions = { etat, ouvrirOnglet, voirVillage, demander };
+  for (const module of ['./console.js', './oral.js']) {
+    try { (await import(module)).installer(actions); }
+    catch (erreur) { console.error('Module municipal indisponible', erreur); }
+  }
+}
 
 if (!source.serveur) {
 // Les lieux sans nom, en photo. Un clic y descend.

@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { TYPES, appliquer, completer, etatVide, tournerSemaine } from '../src/registre.js';
-import { repondre } from '../src/assistant.js';
+import { repondreMaire } from './maire.js';
 import { normaliser, trier } from '../src/tri.js';
 import { estVillage } from '../src/villages.js';
 import { creerCitoyen, Refus } from './citoyen.js';
@@ -50,7 +50,7 @@ function lireJson(texte) {
  * @param {object} [o.whatsapp]   { secret, verification, numeroId, envoyer } ; sans lui, WhatsApp est éteint
  * @param {string} [o.racine]     dossier de la page, changé seulement dans les tests
  */
-export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, horloge = Date.now, journal = console.error }) {
+export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, ia, envoyerSms, whatsapp, racine, invitation, horloge = Date.now, journal = console.error }) {
   const fichier = join(dossier, 'registre.json');
   mkdirSync(dossier, { recursive: true });
   let memoire = { revision: 0, recus: [], etat: etatVide() };
@@ -166,7 +166,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     return modifier(a);
   }
 
-  async function demander({ question }) {
+  async function demander({ question, accord }) {
     if (typeof question !== 'string' || !question.trim()) throw new Refus(400, 'Question vide');
     const q = question.trim().slice(0, 300);
     const etat = structuredClone(memoire.etat);
@@ -179,7 +179,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
         journal(`IA indisponible, réponse par règles : ${e.message}`);
       }
     }
-    return repondre(q, etat, horloge());
+    return repondreMaire(q, etat, horloge(), accord === true);
   }
 
   function verifierAcces(req) {
@@ -210,7 +210,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       if (!challenge) throw new Refus(403, 'Vérification refusée');
       return { code: 200, entetes: { 'content-type': 'text/plain; charset=utf-8' }, contenu: challenge };
     }
-    if (req.method === 'GET' && (['/village.html', '/theme.css', '/src/theme.js', '/medias/attente.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
+    if (req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/attente.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
       const fichier = servirFichier(chemin);
       if (fichier) return fichier;
       throw new Refus(404, 'Page introuvable');
@@ -219,15 +219,16 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     if (chemin === '/api/village' || chemin.startsWith('/api/village/')) return citoyen.traiter(req, chemin);
     verifierAcces(req);
     if (req.method === "GET" && chemin === "/api/qr") {
-      const hote = req.headers.host;
+      const hote = invitation || req.headers.host;
       if (!motDePasse || !/^[a-z0-9.-]+(:[0-9]+)?$/i.test(hote)) throw new Refus(403, "Accès distant non configuré");
-      return { image: await QRCode.toDataURL("https://" + hote + "/village.html", { width: 420, margin: 4 }) };
+      const lien = "https://" + hote + "/village.html";
+      return { lien, image: await QRCode.toDataURL(lien, { width: 420, margin: 4 }) };
     }
-    if (req.method === 'GET' && chemin.startsWith('/api/audio/')) return citoyen.ecouter(chemin, req.headers.range);
+    if (req.method === 'GET' && (chemin.startsWith('/api/audio/') || chemin.startsWith('/api/photo/'))) return citoyen.ecouter(chemin, req.headers.range);
     if (req.method === 'GET' && chemin === '/api/etat') {
       const etat = structuredClone(memoire.etat);
       tournerSemaine(etat, horloge());
-      return { etat, revision: memoire.revision, ia: Boolean(ia) };
+      return { etat, revision: memoire.revision, ia: Boolean(ia), deepseek: Boolean(process.env.WOOTE_MAIRE_IA === '1' && process.env.DEEPSEEK_API_KEY) };
     }
     if (req.method === 'POST' && (chemin === '/api/action' || chemin === '/api/question')) {
       // Empêche un autre site, ouvert dans le même navigateur, d'agir à la place de l'agent.

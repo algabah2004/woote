@@ -2,12 +2,22 @@
 
 Utilisez des exemples fictifs. Demandez l’accord de la personne avant d’enregistrer sa voix.
 
+## Démonstration à plusieurs appareils sous Linux ou WSL
+
+Sur le poste préparé, ouvrez [le bureau du jury](http://localhost:8090/?mairie=1). **Inviter · QR** affiche le formulaire HTTPS à scanner. La mairie reste sur le poste. Une seconde mairie distante exige le compte `mairie` et le mot de passe local de `donnees/jury/acces.txt`. Ne partagez que le QR du formulaire avec le public.
+
+Gardez le poste allumé et connecté. Après un redémarrage ou un changement d’adresse, exécutez `./outils/jury.sh` depuis la racine du projet. Il faut Node 22, systemd utilisateur, les dépendances installées et cloudflared dans `~/.local/bin/`. Le tunnel temporaire Cloudflare n’offre aucune garantie de disponibilité. L’adresse peut changer. Pour arrêter la session, utilisez `systemctl --user stop woote-tunnel woote-jury`. Le registre et les médias de démonstration restent dans `donnees/jury/`.
+
+- Ouvrez **Bilan**, puis **Le point du jour** pour entendre la synthèse avec **Écouter**. La disponibilité des voix dépend du navigateur. DeepSeek peut interpréter une question libre avec accord explicite facturé au compte API. Les chiffres proviennent toujours du registre.
+- Une coupure d’eau peut être précisée pour tout le village ou une partie. Une photo est facultative au dépôt et à la confirmation. Quand le réseau manque après la première visite, sauvegardez explicitement le brouillon puis envoyez-le au retour de la connexion.
+- En secours, [GitHub Pages](https://algabah2004.github.io/woote/) permet de simuler les deux rôles dans deux onglets du même navigateur. Le wolof est disponible à la demande avec téléchargement initial du modèle et du moteur, environ 130 Mo. Les vocaux et photos restent dans le navigateur.
+
 ## Répétition sur un ordinateur
 
 Lancez `npm start` après installation. Ouvrez [l’accueil](http://localhost:8080/), montrez le survol satellite puis choisissez **Espace mairie**. Le bouton **Accès village** ouvre le formulaire dans un deuxième onglet. Placez les fenêtres côte à côte.
 
 1. Choisissez le village et la langue. Enregistrez un message de moins de 30 secondes. Réécoutez-le.
-2. Pour le wolof, cochez la transcription locale si elle est disponible. Elle se lance à l’envoi. Pour le français, les navigateurs compatibles proposent une dictée facultative avant l’enregistrement. Vérifiez la transcription et modifiez-la si besoin.
+2. Pour le wolof, choisissez **Transcrire en wolof** si disponible puis relisez le texte avant l’envoi. Pour le français, les navigateurs compatibles proposent une dictée facultative avant l’enregistrement. Vérifiez la transcription et modifiez-la si besoin.
 3. Envoyez le signalement. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
 4. Dans **Demandes**, choisissez **Transmettre**, puis **Réparé**. Revenez sur le formulaire du village et refusez la résolution pour montrer la réouverture. Reprenez le même parcours et confirmez pour clôturer.
 

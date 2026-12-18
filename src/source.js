@@ -30,7 +30,7 @@ export function demandeLocale(jeton, corps) {
   if (!jeton) {
     const fiche = trier(corps.texte || 'Message vocal à écouter', corps.village);
     message = appliquer(etat, { type:'fiche', canal:corps.audio ? 'message vocal' : 'message', fiche }).message;
-    Object.assign(message, { langue:corps.langue, audio:corps.audio, suivi:crypto.randomUUID() });
+    Object.assign(message, { langue:corps.langue, photo:corps.photo, audio:corps.audio, suivi:crypto.randomUUID() });
   } else {
     message = etat.messages.find(m => m.suivi === jeton);
     if (!message) throw new Error('Cet essai a expiré. Faites un nouveau signalement.');
@@ -38,6 +38,7 @@ export function demandeLocale(jeton, corps) {
   const ticket = etat.tickets.find(t => t.id === message.suite);
   const acte = etat.etatcivil.find(a => a.id === message.suite);
   if (jeton && corps) appliquer(etat, {type:'confirmer', id:message.suite, oui:corps.confirme});
+  if (jeton && corps?.photo) message.apres = corps.photo;
   if (corps) garder(session);
   return {
     jeton:message.suivi, reference:message.id,
@@ -93,6 +94,7 @@ function sourceServeur(premier) {
   const source = {
     serveur: true,
     ia: premier.ia,
+    deepseek: premier.deepseek,
     etat: premier.etat,
     debut: 0,
     surChangement: () => {},
@@ -101,7 +103,7 @@ function sourceServeur(premier) {
       recevoir(d);
       return d.resultat;
     },
-    demander: (question) => appeler('api/question', { question }),
+    demander: (question, accord) => appeler('api/question', { question, accord }),
     recommencer() {},
   };
   setInterval(async () => {

@@ -9,6 +9,27 @@ const nb = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const dateFr = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 const ligneTicket = (t) => `${nomVillage(t.village)} : ${t.libelle.toLowerCase()} (${t.id}, ${STATUTS[t.statut].toLowerCase()})`;
 
+export const BRIEFING = 'Quelle est la situation de ma commune aujourd’hui ?';
+
+export function pointCommune(etat) {
+  const ouverts = ticketsOuverts(etat);
+  const attentes = ouverts.filter(t => t.statut === 'a_confirmer').length;
+  const prioritaires = parPriorite(etat, ouverts.filter(t => t.statut !== 'a_confirmer'));
+  const urgences = prioritaires.filter(t => t.urgence === 'haute').length;
+  const villages = new Set(ouverts.filter(t => t.domaine === 'eau').map(t => t.village)).size;
+  const messages = etat.messages.filter(m => m.aVerifier).length;
+  const premier = prioritaires[0];
+  const texte = [
+    ouverts.length ? `${ouverts.length} demande${s(ouverts.length)} en cours, dont ${urgences} urgence${s(urgences)}.` : 'Aucune intervention en cours.',
+    villages ? `Des signalements concernent l’eau dans ${villages} village${s(villages)}.` : '',
+    premier ? `Priorité à ${nomVillage(premier.village)} pour le motif « ${premier.libelle.toLowerCase()} ».` : '',
+    attentes ? `${attentes} réparation${s(attentes)} à confirmer par les villages.` : '',
+    messages ? `${messages} message${s(messages)} à vérifier.` : '',
+    actesADeclarer(etat).length ? `Il reste ${actesADeclarer(etat).length} déclaration${s(actesADeclarer(etat).length)} à finaliser.` : '',
+  ].filter(Boolean).join(' ');
+  return { texte, liste: prioritaires.slice(0,3).map(ligneTicket) };
+}
+
 export const EXEMPLES = [
   'Prépare le bilan de la semaine',
   'Que faut-il traiter en premier ?',
@@ -70,6 +91,15 @@ export function repondre(question, etat, maintenant = Date.now()) {
         ...actes.map((a) => `${a.id} : ${a.libelle.toLowerCase()}, rappel avant le ${dateFr(a.rappelAvant)}`),
       ],
     };
+  }
+
+  if (parle('situation', 'briefing', 'resume', 'tour d horizon', 'point du jour', 'le point', 'vue d ensemble')) {
+    return pointCommune(etat);
+  }
+
+  if (parle('confirmer', 'confirmation', 'repare')) {
+    const l = ticketsOuverts(etat).filter(t => t.statut === 'a_confirmer');
+    return { texte: l.length ? `${l.length} réparation${s(l.length)} à confirmer par les villages.` : 'Aucune réparation en attente de confirmation.', liste: l.map(ligneTicket) };
   }
 
   if (parle('piste', 'route')) {

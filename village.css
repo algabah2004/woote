@@ -134,3 +134,14 @@ html[data-theme=clair] {color-scheme:light;--second:#36584e;--trait:#123d3033}
 [data-theme=clair] .action {background:var(--vert);color:white}
 [data-theme=clair] :focus-visible {outline-color:var(--vert)}
 @media (max-width:400px){header>span {font-size:12px;max-width:110px}}
+#modele {padding-bottom:10px}
+#transcrire {border:1px solid var(--trait);padding:8px 18px;border-radius:25px}
+#modele p {max-width:38em;font-size:13px;margin:8px auto 0}
+#avance:not(:empty) {font-weight:700;font-size:15px}
+.joindre img {width:min(100%,280px);height:130px;object-fit:contain;border-radius:16px;margin-top:14px}
+.joindre .lien {color:var(--second);margin-top:4px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.joindre small {display:block;color:var(--second)}
+.precision,#reseau {border:1px solid var(--trait);padding:14px;border-radius:16px;margin-top:14px}
+.precision button {display:inline-flex;padding:0 14px;border:1px solid var(--trait);margin:10px 4px 0;border-radius:30px;font-size:14px}
+.precision [aria-pressed=true] {background:var(--or);color:var(--encre)}
+#lecture-etat {justify-content:center}

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { estVillage } from '../src/villages.js';
+import { transcrire } from './wolof.js';
 import { trier } from '../src/tri.js';
 import { servirFlux } from './fichiers.js';
 
@@ -43,6 +44,17 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     };
   }
 
+  function photo(data) {
+    if (!data) return;
+    if (typeof data !== 'string' || data.length > 500000 || !/^data:image\/jpeg;base64,[\w+/]+=*$/.test(data)) throw new Refus(400,'Photo invalide.');
+    const jpeg = Buffer.from(data.slice(23),'base64');
+    if (jpeg.length < 4 || jpeg.readUInt16BE(0) !== 0xffd8 || jpeg.readUInt16BE(jpeg.length-2) !== 0xffd9) throw new Refus(400,'JPEG invalide.');
+    const id = randomBytes(20).toString('hex');
+    mkdirSync(repertoire,{recursive:true,mode:0o700});
+    writeFileSync(join(repertoire,id),jpeg,{flag:'wx',mode:0o600});
+    return 'api/photo/' + id;
+  }
+
   async function deposer(corps) {
     const { village, langue = 'fr', audio, consentementIA } = corps;
     const texte = nettoyer(corps.texte);
@@ -77,7 +89,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       modifier({ type: 'fiche', canal: son ? 'message vocal' : 'message', fiche }, null, (copie, { message }) => {
         copie.suivis ??= {};
         copie.suivis[empreinte(jeton)] = message.id;
-        Object.assign(message, { transcription, resume, langue });
+        Object.assign(message, { transcription, resume, langue, photo: photo(corps.photo) });
         if (son) {
           message.audio = 'api/audio/' + idAudio;
           message.typeAudio = son.type;
@@ -92,7 +104,8 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
 
   async function traiter(req, chemin) {
     const jeton = /^\/api\/village\/([a-f0-9]{64})$/.exec(chemin)?.[1];
-    if (!jeton && chemin !== '/api/village') throw new Refus(404, 'Signalement introuvable.');
+    const apercu = chemin === '/api/village/transcription';
+    if (!jeton && !apercu && chemin !== '/api/village') throw new Refus(404, 'Signalement introuvable.');
     if (req.method === 'GET' && jeton) return consulter(jeton);
     if (req.method !== 'POST') throw new Refus(405, 'Méthode invalide.');
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '') ||
@@ -100,11 +113,14 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       throw new Refus(403, 'Demande refusée.');
     }
     if (jeton) {
-      const { confirme } = lireJson(await lireCorps(req, 1024));
+      const { confirme, photo: image } = lireJson(await lireCorps(req, 501024));
       const { reference, statut } = consulter(jeton);
       if (typeof confirme !== 'boolean') throw new Refus(400, 'Réponse invalide.');
       if (statut !== 'a_confirmer') throw new Refus(409, 'Aucune réparation à confirmer.');
-      modifier({ type: 'confirmer', id: reference, oui: confirme });
+      modifier({ type: 'confirmer', id: reference, oui: confirme }, null, copie => {
+        const m = copie.etat.messages.find(x=>x.id === copie.suivis[empreinte(jeton)]);
+        if (image) m.apres = photo(image);
+      });
       return consulter(jeton);
     }
 
@@ -118,13 +134,26 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     depots.set(ip, compteur);
     enCours++;
     try {
-      return await deposer(lireJson(await lireCorps(req, Math.ceil(MAX_AUDIO / 3) * 4 + 16_384)));
+      const corps = lireJson(await lireCorps(req, Math.ceil(MAX_AUDIO / 3) * 4 + 516_384));
+      if (apercu) {
+        if (corps.consentementIA !== true || typeof corps.audio !== 'string' || decoder(corps.audio)?.type !== 'audio/wav') {
+          throw new Refus(400, 'Accord et vocal WAV requis.');
+        }
+        return { texte: await transcrire(corps.audio) };
+      }
+      return await deposer(corps);
     } finally {
       enCours--;
     }
   }
 
   function ecouter(chemin, plage) {
+    const image = /^\/api\/photo\/([a-f0-9]{40})$/.exec(chemin)?.[1];
+    if (image && registre().etat.messages.some(m=>[m.photo,m.apres].includes(chemin.slice(1))) && existsSync(join(repertoire,image))) {
+      const r = servirFlux(join(repertoire,image),'image/jpeg');
+      r.entetes['cache-control'] = 'no-store';
+      return r;
+    }
     const id = /^\/api\/audio\/([a-f0-9]{40})$/.exec(chemin)?.[1];
     const message = registre().etat.messages.find((m) => m.audio === chemin.slice(1));
     if (!id || !message || !existsSync(join(repertoire, id))) throw new Refus(404, 'Vocal introuvable.');

@@ -24,6 +24,7 @@
     <p id="reference"></p>
     <h2 id="statut" tabindex="-1" aria-live="polite"></h2>
     <ol id="etapes" aria-label="Avancement"><li>Reçu</li><li>Transmis</li><li>À confirmer</li><li>Résolu</li></ol>
+    <label class="accord" id="lecture-etat"><input type="checkbox" id="notifier">Lire à voix haute les changements de statut sur cette page</label>
     <p id="resume"></p>
     <details id="detail" hidden>
       <summary>Transcription automatique à vérifier</summary>
@@ -38,6 +39,7 @@
     <a hidden id="voir-demo" href="./?mairie=1" target="_blank" rel="noopener">Voir la demande en mairie ↗</a>
     <button id="nouveau" class="lien">Faire un autre signalement</button>
   </section>
+  <p role="status" id="reseau" hidden></p>
   <form id="demande">
     <h1 tabindex="-1">Que se passe-t-il ?</h1>
     <p>Laissez un message à la mairie dans votre langue.</p>
@@ -71,6 +73,10 @@
           <audio id="audio" preload="metadata"></audio>
         </div>
         <button class="lien" id="supprimer" type="button">Effacer et recommencer</button>
+        <div id="modele" hidden>
+          <button type="button" class="lien" id="transcrire">Transcrire en wolof</button>
+          <p id="notice"></p><p role="status" id="avance"></p>
+        </div>
         <label class="accord" id="choix-ia" hidden><input type="checkbox" id="accord"><span id="conditions"></span></label>
       </div>
       <button id="ecrire" type="button" class="lien" aria-expanded="false" aria-controls="texte">
@@ -79,6 +85,8 @@
       </button>
       <p id="legende" role="status"></p>
       <textarea hidden id="texte" maxlength="500" aria-label="Votre message" rows="4" placeholder="Que se passe-t-il dans votre village ?"></textarea>
+      <button id="garder" type="button" class="lien" hidden>Garder sur cet appareil</button>
+      <button id="oublier" type="button" class="lien" hidden>Supprimer le brouillon sauvegardé</button>
       <button id="envoyer" class="action" hidden>Envoyer à la mairie</button>
     </fieldset>
     <p id="erreur" role="alert"></p>
