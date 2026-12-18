@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d39">
+<title>Woote · Présentation du projet</title>
+<meta name="description" content="Du signalement vocal à la réparation confirmée par le village. Présentation en huit diapositives avec démonstration vidéo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%23101d39' rx='12'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffc452' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="pitch.css">
+<script defer src="src/pitch.js"></script>
+</head>
+<body>
+<div id="ecran">
+  <header>
+    <a class="marque" href="index.html" aria-label="Woote, retour au site"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</a>
+    <div class="commandes">
+      <button id="sommaire" type="button" aria-haspopup="dialog" aria-label="Sommaire et ressources" title="Sommaire et ressources">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/></svg>
+        <span>Sommaire</span>
+      </button>
+      <button type="button" id="grand" title="Plein écran (F)" aria-label="Plein écran" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+  </header>
+  <main id="projection" aria-label="Présentation de Woote" aria-roledescription="diaporama">
+    <section class="ouverture" data-nom="Le village parle" aria-labelledby="titre1">
+      <div class="onde" aria-hidden="true"><i></i><i></i><i></i><div class="signal"></div></div>
+      <div class="corps">
+        <p class="lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Ndiédieng, Sénégal</p>
+        <h1 id="titre1">Le village parle.<br>La mairie agit.</h1>
+        <p>Un message vocal pour signaler un problème et suivre sa résolution.</p>
+      </div>
+    </section>
+    <section class="usages" data-nom="Les difficultés du quotidien" aria-labelledby="titre2" hidden>
+      <div class="corps">
+        <h2 id="titre2">Quand le quotidien se complique</h2>
+        <div class="scenes">
+          <figure><img src="medias/piste.jpg" alt=""><figcaption>Une piste <br>impraticable</figcaption></figure>
+          <figure><img src="medias/ecole.jpg" alt=""><figcaption>Une école <br>à réparer</figcaption></figure>
+          <figure><img src="medias/sante.jpg" alt=""><figcaption>Un poste de santé <br>sans électricité</figcaption></figure>
+        </div>
+        <p>Face à ces difficultés, comment alerter la mairie sans se déplacer et savoir si quelqu’un va intervenir ?</p>
+      </div>
+    </section>
+    <section class="panne clair" data-nom="La panne" aria-labelledby="titre3" hidden>
+      <div class="corps">
+        <p class="legende">Lohène · Scénario fictif</p>
+        <h2 id="titre3">Trois jours <br>sans eau.</h2>
+        <p>Le forage est en panne. Pour remplir les seaux, il faut marcher jusqu’au prochain point d’eau.</p>
+        <p><strong>Qui a prévenu la mairie ? Quand le technicien va-t-il venir ?</strong></p>
+      </div>
+      <figure>
+        <img src="medias/transport.jpg" alt="Deux enfants portent des seaux d’eau à Richard Toll, au Sénégal.">
+        <figcaption>Richard Toll · Photo d’illustration, WILLAV-FR</figcaption>
+      </figure>
+    </section>
+    <section class="analyse" data-nom="Du vocal à l’alerte" aria-labelledby="titre4" hidden>
+      <div class="corps">
+        <h2 id="titre4">De la voix à l’alerte</h2>
+        <div class="conversion">
+          <div class="vocal">
+            <div class="signal" aria-hidden="true"></div>
+            <blockquote lang="wo">« Ndox amul ñetti fan. »</blockquote>
+            <p>Il n’y a plus d’eau depuis trois jours.</p>
+          </div>
+          <dl>
+            <div><dt>Village choisi</dt><dd>Lohène</dd></div>
+            <div><dt>Problème</dt><dd>Coupure d’eau</dd></div>
+            <div><dt>Durée</dt><dd>3 jours</dd></div>
+            <div><dt>Priorité</dt><dd><span>Haute</span></dd></div>
+          </dl>
+        </div>
+        <p class="note">Exemple préparé. L’IA transcrit le français et, à titre expérimental, le wolof. Des règles classent la demande. Un agent écoute les vocaux en pulaar, en sérère ou difficiles à comprendre.</p>
+      </div>
+    </section>
+    <section class="film" data-nom="Démonstration vidéo" aria-labelledby="titre5" hidden>
+      <div class="corps">
+        <h2 id="titre5">Woote en action</h2>
+        <video controls playsinline preload="metadata" width="1600" height="900" poster="medias/presentation.jpg" aria-label="Démonstration du parcours d’un signalement dans Woote">
+          <source src="medias/presentation.mp4" type="video/mp4">
+          <track kind="captions" src="medias/presentation.vtt" srclang="fr" label="Français">
+          <a href="medias/presentation.mp4">Voir le film</a>
+        </video>
+        <div class="secours" hidden><p>Le film n’a pas pu se charger.</p><button type="button" id="recharger">Réessayer</button> <a href="medias/presentation.mp4">Ouvrir la vidéo</a></div>
+        <p class="impression">Voir la vidéo dans la présentation en ligne · algabah2004.github.io/woote/pitch.html#5</p>
+      </div>
+    </section>
+    <section class="confirmation clair" data-nom="Le village confirme" aria-labelledby="titre6" hidden>
+      <div class="corps">
+        <h2 id="titre6">L’eau coule <br>à nouveau ?</h2>
+        <p>Le technicien annonce la réparation. Seul le village peut confirmer qu’elle a fonctionné.</p>
+        <div class="choix" role="group" aria-label="Simuler la réponse du village">
+          <button type="button" aria-pressed="false" data-solution="oui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Oui, c’est réglé</button>
+          <button type="button" aria-pressed="false" data-solution="non"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>Toujours pas</button>
+        </div>
+        <p class="resultat" role="status">Choisissez la réponse du village.</p>
+        <p class="impression">Si la panne persiste, la demande se rouvre. Si l’eau est revenue, le dossier est clos.</p>
+      </div>
+      <figure>
+        <img src="medias/puits.jpg" alt="Puits à ciel ouvert au Sénégal">
+        <figcaption>Près de Dakar · Photo d’illustration, Justin D. Pyle</figcaption>
+      </figure>
+    </section>
+    <section class="territoire" data-nom="Les villages sur la carte" aria-labelledby="titre7" hidden>
+      <div class="corps">
+        <h2 id="titre7"><span>24</span> villages sur la carte</h2>
+        <p>La mairie retrouve les urgences de chaque village, les transmet aux services concernés et suit les réparations.</p>
+        <p><strong>La prochaine étape ? Valider cette carte avec la commune.</strong></p>
+      </div>
+      <figure>
+        <svg id="carte" role="img" aria-label="Les vingt-quatre villages du prototype, dont Ndiédieng et Lohène" viewBox="0 0 600 600">
+          <image href="medias/satellite.jpg" width="600" height="600" preserveAspectRatio="none"/>
+          <rect width="600" height="600" fill="#101d39" opacity=".35"/>
+          <g id="villages"></g>
+        </svg>
+        <figcaption>Villages du prototype · OpenStreetMap et Copernicus</figcaption>
+      </figure>
+    </section>
+    <section class="pilote" data-nom="Le pilote à Ndiédieng" aria-labelledby="titre8" hidden>
+      <div class="corps">
+        <h2 id="titre8">Testons Woote <br>à Ndiédieng.</h2>
+        <p>Nous cherchons une commune partenaire et des chefs de village pour valider les transcriptions et mesurer le délai entre l’alerte et la réparation confirmée.</p>
+        <div class="liens"><a href="village.html" target="_blank" rel="noopener">Faire un signalement</a><a href="bureau.html?mairie=1" target="_blank" rel="noopener">Voir la mairie <span aria-hidden="true">↗</span></a></div>
+        <p class="equipe">Une équipe de quatre élèves de l’École Polytechnique de Thiès.</p>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Navigation des diapositives">
+    <span class="repere"><b id="numero">01</b> / 08</span>
+    <div id="progression"></div>
+    <div class="fleches">
+      <button id="precedente" type="button" aria-label="Diapositive précédente" title="Précédente (←)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <button id="suivante" type="button" aria-label="Diapositive suivante" title="Suivante (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </nav>
+</div>
+<p class="cache" id="info" role="status" aria-live="polite"></p>
+<dialog aria-labelledby="titre-menu">
+  <form method="dialog"><h2 id="titre-menu">Sommaire</h2><button aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+  <div id="chapitres"></div>
+  <p>Utilisez les flèches du clavier ou balayez l’écran. La touche F active le plein écran sur les navigateurs compatibles.</p>
+  <button id="imprimer" type="button">Imprimer ou enregistrer en PDF</button>
+  <a class="copie" href="medias/Woote-jury.zip" download>Télécharger la version hors ligne</a>
+  <details><summary>Sources et crédits</summary>
+    <p>Les situations décrites sont fictives. Les images illustrent le contexte sénégalais.</p>
+    <p>Carte des 24 villages à partir des données du prototype, © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> et données Copernicus Sentinel modifiées, 2026.</p>
+    <p><a href="credits.html">Crédits des photographies de terrain</a></p>
+    <p>Photographies recadrées, avec leur licence d’origine. <a href="https://commons.wikimedia.org/wiki/File:WL-Sénégal-Richard_Toll-Transport_de_l%27eau.jpg">Richard Toll, WILLAV-FR</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). <a href="https://commons.wikimedia.org/wiki/File:Senegal_village_well.jpg">Puits, Justin D. Pyle, USAF</a> (domaine public).</p>
+  </details>
+</dialog>
+</body>
+</html>

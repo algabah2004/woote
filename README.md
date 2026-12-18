@@ -1,17 +1,17 @@
 # Woote
 
-**Le village appelle, la Mairie agit.** Eau, pistes, écoles, santé, éclairage, naissances et décès : un chef de village donne des nouvelles avec un téléphone simple, sans internet et sans savoir lire. Ceux qui ont WhatsApp peuvent envoyer un vocal, dans leur langue. La Mairie de Ndiédieng voit aussitôt qui attend quoi, sur la carte.
+**Le village parle. La mairie agit.** Un message vocal permet de signaler une difficulté et de suivre la réponse de la commune. Le prototype couvre notamment les pistes, les écoles, les postes de santé, l’eau, l’éclairage et les équipements.
 
-### [Essayer la démo en ligne](https://algabah2004.github.io/woote/) &nbsp;&nbsp; [Voir la vidéo avec le son (2 min)](https://algabah2004.github.io/woote/medias/woote.mp4)
+[Essayer Woote](https://algabah2004.github.io/woote/) · [Présentation en huit diapositives](https://algabah2004.github.io/woote/pitch.html) · [Version hors ligne](https://algabah2004.github.io/woote/medias/Woote-jury.zip)
 
-[![Un chef de village répond au téléphone, et sa demande arrive sur la carte de la Mairie](medias/apercu.webp)](https://algabah2004.github.io/woote/)
+[![Démonstration de Woote, du message vocal au suivi de la mairie](medias/presentation.jpg)](https://algabah2004.github.io/woote/pitch.html#5)
 
 ## En une minute
 
-1. Sur [l’accueil](https://algabah2004.github.io/woote/#parcours), suivez le récit du forage de Lohène. Le passage en wolof est un exemple préparé. **Créer la fiche mairie** lance le classement par règles.
+1. Sur [l’accueil](https://algabah2004.github.io/woote/#situations), écoutez les exemples et comparez leur classement.
 2. Ouvrez **Espace mairie** puis **Accès village**. Gardez les deux onglets dans le même navigateur.
-3. Enregistrez un vocal de démonstration et envoyez-le. Côté mairie, consultez **Messages** pour écouter et classer la demande.
-4. Consultez **Demandes**, filtrez par priorité et suivez les interventions dans **Bilan**.
+3. Sélectionnez votre langue et votre village. Touchez le micro, parlez et touchez de nouveau pour arrêter. Vérifiez puis envoyez.
+4. Dans **Demandes**, transmettez la fiche, indiquez la réparation et confirmez la résolution dans l’onglet village.
 
 Sur GitHub Pages, la démo reste dans le navigateur. Le serveur Node.js permet le partage entre appareils et la transcription du français et du wolof. Consultez le [guide de présentation](docs/jury.md).
 

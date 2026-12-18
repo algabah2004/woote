@@ -1,9 +1,9 @@
 // Uniquement les ressources publiques du formulaire, jamais les demandes ou les clés.
-const cacheVillage = 'woote-village-v1-' + self.registration.scope;
-const urls = ['village.html','village.css','theme.css','medias/attente.jpg','src/village.js','src/theme.js',
-  'src/terrain.js','src/tri.js','src/villages.js','src/registre.js','src/source.js','src/assistant.js',
+const cacheVillage = 'woote-village-v2-' + self.registration.scope;
+const urls = ['village.html','village.css','theme.css','medias/attente.jpg','medias/satellite.jpg','src/village.js','src/theme.js',
+  'src/terrain.js','src/tri.js','src/villages.js','src/registre.js','src/source.js','src/assistant.js','src/transcription.js','src/qualite-voix.js',
   'polices/display.woff2','polices/text.woff2','polices/text-ext.woff2','polices/display-ext.woff2']
-  .filter(p=> !self.location.search || !['src/registre.js','src/source.js','src/assistant.js'].includes(p))
+  .filter(p=> !self.location.search || !['src/registre.js','src/source.js','src/assistant.js','src/transcription.js','src/qualite-voix.js'].includes(p))
   .map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install', e => e.waitUntil((async()=>{
   const cache = await caches.open(cacheVillage);

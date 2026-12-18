@@ -1,3 +1,4 @@
+import { transcriptionUtile } from './qualite-voix.js';
 // Chargement à la demande uniquement sur la démo statique.
 // L'enregistrement reste dans le navigateur et seul le modèle est téléchargé.
 let modele;
@@ -18,6 +19,6 @@ self.onmessage = async ({data:{signal,langue}}) => {
     const reconnaitre = await modele;
     postMessage({calcul:true});
     const resultat = await reconnaitre(signal, {max_new_tokens:100,...(fr ? {language:"fr",task:"transcribe"} : {})});
-    postMessage({texte:resultat.text.trim()});
+    postMessage({texte:transcriptionUtile(resultat.text)});
   } catch { postMessage({erreur:true}); }
 };

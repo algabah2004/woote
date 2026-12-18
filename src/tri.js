@@ -28,6 +28,7 @@ const MOTS = {
   panne: motif('pannes?', 'casse(?:e|es|s)?', 'gate(?:e|es|s)?', 'abime(?:e|es|s)?', 'arret(?:e|ee)?', '(?:marche|fonctionne|tourne)(?:nt)? (?:pas|plus)', 'yaqu', 'yakhou', 'yaxu', 'doxul', 'dokhoul', 'bonii?'),
   sale: motif('salee?s?', 'gout de sel', 'xorom', 'khorom'),
   sale2: motif('eau (?:est )?(?:trouble|sale|rouge|jaune)', 'mauvaise odeur', 'pas potable'),
+  toiture: motif('toits?', 'toitures?', 'plafonds?', 'prend l eau'),
   fuite: motif('fuites?', 'fuit', 'tuyaux? (?:est )?(?:perce|casse)s?'),
   facture: motif('factures?', 'facturation', 'trop cher'),
   piste: motif('pistes?', '(?<!en )routes?', 'ponts?', '(?<!naari |netti |benn )yoon', 'yone', 'laawol'),
@@ -174,6 +175,8 @@ export function trier(texte, villageAppelant = null) {
   } else if (v('piste')) {
     const libelle = v('coupee') ? 'Piste coupée' : v('panne') ? 'Piste abîmée' : 'Piste à contrôler';
     classer('pannes', 'piste', libelle, libelle === 'Piste à contrôler' ? 'basse' : 'moyenne');
+  } else if (v('toiture') && v('ecole')) {
+    classer('pannes', 'ecole', 'École à réparer', 'moyenne');
   } else if (v('fuite')) {
     classer('eau', 'fuite', 'Fuite d’eau', 'moyenne');
   } else if (v('eau')) {

@@ -90,3 +90,8 @@ test('villages : fautes tolérées, nom le plus précis retenu, rien d’invent�
 test('sans numéro connu ni village cité, le village reste vide', () => {
   assert.equal(trier('pas d’eau').village, null);
 });
+
+test("Une toiture d’école qui prend l’eau ne signale pas un forage en panne", () => {
+  assert.equal(trier("Le toit de l’école est abîmé. Quand il pleut, la classe prend l’eau.").type, 'ecole');
+  assert.equal(trier("Il n’y a plus d’eau à l’école.").type, 'sans_eau');
+});

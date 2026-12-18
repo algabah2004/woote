@@ -9,6 +9,9 @@ const chemins = {
   villages: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   assistant: 'M4 3v17h17M9 15v-4m5 4V5m5 10V8',
   imprimer: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6ZM17 11.5h1',
+  eau: 'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM8 15a4 4 0 0 0 4 4',
+  etatcivil: 'M5 3h14v18H5ZM9 7h6m-6 5h6m-6 5h3',
+  pannes: 'M3 21V9l9-6 9 6v12ZM9 21v-8h6v8M11 9h2',
   trouver: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
 };
 const icone = nom => `<svg viewBox="0 0 24 24" aria-hidden="true" class="outil-mairie"><path d="${chemins[nom]}"/></svg>`;
@@ -41,7 +44,36 @@ function rapport(donnees) {
   return feuille;
 }
 
-export function installer({ etat }) {
+// La carte légère n’a pas le moteur de placement de MapLibre.
+// On garde tous les points et on n’affiche que les noms qui tiennent entre eux.
+function nommerPoints(plan, urgences) {
+  const points = [...plan.children];
+  const { width, height } = plan.getBoundingClientRect();
+  const positions = points.map(b => {
+    b.dataset.nom = b.textContent;
+    const urgence = urgences.has(b.textContent) && b.classList.contains('demande');
+    b.classList.toggle('prioritaire', urgence);
+    return { b, x: b.offsetLeft, y: b.offsetTop,
+      rang: (b.classList.contains('selection') ? 8 : 0) + (urgence ? 4 : 0)
+        + (b.classList.contains('demande') ? 2 : 0) + (b.textContent === 'Ndiédieng' ? 1 : 0) };
+  });
+  const prises = positions.map(({x,y}) => [x-8,y-8,x+8,y+8]);
+  for (const {b,x,y,rang} of positions.sort((a,b) => b.rang - a.rang)) {
+    delete b.dataset.place;
+    if (!rang && width < 420) continue;
+    const l = 12 + b.textContent.length * 7.6;
+    for (const [place, dx, dy] of [['bas',-l/2,10],['haut',-l/2,-35],['droite',11,-13],['gauche',-l-11,-13]]) {
+      const a = x+dx, c = y+dy;
+      if (a < 0 || a+l > width || c < 0 || c+25 > height) continue;
+      if (prises.some(([x1,y1,x2,y2]) => a < x2 && a+l > x1 && c < y2 && c+25 > y1)) continue;
+      b.dataset.place = place;
+      prises.push([a-3,c-3,a+l+3,c+28]);
+      break;
+    }
+  }
+}
+
+export function installer({ etat, ouvrirOnglet }) {
   const barre = document.getElementById('onglets');
   if (barre.classList.contains('navigation-mairie')) return;
   const contenu = document.getElementById('contenu');
@@ -59,6 +91,20 @@ export function installer({ etat }) {
     `<button type="button" data-section="carte">${icone('carte')}Carte</button>
      <button type="button" data-section="villages">${icone('villages')}Villages</button>`);
   panneau.before(barre);
+  const haut = document.getElementById('entete-carte');
+  haut.firstElementChild.insertAdjacentHTML('afterend', `<span class="territoire-mairie">Commune de Ndiédieng</span>
+    <time class="jour-mairie">${dateLocale()}</time>`);
+  haut.querySelector('[data-theme-toggle]').before(document.getElementById('nature-vue'));
+  barre.querySelector('[data-onglet="assistant"] span').textContent = 'Bilan';
+  const resume = document.createElement('div');
+  resume.className = 'resume-mairie';
+  resume.innerHTML = '<button type="button" data-urgent></button><span></span>';
+  panneau.querySelector('.mairie-titre h2').after(resume);
+  resume.firstElementChild.onclick = () => ouvrirOnglet('commune', 'urgent');
+  const legende = document.createElement('div');
+  legende.className = 'legende-mairie';
+  legende.innerHTML = '<span>Urgence</span><span>Demande</span><span>Village</span>';
+  document.getElementById('fonds').after(legende);
   barre.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -81,6 +127,8 @@ export function installer({ etat }) {
     <button type="button" class="imprimer-bilan" title="Imprimer le bilan de toute la commune">${icone('imprimer')}Bilan PDF</button>`;
   defilement.before(outils);
   const champ = outils.querySelector('input');
+  const imprimerBilan = outils.querySelector('button');
+  panneau.querySelector('.mairie-titre').append(imprimerBilan);
   const compteur = document.createElement('p');
   compteur.className = 'compteur-resultats';
   compteur.setAttribute('role','status');
@@ -98,15 +146,53 @@ export function installer({ etat }) {
     if (!compteur.hidden) defilement.scrollTop = 0;
   };
   champ.addEventListener('input', filtrer);
+  const plan = document.querySelector('.plan-local');
+  // Le lien entre fiche et géographie reste visible au survol comme au clavier.
+  let cible;
+  function reperer(ligne) {
+    cible?.classList.remove('situe');
+    const id = ligne?.dataset.village;
+    if (!id) return;
+    cible = plan
+      ? [...plan.children].find(point => point.textContent === nomVillage(id))
+      : document.querySelector('.repere[data-id="' + CSS.escape(id) + '"]');
+    cible?.classList.add('situe');
+  }
+  for (const type of ['pointerover', 'focusin']) {
+    contenu.addEventListener(type, e => reperer(e.target.closest('li[data-village]')));
+  }
+  contenu.addEventListener('pointerleave', () => reperer(null));
+  contenu.addEventListener('focusout', () => reperer(null));
+  function etiquette() {
+    const urgences = ticketsOuverts(etat()).filter(t => t.urgence === 'haute' && t.statut !== 'a_confirmer');
+    nommerPoints(plan, new Set(urgences.map(t => nomVillage(t.village))));
+  }
+  if (plan) new ResizeObserver(etiquette).observe(plan);
   let precedent = '';
   function actualiser() {
+    reperer(null);
     const vue = contenu.dataset.ecran;
     const nom = {messages:'Messages reçus', assistant:'Bilan et analyse', eau:'Accès à l’eau', pannes:'Équipements', etatcivil:'État civil', commune:'Suivi des demandes'};
     panneau.querySelector('.mairie-titre h2').textContent = nom[vue] || 'Fiche du village';
+    panneau.dataset.page = vue;
+    const ouverts = ticketsOuverts(etat());
+    const urgence = ouverts.filter(t => t.urgence === 'haute' && t.statut !== 'a_confirmer').length;
+    const aTraiter = ouverts.filter(t => t.statut === 'ouvert').length + actesADeclarer(etat()).length;
+    resume.hidden = vue !== 'commune' || !ouverts.length && !aTraiter;
+    resume.firstElementChild.hidden = !urgence;
+    resume.firstElementChild.textContent = urgence === 1 ? '1 urgence' : urgence + ' urgences';
+    resume.lastElementChild.textContent = aTraiter + ' à traiter';
+    legende.hidden = vue === 'eau';
+    if (plan) etiquette();
+    for (const ligne of contenu.querySelectorAll('li[data-domaine]')) {
+      if (!ligne.querySelector('.outil-mairie') && !ligne.querySelector('.pas')) {
+        ligne.insertAdjacentHTML('afterbegin', icone(ligne.dataset.domaine));
+      }
+    }
     if (vue !== precedent) champ.value = '';
     precedent = vue;
     champ.parentElement.hidden = !contenu.querySelector('.tickets > li');
-    outils.classList.toggle('sans-recherche', champ.parentElement.hidden);
+    outils.hidden = champ.parentElement.hidden;
     if (champ.parentElement.hidden) champ.value = '';
     filtrer();
     const c = chiffres(etat());
@@ -116,12 +202,14 @@ export function installer({ etat }) {
   }
   new MutationObserver(actualiser).observe(contenu, {childList:true});
   actualiser();
+  // La nouvelle disposition réserve une colonne à la liste avant de cadrer les villages.
+  document.querySelector('[data-outil="cadrer"]').click();
 
   const imprimer = () => {
     document.getElementById('rapport-commune')?.remove();
     document.body.append(rapport(etat()));
     window.print();
   };
-  outils.querySelector('button').onclick = imprimer;
+  imprimerBilan.onclick = imprimer;
   window.addEventListener('afterprint', () => document.getElementById('rapport-commune')?.remove());
 }

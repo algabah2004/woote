@@ -1,3 +1,4 @@
+import { transcriptionUtile } from '../src/qualite-voix.js';
 // Les modèles sont installés avant la présentation. Aucun téléchargement par requête.
 import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +37,7 @@ export async function transcrire(audio, langue = 'wo') {
     m.modele ??= await charger(m);
     const options = langue === 'fr' ? {language:'fr',task:'transcribe'} : {};
     const r = await m.modele(signal, {max_new_tokens:100, ...options});
-    return r.text.trim();
+    return transcriptionUtile(r.text);
   });
   file = resultat.catch(()=>{});
   return resultat;

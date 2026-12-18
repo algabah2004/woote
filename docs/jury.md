@@ -2,6 +2,12 @@
 
 Utilisez des exemples fictifs. Demandez l’accord de la personne avant d’enregistrer sa voix.
 
+## Diaporama
+
+Ouvrez [les huit diapositives](https://algabah2004.github.io/woote/pitch.html). Utilisez les flèches ou balayez l’écran. La touche F passe en plein écran lorsque le navigateur le permet. Sur la diapositive 5, lancez le film de 64 secondes. Sur la 6, choisissez la réponse du village pour montrer comment le suivi évolue.
+
+Le [téléchargement hors ligne](https://algabah2004.github.io/woote/medias/Woote-jury.zip) contient **Woote.html**. Décompressez puis ouvrez ce fichier dans le navigateur. La vidéo est intégrée. Les liens vers l’application demandent une connexion.
+
 ## Démonstration à plusieurs appareils sous Linux ou WSL
 
 Sur le poste préparé, ouvrez [le bureau du jury](http://localhost:8090/?mairie=1). **Inviter · QR** affiche le formulaire HTTPS à scanner. La mairie reste sur le poste. Une seconde mairie distante exige le compte `mairie` et le mot de passe local de `donnees/jury/acces.txt`. Ne partagez que le QR du formulaire avec le public.
@@ -16,7 +22,7 @@ Gardez le poste allumé et connecté. Après un redémarrage ou un changement d�
 
 Lancez `npm start` après installation. Ouvrez [l’accueil](http://localhost:8080/), montrez le survol satellite puis choisissez **Espace mairie**. Le bouton **Accès village** ouvre le formulaire dans un deuxième onglet. Placez les fenêtres côte à côte.
 
-1. Choisissez le village et la langue. Enregistrez un message de moins de 30 secondes. Réécoutez-le.
+1. Choisissez le village et la langue. Touchez le micro et attendez le signal rouge. Parlez pendant moins de 30 secondes, puis touchez de nouveau pour arrêter. La réécoute est facultative.
 2. En français ou en wolof, appuyez sur **Analyser et envoyer**. Essayez en français « Nous avons une coupure d’eau depuis trois jours dans notre village ». Woote transcrit la voix, classe la demande puis affiche le motif et la priorité. Si le message reste ambigu, un agent le vérifie.
 3. Dans les trois secondes suivant le traitement, la carte de la mairie doit se recentrer sur le village. Dans **Messages**, écoutez le vocal. Si nécessaire, classez-le à la main.
 4. Dans **Demandes**, choisissez **Transmettre**, puis **Réparé**. Revenez sur le formulaire du village et refusez la résolution pour montrer la réouverture. Reprenez le même parcours et confirmez pour clôturer.

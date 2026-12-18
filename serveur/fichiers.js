@@ -8,7 +8,7 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIERS = {
   maplibre: { '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' },
   polices: { '.woff2': 'font/woff2' },
-  medias: { '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' },
+  medias: { '.zip': 'application/zip', '.mp3': 'audio/mpeg', '.vtt': 'text/vtt; charset=utf-8', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' },
 };
 
 function nomsDans(dossier) {
@@ -33,7 +33,7 @@ function lirePlage(entete, taille) {
 export function creerFichiers(racine = RACINE) {
   // La liste de src/ est lue une fois au démarrage : après l'ajout d'un fichier, on relance le serveur.
   const pages = new Map([['/', ['index.html', 'text/html']], ['/style.css', ['style.css', 'text/css']]]);
-  for (const [nom, type] of [['hors-ligne.js','text/javascript'], ['theme.css','text/css'], ['mairie.css','text/css'], ['oral.css','text/css'], ['village.html', 'text/html'], ['village.css', 'text/css']]) {
+  for (const [nom, type] of [['index.html','text/html'], ['bureau.html','text/html'], ['pitch.html','text/html'], ['credits.html','text/html'], ['pitch.css','text/css'], ['accueil.css','text/css'], ['hors-ligne.js','text/javascript'], ['theme.css','text/css'], ['mairie.css','text/css'], ['oral.css','text/css'], ['village.html', 'text/html'], ['village.css', 'text/css']]) {
     if (nomsDans(racine).includes(nom)) pages.set('/' + nom, [nom, type]);
   }
   for (const nom of nomsDans(join(racine, 'src'))) {
@@ -45,7 +45,7 @@ export function creerFichiers(racine = RACINE) {
       const [nom, type] = pages.get(chemin);
       let contenu = readFileSync(join(racine, nom), 'utf8');
       // Cette balise dit à la page qu'un vrai serveur lui répond.
-      if (chemin === '/' || chemin === '/village.html') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
+      if (chemin === '/' || chemin === '/index.html' || chemin === '/bureau.html' || chemin === '/village.html') contenu = contenu.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="woote-serveur" content="1">');
       return { code: 200, entetes: { 'content-type': `${type}; charset=utf-8` }, contenu };
     }
 
