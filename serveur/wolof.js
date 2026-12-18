@@ -67,7 +67,7 @@ export async function transcrire(audio, langue = 'wo') {
     m.modele ??= await charger(m);
     const options = langue === 'fr' ? {language:'fr',task:'transcribe'} : {};
     const r = await m.modele(signal, {max_new_tokens:100, ...options});
-    return transcriptionUtile(r.text);
+    return transcriptionUtile(r.text, langue);
   });
   file = resultat.catch(()=>{});
   return resultat.finally(() => { nombre--; });

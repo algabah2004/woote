@@ -2,7 +2,7 @@
 const base = self.registration.scope;
 const cacheVillage = 'woote-village-v4-' + base;
 const fichiers = ['village.html','village.css?v=20261218leger','theme.css','medias/commune-mobile.webp',
-  'src/village.js?v=20261218leger','src/theme.js','src/terrain.js','src/tri.js','src/villages.js',
+  'src/village.js?v=20261218c','src/theme.js','src/terrain.js','src/tri.js','src/villages.js',
   'polices/display.woff2','polices/text.woff2','polices/text-ext.woff2','polices/display-ext.woff2'];
 if (!self.location.search) fichiers.push('src/registre.js?v=20261218leger','src/source.js?v=20261218leger');
 function cle(url) {

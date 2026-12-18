@@ -9,15 +9,16 @@
 <script>
   const params = new URLSearchParams(location.search);
   if (params.get('mairie') === '1' || params.get('simulation') === '1') {
-    location.replace('bureau.html' + location.search + location.hash);
+    const direct = params.get('mairie') === '1' && location.origin === 'https://algabah2004.github.io';
+    location.replace((direct ? 'jury.html' : 'bureau.html') + location.search + location.hash);
   }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%23101d39' rx='10'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffc452' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="polices/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/text.woff2" as="font" type="font/woff2" crossorigin>
 <script src="src/theme.js"></script>
-<link rel="stylesheet" href="accueil.css?v=20261218b">
-<script type="module" src="src/accueil.js?v=20261218b"></script>
+<link rel="stylesheet" href="accueil.css?v=20261218c">
+<script type="module" src="src/accueil.js?v=20261218c"></script>
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -31,22 +32,22 @@
 <a class="saut" href="#signaler">Aller au signalement</a>
 <main>
 <section class="une" id="debut" aria-labelledby="titre">
-  <picture><source media="(max-width:700px) and (orientation:portrait),(max-width:479px)" srcset="medias/chef-mobile.jpg"><img class="portrait" src="medias/chef.jpg" fetchpriority="high" alt="Un chef de village sénégalais présente une récolte de mil."></picture>
+  <picture><source media="(max-width:700px) and (orientation:portrait),(max-width:479px)" type="image/webp" srcset="medias/chef-mobile.webp"><source media="(max-width:1100px)" type="image/webp" srcset="medias/chef.webp"><img class="portrait" src="medias/chef.jpg" fetchpriority="high" alt="Un chef de village sénégalais présente une récolte de mil."></picture>
   <header class="large">
     <a href="./" class="marque" aria-label="Woote, accueil"><svg aria-hidden="true"><use href="#logo"/></svg>Woote</a>
     <nav id="menu" aria-label="Navigation principale">
       <a href="#situations">Signalements</a><a href="#commune">Survol satellite</a><a href="pitch.html">Présentation</a>
     </nav>
     <button type="button" class="rond theme" data-theme-toggle aria-label="Changer de thème"></button>
-    <a class="bureau" href="bureau.html?mairie=1"><span>Espace </span>mairie <svg aria-hidden="true"><use href="#ouvrir"/></svg></a>
+    <a class="bureau" href="jury.html?mairie=1"><span>Espace </span>mairie <svg aria-hidden="true"><use href="#ouvrir"/></svg></a>
     <button type="button" class="rond ouvrir-menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
   </header>
   <div class="accroche large">
     <p class="local"><svg aria-hidden="true"><use href="#lieu"/></svg>Ndiédieng <span></span> Sénégal</p>
     <h1 id="titre">Le village parle.<br>La mairie agit<span>.</span></h1>
-    <p class="intro">Une route coupée, une école à réparer&nbsp;? Parlez dans votre langue. Woote transforme votre message vocal en alerte pour la mairie.</p>
+    <p class="intro">Une piste coupée, une école à réparer&nbsp;? Un message vocal suffit pour prévenir la mairie.</p>
     <div class="actions">
-      <a href="village.html" id="signaler" class="principal"><svg aria-hidden="true"><use href="#micro"/></svg>Faire un signalement</a>
+      <a href="jury.html" id="signaler" class="principal"><svg aria-hidden="true"><use href="#micro"/></svg>Faire un signalement</a>
       <a href="medias/presentation.mp4" class="film"><svg aria-hidden="true"><use href="#lecture"/></svg>Voir la démo</a>
     </div>
   </div>
@@ -62,12 +63,12 @@
 <section class="reportage large" id="situations" aria-labelledby="titre2">
   <div class="entete">
     <div><p class="repere">Du village à la mairie</p><h2 id="titre2">D’un vocal à une alerte.</h2></div>
-    <p>En français et en wolof, l’IA tente de transcrire la voix. Des règles repèrent le sujet et le degré d’urgence. Un agent vérifie et donne suite.</p>
+    <p>L’IA propose une transcription en français et en wolof. Woote repère le sujet et l’urgence. En pulaar et en sérère, un agent écoute le message.</p>
   </div>
   <div id="choix" role="group" aria-label="Choisir un type de signalement"></div>
   <div class="scene">
     <div class="photo">
-      <img src="medias/piste.jpg" id="illustration" alt="" loading="lazy">
+      <picture><source id="apercu" type="image/webp" media="(max-width:1100px)" srcset="medias/piste.webp"><img src="medias/piste.jpg" id="illustration" alt="" loading="lazy"></picture>
       <div class="surphoto">
         <blockquote id="citation"></blockquote>
         <div class="voix"><button data-lecture class="rond jouer" aria-label="Écouter l’exemple"></button><div class="forme" aria-hidden="true"></div><span class="temps"></span></div>
@@ -77,10 +78,10 @@
       <div class="ligne"><span class="rubrique">Alerte proposée</span><span class="priorite" id="urgence"></span></div>
       <h3 id="nature"></h3>
       <div class="suite"><div class="rubrique">Action possible en mairie</div><p id="action"></p></div>
-      <a href="bureau.html?mairie=1" class="lien">Ouvrir le tableau de bord <svg aria-hidden="true"><use href="#ouvrir"/></svg></a>
+      <a href="jury.html?mairie=1" class="lien">Ouvrir le tableau de bord <svg aria-hidden="true"><use href="#ouvrir"/></svg></a>
     </div>
   </div>
-  <p class="note">Exemples fictifs lus par une voix de synthèse et classés par le moteur de Woote. Aucun envoi à la mairie.</p>
+  <p class="note">Exemples fictifs, voix de synthèse. Aucun envoi à la mairie.</p>
 </section>
 
 <section id="commune" class="commune" aria-labelledby="titre3">
@@ -89,9 +90,10 @@
   <i class="position" aria-hidden="true"></i>
   <div class="large survol">
     <div class="discours">
-      <p class="repere">Survol de Ndiédieng</p>
-      <h2 id="titre3">Les voix de<br>la commune.</h2>
-      <p>Quatre langues pour signaler un besoin. En pulaar et en sérère, l’habitant peut préciser le sujet et un agent écoute le vocal.</p>
+      <p class="repere">Cartographie satellite</p>
+      <h2 id="titre3">Ndiédieng <br>vue du ciel.</h2>
+      <p>Pour situer les villages, Woote utilise les images de <strong>Sentinel‑2</strong> (Copernicus), traitées avec <strong>Google Earth Engine</strong>.</p>
+      <a class="sources" href="credits.html#territoire">Images du 15 oct. au 6 déc. 2026 <svg aria-hidden="true"><use href="#ouvrir"/></svg></a>
     </div>
     <div class="etape">
       <div class="point"><svg aria-hidden="true"><use href="#lieu"/></svg><strong id="village">Lohène</strong><span id="langue">Wolof</span></div>
@@ -99,27 +101,35 @@
       <div id="traduction">Pas d’eau depuis trois jours</div>
       <div class="commandes">
         <button class="rond avant" id="precedent" aria-label="Village précédent"><svg aria-hidden="true"><use href="#aller"/></svg></button>
-        <button class="rond" id="pause-vol" aria-label="Suspendre le survol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg></button>
+        <button class="rond" id="pause-vol" hidden aria-label="Suspendre le survol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg></button>
         <button class="rond" id="suivant" aria-label="Village suivant"><svg aria-hidden="true"><use href="#aller"/></svg></button>
         <span id="compteur"></span>
+        <button type="button" hidden id="detail-carte">Vue détaillée</button>
       </div>
     </div>
   </div>
-  <small>Exemples traduits · Esri, Maxar, Earthstar Geographics, Copernicus Sentinel</small>
+  <small>Exemples traduits · Copernicus Sentinel, 2026<span id="credits-detail" hidden> · Détail © Esri, Maxar, Earthstar Geographics</span></small>
 </section>
 <section class="fin large">
   <h2>À vous de parler.</h2>
   <p>Enregistrez votre message, envoyez-le et suivez la réponse de la mairie sur le même téléphone.</p>
-  <div class="actions"><a class="principal" href="village.html"><svg aria-hidden="true"><use href="#micro"/></svg>Faire un signalement</a><a href="pitch.html" class="lien">Voir la présentation <svg aria-hidden="true"><use href="#aller"/></svg></a></div>
+  <div class="actions"><a class="principal" href="jury.html"><svg aria-hidden="true"><use href="#micro"/></svg>Faire un signalement</a><a href="pitch.html" class="lien">Voir la présentation <svg aria-hidden="true"><use href="#aller"/></svg></a></div>
 </section>
 </main>
 <footer class="large">
   <a href="#debut" class="marque"><svg aria-hidden="true"><use href="#logo"/></svg>Woote</a>
-  <a href="bureau.html?mairie=1">Espace mairie</a><a id="simulateur" href="bureau.html?simulation=1" hidden>Simuler un appel</a><a href="medias/woote.mp4">Film d’origine</a><a href="credits.html">Sources et crédits</a><a href="https://github.com/algabah2004/woote">GitHub</a>
-  <small id="mode">Prototype · Vos essais restent dans ce navigateur.</small>
+  <a href="jury.html?mairie=1">Espace mairie</a><a id="simulateur" href="bureau.html?simulation=1" hidden>Simuler un appel</a><a href="medias/woote.mp4" id="archives">Première maquette</a><a href="credits.html">Sources et crédits</a><a href="https://github.com/algabah2004/woote">GitHub</a>
+  <small id="mode">Prototype · Utilisez des exemples fictifs.</small>
 </footer>
 <audio id="son" preload="none"></audio>
 <dialog aria-label="Démonstration de Woote"><button class="rond" aria-label="Fermer le film"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-<video playsinline controls preload="none" poster="medias/presentation.jpg" src="medias/presentation.mp4"><track kind="captions" src="medias/presentation.vtt" srclang="fr" label="Français"></video></dialog>
+<video playsinline controls preload="none"><track kind="captions" srclang="fr" label="Français"></video></dialog>
+<script>
+  // Sur le serveur communal, les deux rôles partagent déjà le même registre.
+  if (location.origin !== 'https://algabah2004.github.io') {
+    for (const lien of document.querySelectorAll('a[href="jury.html"]')) lien.href = 'village.html';
+    for (const lien of document.querySelectorAll('a[href="jury.html?mairie=1"]')) lien.href = 'bureau.html?mairie=1';
+  }
+</script>
 </body>
 </html>

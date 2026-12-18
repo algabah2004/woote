@@ -9,11 +9,11 @@
 ## En une minute
 
 1. Sur [l’accueil](https://algabah2004.github.io/woote/#situations), écoutez les exemples et comparez leur classement.
-2. Ouvrez **Espace mairie** puis **Accès village**. Gardez les deux onglets dans le même navigateur.
+2. Pour la séance du jury, choisissez **Faire un signalement** ou scannez le QR. Ouvrez **Espace mairie**, puis **Ouvrir la mairie en direct** avec le compte agent ou utilisez le [poste du jury](http://localhost:8090/bureau.html?mairie=1).
 3. Sélectionnez votre langue et votre village. Touchez le micro, parlez et touchez de nouveau pour arrêter. Vérifiez puis envoyez.
 4. Dans **Demandes**, transmettez la fiche, indiquez la réparation et confirmez la résolution dans l’onglet village.
 
-Sur GitHub Pages, le registre de démonstration reste dans ce navigateur. **Transcrire et envoyer** transmet uniquement le son compressé au serveur temporaire de Woote pour la reconnaissance du français ou du wolof. Ce service ne conserve pas le son. Vous pouvez aussi garder le vocal dans le navigateur sans le faire transcrire. Le QR de la mairie permet de passer à une démonstration entre deux appareils. Consultez le [guide de présentation](docs/jury.md).
+Pour tester seul, choisissez **Espace mairie**, **Explorer la démo sur cet appareil**, puis **Accès village**. Dans cette démo, les deux onglets partagent un registre conservé dans le navigateur. **Transcrire et envoyer** transmet uniquement le son compressé au serveur temporaire de Woote pour la reconnaissance du français ou du wolof. Ce service ne conserve pas le son. Vous pouvez aussi garder le vocal dans le navigateur sans le faire transcrire. Le QR de la mairie permet de passer à une démonstration entre deux appareils. Consultez le [guide de présentation](docs/jury.md).
 
 La [simulation téléphonique](https://algabah2004.github.io/woote/?simulation=1) reste accessible séparément.
 

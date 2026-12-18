@@ -4,7 +4,7 @@
 |---|---|---|
 | Photos satellite | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) (Maxar, Earthstar Geographics) | Le fond de la carte, net jusqu'aux maisons |
 | Plan | [OpenFreeMap](https://openfreemap.org), à partir d'OpenStreetMap | Le bouton « Plan », et les pistes sur les photos |
-| Image de secours | Copernicus Sentinel-2, 10 m par pixel, images peu nuageuses du 15 octobre au 6 décembre 2026 | Visible pendant le chargement des photos, et sans internet : pour chaque point, la valeur médiane des images |
+| Vue d’ensemble | Copernicus Sentinel-2, 10 m par pixel, images peu nuageuses du 15 octobre au 6 décembre 2026 | Mosaïque calculée dans Google Earth Engine avec la valeur médiane par pixel. Sert à la vue mobile et de fond de secours pour la carte détaillée. |
 | Bâtiments | [Google Open Buildings v3](https://sites.research.google/open-buildings/), CC BY 4.0 | 10 163 bâtiments dans la limite, dessinés un par un |
 | Pluie | [CHIRPS](https://www.chc.ucsb.edu/data/chirps), 2006 à 2025 | Moyenne de chaque mois sur la commune |
 | Villages, limite | [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL | 24 villages nommés et le contour, simplifié |

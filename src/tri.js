@@ -43,7 +43,7 @@ const MOTS = {
   fille: motif('filles?', 'jigeen', 'diguene', 'jigen'),
   // Le message dit le contraire du mot clé, ou parle d'autre chose : un agent le lit.
   doute: motif(
-    '(?:pas|plus|aucune?|sans) (?:de |d )?(?:fuites?|pannes?|coupures?|naissances?|deces|problemes?)', '(?:naissances?|deces) aucune?', '(?:plus|pas) en panne', 'manqu\\w+ pas',
+    '(?:pas|plus|aucune?|sans) (?:de |d |une? |la |le )?(?:fuites?|pannes?|coupures?|naissances?|deces|problemes?)', '(?:naissances?|deces) aucune?', '(?:plus|pas) en panne', 'manqu\\w+ pas',
     '(?<!pas |pas encore |pas ete |jamais )reparee?s?', '(?:piste|route|pont|ecole|courant|lumiere|electricite)s? est (?:revenue?|bonne?|reglee?)',
     '(?:marche|fonctionne|tourne)(?:nt)? (?:bien|maintenant)', 'baax na', 'tak na',
     '(?:ndox|ndokh)(?: \\w+)? dikk na (?:benn|naari|netti) yoon', '(?:amul|amoul) (?:benn )?(?:jafe|probleme?s?|xorom|khorom)', 'revenue? .*(?:mais|salee?|plus|puis|coupee?)', '(?:est ce que|quand) l eau',

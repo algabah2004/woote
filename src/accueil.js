@@ -1,4 +1,4 @@
-import { exemples } from './exemples.js';
+import { exemples } from './exemples.js?v=20261218c';
 import { trier } from './tri.js';
 import { nomVillage, parId } from './villages.js';
 
@@ -8,6 +8,8 @@ const doux = matchMedia('(prefers-reduced-motion: reduce)');
 const serveur = document.querySelector('meta[name=woote-serveur]');
 $('simulateur').hidden = !!serveur;
 if (serveur) $('mode').textContent = 'Prototype connecté au serveur Woote · Utilisez des données de démonstration.';
+else if (location.origin === 'https://algabah2004.github.io') $('mode').textContent = 'Séance du jury · Utilisez des exemples fictifs.';
+else $('mode').textContent = 'Démo locale · Vos essais restent sur cet appareil.';
 
 const menu = document.querySelector('.ouvrir-menu');
 function ouvrir(oui) {
@@ -59,6 +61,7 @@ function choisir(i, animer = true) {
   const exemple = exemples[courant];
   const fiche = trier(exemple.texte);
   for (const [j,b] of Array.from($('choix').children).entries()) b.setAttribute('aria-pressed', String(j === courant));
+  $('apercu').srcset = 'medias/' + exemple.image + '.webp';
   $('illustration').src = 'medias/' + exemple.image + '.jpg';
   $('sujet').textContent = fiche.libelle;
   $('numero').textContent = '0' + (courant+1) + ' / 0' + exemples.length;
@@ -82,7 +85,13 @@ exemples.forEach(({titre},i) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = titre;
-  b.onclick = () => choisir(i);
+  b.onclick = () => {
+    choisir(i);
+    const groupe = $('choix');
+    if (groupe.scrollWidth > groupe.clientWidth) {
+      groupe.scrollTo({left: b.offsetLeft + (b.offsetWidth - groupe.clientWidth)/2, behavior: doux.matches ? 'instant' : 'smooth'});
+    }
+  };
   $('choix').append(b);
 });
 document.querySelector('.defiler .avant').onclick = () => choisir(courant-1);
@@ -91,10 +100,15 @@ choisir(0,false);
 
 const film = document.querySelector('dialog');
 const video = film.querySelector('video');
-document.querySelector('.film').onclick = e => {
+for (const lien of tous('.film, #archives')) lien.onclick = e => {
   if (!film.showModal) return;
   e.preventDefault();
   son.pause();
+  if (video.src !== lien.href) {
+    video.querySelector('track').src = lien.href.replace(/\.mp4$/, '.vtt');
+    video.src = lien.href;
+    film.setAttribute('aria-label', lien.textContent.trim());
+  }
   film.showModal();
   video.play().catch(() => {});
 };
@@ -103,36 +117,61 @@ film.onclick = e => { if (e.target === film) film.close(); };
 film.onclose = () => video.pause();
 addEventListener('pagehide', () => { son.pause(); video.pause(); });
 
-// La carte et ses tuiles ne sont chargées que si la commune entre dans le champ.
-async function chargerCarte() {
-  const css = document.createElement('link');
-  css.rel = 'stylesheet';
-  css.href = 'maplibre/maplibre-gl.css';
-  document.head.append(css);
-  const { creerCarte } = await import('./carte.js?v=20261218b');
+// Le premier survol fonctionne sans WebGL, sans tuiles et sans bibliothèque graphique.
+async function preparerSurvol() {
+  const { creerCarte, PAROLES } = await import('./carte.js?v=20261218c');
   const fond = document.querySelector('.fond-carte');
-  document.querySelector('.commune').classList.add('chargee');
-  const carte = await creerCarte($('carte'), {
-    surChoix() {}, surDeplacement() {},
-    marges: () => ({left:innerWidth > 700 ? Math.round(innerWidth * .33) : 0, right:0, top:0, bottom:0}),
-    surParole(p,i,n) {
-      const { lon, lat } = parId[p.id];
-      // Même emprise géographique que la vue locale du micro.
-      fond.style.setProperty('--x', (lon + 16.215) / .158 * 100 + '%');
-      fond.style.setProperty('--y', (14.007 - lat) / .161 * 100 + '%');
-      $('village').textContent = nomVillage(p.id);
-      $('langue').textContent = p.langue;
-      $('parole').textContent = '« ' + p.dit + ' »';
-      $('traduction').textContent = p.compris;
-      $('compteur').textContent = (i+1) + ' / ' + n;
+  const detail = $('detail-carte');
+  let indice = 0;
+  function afficher(p,i,n) {
+    indice = i;
+    const { lon, lat } = parId[p.id];
+    fond.style.setProperty('--x', (lon + 16.215) / .158 * 100 + '%');
+    fond.style.setProperty('--y', (14.007 - lat) / .161 * 100 + '%');
+    $('village').textContent = nomVillage(p.id);
+    $('langue').textContent = p.langue;
+    $('parole').textContent = '« ' + p.dit + ' »';
+    $('traduction').textContent = p.compris;
+    $('compteur').textContent = (i+1) + ' / ' + n;
+  }
+  function changer(delta) {
+    const i = (indice + PAROLES.length + delta) % PAROLES.length;
+    afficher(PAROLES[i],i,PAROLES.length);
+  }
+  changer(0);
+  $('commune').classList.add('chargee');
+  $('precedent').onclick = () => changer(-1);
+  $('suivant').onclick = () => changer(1);
+  async function chargerDetail() {
+    detail.disabled = true;
+    detail.textContent = 'Chargement…';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'maplibre/maplibre-gl.css';
+    document.head.append(css);
+    try {
+      const carte = await creerCarte($('carte'), {
+        surChoix() {}, surDeplacement() {},
+        marges: () => ({left:innerWidth > 700 ? Math.round(innerWidth * .33) : 0, right:0, top:0, bottom:0}),
+        surParole: afficher,
+        indiceInitial: indice,
+      });
+      const legere = $('carte').classList.contains('legere');
+      $('pause-vol').hidden = $('credits-detail').hidden = legere;
+      carte.survoler(true);
+    } finally {
+      detail.hidden = true;
     }
-  });
-  carte.survoler(true);
+  }
+  if (navigator.connection?.saveData || matchMedia('(max-width: 1000px), (pointer: coarse)').matches) {
+    detail.hidden = false;
+    detail.onclick = () => chargerDetail().catch(() => {});
+  } else await chargerDetail().catch(() => {});
 }
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) if (entry.isIntersecting) {
     observer.unobserve(entry.target);
-    if (entry.target === $('commune')) chargerCarte().catch(() => { document.querySelector('.commandes').hidden = true; });
+    if (entry.target === $('commune')) preparerSurvol().catch(() => { document.querySelector('.commandes').hidden = true; });
     else entry.target.classList.add('revele');
   }
 });

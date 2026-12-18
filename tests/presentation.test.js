@@ -57,3 +57,50 @@ test('le QR du jury reste accessible sur la dernière diapositive, dans la barre
   assert.ok(existsSync(new URL('../jury.html',import.meta.url)));
   assert.ok(existsSync(new URL('../medias/jury.svg',import.meta.url)));
 });
+
+test('La dictée française reconnaît une coupure sans changer les négations ni le wolof', () => {
+  const message = 'Bonjour Monsieur le Mère. Nous avons une coupeur d’eau depuis trois jours.';
+  const texte = transcriptionUtile(message, 'fr');
+  assert.equal(texte, 'Bonjour Monsieur le maire. Nous avons une coupure d’eau depuis trois jours.');
+  const fiche = trier(texte, 'lohene');
+  assert.equal(fiche.type, 'sans_eau');
+  assert.equal(fiche.jours, 3);
+  assert.equal(fiche.urgence, 'haute');
+  assert.equal(transcriptionUtile(message, 'wo'), message);
+  assert.equal(transcriptionUtile('Un coupeur de bois', 'fr'), 'Un coupeur de bois');
+  for (const t of ['Aucune coupeur d’eau', 'Ce n’est pas une coupure d’eau', 'Pas de coupure d’eau']) {
+    assert.equal(trier(transcriptionUtile(t, 'fr')).domaine, 'averifier');
+  }
+});
+
+test('Les alertes de forage et d’éclairage résistent aux confusions de la dictée', () => {
+  const eau = transcriptionUtile('La pompe du forage est en panne. Nous sommes sansos depuis trois jours.', 'fr');
+  assert.equal(trier(eau).type, 'sans_eau');
+  assert.equal(trier(transcriptionUtile('Les lampadeurs du village sont en panne.', 'fr')).type, 'lumiere');
+  assert.equal(transcriptionUtile('Nous sommes sansos depuis hier.', 'fr'), 'Nous sommes sansos depuis hier.');
+});
+
+test('L’accueil public rejoint la même séance que le QR et identifie les images datées', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(page.match(/<a [^>]*href="jury\.html"/g)?.length, 2);
+  assert.match(page, /<a class="bureau" href="jury\.html\?mairie=1"/);
+  assert.match(page, /Sentinel.2.+Google Earth Engine/);
+  assert.match(page, /15 oct\. au 6 déc\. 2026/);
+  assert.doesNotMatch(page, /satellite.{0,24}temps réel/i);
+  for (const e of exemples) assert.ok(existsSync(new URL('../medias/' + e.image + '.webp', import.meta.url)));
+});
+
+test('Les deux films sont sous-titrés en français et le nom reste écrit Woote', () => {
+  for (const nom of ['woote','presentation']) {
+    const vtt = readFileSync(new URL('../medias/' + nom + '.vtt', import.meta.url), 'utf8');
+    assert.match(vtt, /^WEBVTT/);
+    assert.match(vtt, /Woote/);
+    assert.doesNotMatch(vtt, /Wouté|Woté|Wôté/);
+    const cues = [...vtt.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)];
+    assert.ok(cues.length > 10);
+    for (const [i,[,debut,fin]] of cues.entries()) {
+      assert.ok(debut < fin);
+      if (i) assert.ok(cues[i-1][2] <= debut);
+    }
+  }
+});

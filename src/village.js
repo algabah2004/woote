@@ -96,6 +96,12 @@ if (registreDemo) registreDemo.catch(()=>{});
 const cle = demonstration ? 'woote-suivi-demo' : 'woote-suivi';
 if (demonstration) {
   el('info-demo').hidden = false;
+  if (location.origin === 'https://algabah2004.github.io') {
+    const rejoindre = document.createElement('a');
+    rejoindre.href = 'jury.html';
+    rejoindre.textContent = 'Rejoindre la séance';
+    el('info-demo').append(' · ', rejoindre);
+  }
   el('voir-demo').hidden = false;
 }
 const statuts = {
@@ -400,6 +406,9 @@ async function requete(id, corps) {
     ...(corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }),
   });
   const d = await r.json().catch(() => null);
+  if (id && r.status === 404 && d?.erreur === 'Signalement introuvable.') {
+    throw new Error('Ce suivi n’est plus disponible.', {cause:'suivi-absent'});
+  }
   if (!r.ok || !d?.statut) throw new Error(d?.erreur || 'Service indisponible. Vérifiez la connexion au serveur Woote.');
   return d;
 }
@@ -490,6 +499,13 @@ async function suivre(corps) {
     afficher(d);
   } catch (e) {
     if (tour !== version) return;
+    if (e.cause === 'suivi-absent') {
+      el('statut').textContent = e.message;
+      el('etapes').hidden = el('decision').hidden = true;
+      el('connexion').textContent = '';
+      try { sessionStorage.removeItem(cle); } catch {}
+      return;
+    }
     if (demonstration) { el('connexion').textContent = e.message; return; }
     el('connexion').textContent = corps ? 'Réponse non confirmée. Réessayez.' : 'Suivi indisponible. Nouvelle tentative dans 5 secondes.';
     if (!corps) attente = setTimeout(() => suivre(), 5000);

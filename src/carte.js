@@ -59,7 +59,7 @@ const STYLE = {
 };
 
 // Ce que disent les villages pendant le survol de l'accueil. Messages d'exemple.
-const PAROLES = [
+export const PAROLES = [
   { id: 'lohene', qui: 'chef', langue: 'wolof', nature: 'eau', dit: 'ndox amul ñetti fan', compris: 'Pas d’eau depuis trois jours' },
   { id: 'ndondiaye-peul', qui: 'berger', langue: 'pulaar', nature: 'piste', dit: 'laawol ngol bonii gila hanki', compris: 'Piste abîmée depuis hier' },
   { id: 'mboudaye-serer', qui: 'vocal', langue: 'sérère', nature: 'eau', dit: 'foofi ñaka depuis trois jours', compris: 'Pas d’eau depuis trois jours' },
@@ -108,7 +108,7 @@ function mesurer(zone, metresParPixel) {
 
 // Sans WebGL, la photo Sentinel et les marqueurs partagent la même projection locale.
 // La largeur des points et des noms reste constante même quand la photo s'agrandit.
-function carteLegere(zone, { surChoix, surParole, marges, surDeplacement }) {
+function carteLegere(zone, { surChoix, surParole, marges, surDeplacement, indiceInitial }) {
   zone.replaceChildren();
   zone.className = 'carte prete legere';
   document.body.classList.add('sans-relief');
@@ -138,7 +138,7 @@ function carteLegere(zone, { surChoix, surParole, marges, surDeplacement }) {
     plan.append(b);
     points.set(village.id,b);
   }
-  let indice = 0, vue, precedent;
+  let indice = indiceInitial, vue, precedent;
   function changer(decalage) {
     indice = (indice + decalage + PAROLES.length) % PAROLES.length;
     surParole(PAROLES[indice], indice, PAROLES.length);
@@ -272,22 +272,22 @@ function carteLegere(zone, { surChoix, surParole, marges, surDeplacement }) {
  * @param {HTMLElement} zone
  * @param {{surChoix:(id:string|null)=>void, marges:()=>object, surParole:Function, surDeplacement:Function}} o  « marges » dit la place prise par les panneaux posés sur la carte.
  */
-export async function creerCarte(zone, { surChoix, marges, surParole, surDeplacement }) {
+export async function creerCarte(zone, { surChoix, marges, surParole, surDeplacement, indiceInitial = 0 }) {
   // Le registre est utilisable même si la bibliothèque graphique ne peut pas charger.
   const moteur = await import('../maplibre/maplibre-gl.mjs').catch(() => null);
-  if (!moteur) return carteLegere(zone, { surChoix, surParole, marges, surDeplacement });
+  if (!moteur) return carteLegere(zone, { surChoix, surParole, marges, surDeplacement, indiceInitial });
   const { AttributionControl, Map: Carte, Marker, Popup } = moteur;
   let vue = null, cadre = '', accueil = null, fond = 'satellite', lieu = null;
   const centre = (id) => [parId[id].lon, parId[id].lat];
   let carte;
   try {
     carte = new Carte({
-    container: zone, style: STYLE, center: centre(surParole ? PAROLES[0].id : 'ndiedieng'),
+    container: zone, style: STYLE, center: centre(surParole ? PAROLES[indiceInitial].id : 'ndiedieng'),
     zoom: surParole ? 15.3 : 11, pitch: surParole ? 47 : 0, bearing: surParole ? -24 : 0,
     minZoom: 7, maxZoom: 17, maxPitch: 62, collectResourceTiming: false, attributionControl: false, locale: { 'Map.Title': 'Carte satellite de la commune' },
     });
   } catch {
-    return carteLegere(zone, { surChoix, surParole, marges, surDeplacement });
+    return carteLegere(zone, { surChoix, surParole, marges, surDeplacement, indiceInitial });
   }
   carte.addControl(new AttributionControl({ compact: true }), 'bottom-left');
   // MapLibre déplie les crédits au départ : on les replie une fois. Ils s'ouvrent avec le bouton « i », et sont aussi en bas de page.
@@ -479,7 +479,7 @@ export async function creerCarte(zone, { surChoix, marges, surParole, surDeplace
 
   // Une seule minuterie active. Changer de village interrompt aussi le vol en cours.
   function survoler() {
-    let indice = 0, pause = calme, minuteur, visible = true;
+    let indice = indiceInitial, pause = calme, minuteur, visible = true;
     const cible = () => ({
       center: centre(PAROLES[indice].id), zoom: 15.25, pitch: 47,
       bearing: -24 + indice * 28, padding: marges(),

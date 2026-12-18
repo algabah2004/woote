@@ -77,9 +77,9 @@ h1 span {color:var(--or)}
 .repere {display:flex;align-items:center;gap:11px;color:var(--cobalt);margin-bottom:18px}
 .repere:before {content:"";width:30px;height:3px;background:currentColor}
 h2{font-size:clamp(2.4rem,4.45vw,4.9rem);font-weight:800;letter-spacing:-.055em;line-height:1.04}
-.entete>p,.fin p,.discours>p:last-child {font-size:clamp(1.05rem,1.25vw,1.34rem);line-height:1.55;text-wrap:pretty;color:var(--texte)}
+.entete>p,.fin p,.discours>p:last-of-type {font-size:clamp(1.05rem,1.25vw,1.34rem);line-height:1.55;text-wrap:pretty;color:var(--texte)}
 .entete>p {width:37%}
-#choix {display:flex;gap:clamp(14px,3.5vw,68px);margin:42px 0 27px;border-bottom:1px solid var(--filet)}
+#choix {position:relative;display:flex;gap:clamp(14px,3.5vw,68px);margin:42px 0 27px;border-bottom:1px solid var(--filet)}
 #choix button {font-weight:650;padding:16px 0;font-size:clamp(1rem,1.23vw,1.27rem);color:var(--texte);position:relative}
 #choix button[aria-pressed=true] {color:var(--cobalt);font-weight:800}
 #choix button:after {content:"";position:absolute;bottom:-1px;height:3px;background:currentColor;left:0;right:0;transform:scaleX(0);transition:transform .25s var(--mouvement)}
@@ -101,7 +101,7 @@ h3 {font-weight:780;font-size:clamp(1.9rem,3vw,3.25rem);letter-spacing:-.043em;l
 .suite p {font-size:clamp(1.05rem,1.32vw,1.35rem);margin-top:9px;text-wrap:pretty}
 .lien {color:var(--cobalt);font-weight:750;min-height:44px;gap:5px}
 .note {font-size:.88rem;color:var(--texte);margin-top:18px}
-.commune {isolation:isolate;position:relative;color:white;background:#0a1832 url(medias/satellite-large.jpg) center/cover}
+.commune {isolation:isolate;position:relative;color:white;background:#0a1832}
 .carte {overflow:hidden;opacity:0;transition:opacity .8s}
 .carte.detaillee {opacity:1}
 .carte .maplibregl-ctrl,.carte .repere,.plan-local {display:none}
@@ -109,7 +109,7 @@ h3 {font-weight:780;font-size:clamp(1.9rem,3vw,3.25rem);letter-spacing:-.043em;l
 .survol {display:flex;flex-flow:column;gap:52px;padding-block:clamp(75px,7vw,130px)}
 .discours,.etape {max-width:450px;width:46%}
 .discours .repere,.point svg {color:var(--or)}
-.discours>p:last-child {margin-top:20px;color:#f6f7fd}
+.discours>p:last-of-type {margin-top:20px;color:#f6f7fd}
 .etape {border-top:1px solid #fff7;padding-top:24px}
 .point {gap:9px}
 .point span {border-left:1px solid #fff9;padding-left:14px;margin-left:6px;text-transform:capitalize}
@@ -171,7 +171,7 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
   footer .marque {flex-basis:100%}
 }
 @media(max-width:700px) {
-  .une {min-height:max(760px,100svh)}
+  .une {min-height:100svh}
   header {min-height:74px;gap:8px}
   .marque {font-size:1.52rem;gap:6px}
   .marque svg {width:30px}
@@ -191,32 +191,35 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
   .principal {min-height:55px;font-size:1rem;padding:0 18px;gap:8px}
   .film {font-size:.93rem;gap:7px}
   .film svg {width:30px;height:30px;padding:7px}
-  .bande {display:grid;grid-template-columns:auto 1fr auto;gap:12px 15px;padding-block:22px max(22px,env(safe-area-inset-bottom))}
-  .emission {width:auto}
-  .emission .rubrique,#numero {font-size:.68rem}
-  .emission strong {font-size:1.06rem}
-  .bande .forme {grid-row:2;grid-column:1/3;height:30px}
-  .bande .temps {grid-row:2;text-align:right}
+  .bande {display:none}
   .rond.jouer {width:47px;height:47px}
   .defiler {gap:6px}
   .reportage,.fin {padding-block:58px}
   h2 {font-size:clamp(2rem,9.7vw,3rem)}
   .repere {font-size:.73rem;margin-bottom:14px}
-  #choix {display:grid;grid-template-columns:repeat(3,1fr);margin:25px 0 18px;gap:5px;border:none}
-  #choix button {font-size:clamp(.79rem,3.3vw,1rem);padding:11px 1px;border:1px solid var(--filet);border-radius:8px;min-height:44px}
-  #choix button[aria-pressed=true] {background:var(--encre);color:var(--papier);border-color:var(--encre)}
-  #choix button:after {display:none}
+  .reportage .repere {display:none}
+  .entete>p {font-size:1rem}
+  #choix {gap:22px;justify-content:flex-start;overflow-x:auto;margin:16px -5vw 20px;padding:0 5vw;scrollbar-width:none;scroll-padding-inline:5vw}
+  #choix button {flex:none;font-size:1rem;padding:12px 0}
+  #choix button:after {bottom:0}
   .scene {border-radius:15px}
-  .photo {min-height:340px}
+  .photo {min-height:clamp(270px,75vw,340px)}
   .surphoto,.reponse {padding:23px}
   .voix {margin-top:22px;gap:12px}
   .ligne .rubrique {font-size:.71rem}
   .suite {padding-block:18px}
   .note {font-size:.81rem}
-  .survol {gap:125px;padding-block:56px 82px}
+  .survol {gap:154px;padding-block:42px 75px}
   .discours,.etape {width:100%}
-  .commune:after {background:linear-gradient(#071832ed,#071832ae 32%,#07183233 48%,#071832d4 67%,#071832ed)}
-  .discours>p:last-child {margin-top:14px;font-size:1rem}
+  .commune .repere {display:none}
+  .commune .fond-carte {width:max(980px,235vw)}
+  .commune:after {background:linear-gradient(#071832fa,#071832ae 30%,#07183212 47%,#071832ed 69%,#071832fb)}
+  .commune h2 br {display:none}
+  .commune .discours {max-width:36rem}
+  .commune h2 {font-size:clamp(1.72rem,7.65vw,2.55rem)}
+  .commandes {gap:8px}
+  #compteur {margin-left:4px}
+  .discours>p:last-of-type {margin-top:14px;font-size:1rem}
   .etape {padding-top:18px}
   .commune small {text-align:left;bottom:18px;left:5%}
   .fin .actions {flex-direction:column;gap:10px}
@@ -228,7 +231,6 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
   .principal {width:100%}
   .film svg {border:0;width:19px;padding:0}
   .intro {font-size:1rem}
-  .bande {gap:10px;padding-block:19px}
   #numero {margin-left:4px}
   .emission .rubrique,#numero {font-size:.64rem;letter-spacing:.03em}
   .emission strong {font-size:1rem}
@@ -239,7 +241,6 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
   #numero {display:none}
   .surphoto,.reponse {padding:19px}
   .emission strong {font-size:.92rem}
-  #choix {grid-template-columns:1fr 1fr}
   .point {font-size:.93rem}
 }
 @media(max-height:550px) and (orientation:landscape) {
@@ -264,7 +265,16 @@ dialog button {position:absolute;right:0;top:-55px;background:#0d1d37}
 .carte.maplibregl-map {position:absolute}
 .fond-carte,.position {position:absolute;left:var(--point-x);top:var(--point-y)}
 .fond-carte {width:max(190vw,1800px);aspect-ratio:1;z-index:-2;transform:translate(calc(-1 * var(--x,50%)),calc(-1 * var(--y,50%)));transition:transform 1.6s cubic-bezier(.45,0,.2,1)}
-.chargee .fond-carte {background:url(medias/satellite.jpg) center/cover}
+.chargee {background-image:url(medias/commune-mobile.webp);background-position:center;background-size:cover}
+.chargee .fond-carte {background:url(medias/commune-mobile.webp) center/cover}
+.sources {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:.91rem;text-decoration:underline;text-underline-offset:4px}
+.sources svg {width:16px}
+#detail-carte {margin-left:auto;border:1px solid #ffffff87;border-radius:10px;padding-inline:12px;font-size:.9rem;font-weight:650;min-height:44px}
+#detail-carte:disabled {opacity:.75}
+.commandes {flex-wrap:wrap}
+@media (min-width:1001px) and (pointer:fine) {
+  .chargee .fond-carte {background-image:url(medias/satellite.jpg)}
+}
 .position {pointer-events:none;transform:translate(-50%,-50%);background:var(--or);width:18px;height:18px;border:3px solid white;box-shadow:0 0 0 9px #ffc45235,0 0 0 1px #101d39;border-radius:50%}
 @media(max-width:700px){.commune {--point-x:50%}}
 
@@ -292,7 +302,6 @@ header.large { padding-top:env(safe-area-inset-top); }
   .accroche .film { min-height:43px; }
   .accroche .principal { min-height:50px; }
   .local { margin-bottom:10px; }
-  .bande { padding-block:14px; }
 }
 @media(min-width:701px) and (max-height:780px) {
   .une { min-height:100svh; }
@@ -317,7 +326,7 @@ header.large { padding-top:env(safe-area-inset-top); }
   .accroche .principal { min-height:46px; font-size:.96rem; padding:0 15px; }
   .accroche .film { font-size:.94rem; gap:5px; }
   .accroche .film svg { width:25px; height:25px; padding:4px; }
-  .bande { display:flex; align-items:center; gap:10px; padding:13px 0; }
+  .bande { display:none; }
   .emission strong { font-size:1.02rem; }
   .bande .forme { height:28px; }
   .bande .temps { flex:none; }
@@ -352,4 +361,21 @@ header.large { padding-top:env(safe-area-inset-top); }
   .une { min-height:100svh; }
   .portrait { object-position:81% 43%; }
   .intro { max-width:48vw; }
+}
+
+@media (max-width:700px) and (orientation:portrait), (max-width:479px) {
+  .accroche {padding-block:clamp(142px,26svh,350px) max(26px,env(safe-area-inset-bottom))}
+  .portrait {height:74%;object-position:64% 40%}
+  .une:after {background:linear-gradient(0deg,#0c1932 26%,#0c1932ca 44%,#0c19320a 69%,#0c193298 100%)}
+  .intro {max-width:24em}
+  .accroche .actions {row-gap:6px}
+  .fin {padding-block:44px}
+  footer {gap:6px 20px;padding-block:22px}
+  footer>a {display:flex;align-items:center;min-height:44px}
+  footer .marque {display:none}
+  footer small {margin-top:12px}
+}
+@media (max-width:479px) and (max-height:550px) {
+  .accroche {padding-block:114px max(12px,env(safe-area-inset-bottom))}
+  .accroche .local {display:none}
 }
