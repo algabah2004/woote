@@ -53,3 +53,13 @@ Le formulaire public ne vérifie pas l’identité du chef. Toute personne avec 
 - Gemini. `WOOTE_GEMINI=0` désactive les appels. Si activé avec une clé, Gemini sert pour les autres langues et en l’absence du modèle local. Vérifiez quota et coûts au préalable.
 - DeepSeek. Seul `WOOTE_DEEPSEEK=1` avec une clé active le résumé payant du texte. Le vocal ne lui est jamais transmis.
 - Testez la compréhension avec les locuteurs avant la présentation, notamment les négations et les durées. Les vocaux WhatsApp du simulateur et les appels téléphoniques demeurent simulés.
+
+## Héberger la démonstration sans le poste local
+
+Le Dockerfile lance une seule instance Node avec un registre partagé entre les appareils du jury. Le registre, les photos, les vocaux et la clé privée restent sur un volume persistant. Réservez cette instance aux exemples fictifs. Toute personne possédant le lien peut écouter les messages et modifier les demandes.
+
+Sur Railway, rattachez un volume neuf à `/data` avant le premier démarrage. Le serveur utilise `RAILWAY_VOLUME_MOUNT_PATH` et le port fourni par Railway. Sur un autre hébergeur Docker, montez le volume à `/data` et définissez `DOSSIER=/data`. Sans chemin de stockage le serveur refuse de démarrer. Gardez une seule réplique pour éviter les écritures concurrentes dans le registre. Surveillez l’espace disponible et le quota du compte.
+
+La configuration légère conserve le son et permet le classement manuel. Pour un serveur disposant de suffisamment de mémoire, passez l’argument de construction `WOOTE_TRANSCRIPTION=1` pour installer les deux modèles. Prévoyez une marge au-delà du pic mesuré de 1 Go.
+
+Après avoir généré le domaine HTTPS Railway, lancez `node outils/relier-hebergement.mjs DOMAINE`. Le script vérifie la clé du serveur, le formulaire, le tableau de bord et le registre avant d’écrire `voix.json`. Publiez ce fichier avec le portail sur GitHub Pages. Une fois le portail relié, les scripts des tunnels locaux remplaceraient sa configuration. Gardez le volume lors des mises à jour pour préserver les reçus et la clé.

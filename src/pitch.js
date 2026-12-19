@@ -158,7 +158,7 @@
         if (!lien.startsWith('https://') || !image.startsWith('data:image/png;base64,')) throw Error();
         lier(lien,image);
       } else {
-        const {joindreDictee} = await import('./dictee.js?v=20261219libre');
+        const {joindreDictee} = await import('./dictee.js?v=20261219cloud');
         const service = await joindreDictee();
         if (!service?.formulaire) throw Error();
         lier(portail,imagePortail);

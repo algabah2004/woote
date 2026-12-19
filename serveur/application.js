@@ -1,5 +1,4 @@
 import { servicesVoix } from './voix.js';
-import QRCode from "qrcode";
 // Le serveur Woote : sert la page, garde le registre et reçoit les SMS (passerelle Android) et les messages WhatsApp.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -275,6 +274,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
         throw new Refus(503, 'Le formulaire distant ne répond pas.');
       }
       const lien = "https://" + hote + "/village.html";
+      const { default: QRCode } = await import("qrcode");
       return { lien, image: await QRCode.toDataURL(lien, { width: 840, margin: 4, errorCorrectionLevel:'Q' }) };
     }
     if (req.method === 'GET' && (chemin.startsWith('/api/audio/') || chemin.startsWith('/api/photo/'))) return citoyen.ecouter(chemin, req.headers.range, groupe);

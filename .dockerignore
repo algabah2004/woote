@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!*.html
+!*.css
+!hors-ligne.js
+!src/
+!serveur/
+!outils/
+outils/*
+!outils/installer-wolof.mjs
+!medias/
+!maplibre/
+!polices/

@@ -5,11 +5,11 @@ const octets = chaine => Uint8Array.from(atob(chaine), c => c.charCodeAt(0));
 
 export async function joindreDictee() {
   if (location.origin !== 'https://algabah2004.github.io' || !navigator.onLine) return;
-  const signal = AbortSignal.timeout(12000);
+  const signal = AbortSignal.timeout(30000);
   const config = await fetch('./voix.json', { ...options, signal });
   if (!config.ok) return;
   const {hote, cle} = await config.json();
-  if (!/^[a-z0-9-]+\.(?:trycloudflare\.com|workslocal\.exposed)$/.test(hote)) return;
+  if (!/^[a-z0-9-]+\.(?:trycloudflare\.com|workslocal\.exposed|up\.railway\.app)$/.test(hote)) return;
   const url = 'https://' + hote + '/api/dictee';
   const nonce = crypto.randomUUID().replaceAll('-','');
   const r = await fetch(url + '?nonce=' + nonce, { ...options, signal });
