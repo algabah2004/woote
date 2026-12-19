@@ -94,7 +94,7 @@ if (demonstration) {
     el('info-demo').append(' · ', rejoindre);
   }
 } else if (document.querySelector('meta[name="woote-jury"]')) {
-  el('info-demo').textContent = 'Démo du jury · Utilisez un exemple fictif';
+  el('info-demo').textContent = 'Démo publique · Tout le jury peut écouter votre vocal. Utilisez un exemple fictif.';
   el('info-demo').hidden = false;
 }
 const statuts = {

@@ -59,12 +59,13 @@ function essaiJury(req, res, chemin) {
  * @param {string} [o.cleSms]     clé de signature de la passerelle ; sans elle, aucun SMS n'est accepté
  * @param {string} [o.motDePasse] protège la page et les actions de la Mairie
  * @param {WeakSet} [o.posteJury] démonstration isolée, vue commune réservée au poste local
+ * @param {string} [o.seanceJury] groupe commun aux participants de cette démonstration
  * @param {object} [o.ia]         voir ia.js
  * @param {(numero:string, texte:string)=>Promise<void>} [o.envoyerSms]
  * @param {object} [o.whatsapp]   { secret, verification, numeroId, envoyer } ; sans lui, WhatsApp est éteint
  * @param {string} [o.racine]     dossier de la page, changé seulement dans les tests
  */
-export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, posteJury, ia, envoyerSms, whatsapp, racine, invitation, verifierInvitation, horloge = Date.now, journal = console.error }) {
+export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, posteJury, seanceJury, ia, envoyerSms, whatsapp, racine, invitation, verifierInvitation, horloge = Date.now, journal = console.error }) {
   const fichier = join(dossier, 'registre.json');
   mkdirSync(dossier, { recursive: true });
   let memoire = { revision: 0, recus: [], etat: etatVide() };
@@ -232,7 +233,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     const url = URL.parse(req.url, 'http://woote');
     if (!url) throw new Refus(400, 'Adresse invalide');
     const chemin = url.pathname;
-    const groupe = posteJury && !posteJury.has(req) ? essaiJury(req, res, chemin) : undefined;
+    const groupe = posteJury && !posteJury.has(req) ? (seanceJury || essaiJury(req, res, chemin)) : undefined;
     if (req.method === 'POST' && chemin === '/api/sms') return recevoirSms(req);
     // Comme les SMS, WhatsApp n'a pas le mot de passe de la Mairie : c'est la signature qui protège.
     if (chemin === '/api/whatsapp') {

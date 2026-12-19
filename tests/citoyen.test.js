@@ -336,3 +336,25 @@ test('la mairie authentifiée reçoit les vocaux de deux téléphones et chaque 
     assert.equal(await (await s.get(m.audio,{authorization})).text(),'abc');
   }
 });
+
+test('la mairie publique du jury partage les vocaux entre appareils sans exposer les anciens dépôts', async t => {
+  const ancien = await lancer(t);
+  await ancien.post('api/village',vocal);
+  const prive = (await ancien.etat()).messages[0];
+  const s = await lancer(t,{dossier:ancien.dossier,posteJury:new WeakSet(),seanceJury:'jury:essai',motDePasse:undefined});
+  const tel = {cookie:'__Host-woote='+'1'.repeat(64)};
+  const bureau = {cookie:'__Host-woote='+'2'.repeat(64)};
+  assert.equal((await s.get('bureau.html?mairie=1')).status,200);
+  const recu = await (await s.post('api/village',{...vocal,texte:'Piste coupée'},tel)).json();
+  const {etat} = await (await s.get('api/etat',bureau)).json();
+  assert.equal(etat.messages.length,1);
+  assert.equal(etat.messages[0].suite,recu.reference);
+  assert.equal((await s.get(etat.messages[0].audio,bureau)).status,200);
+  assert.equal((await s.get(prive.audio,bureau)).status,404);
+  for (const statut of ['transmis','a_confirmer']) {
+    assert.equal((await s.post('api/action',{type:'statut',id:recu.reference,statut},bureau)).status,200);
+    assert.equal((await (await s.get('api/village/'+recu.jeton,tel)).json()).statut,statut);
+  }
+  assert.equal((await s.post('api/village/'+recu.jeton,{confirme:true},tel)).status,200);
+  assert.equal((await s.etat()).tickets[0].statut,'clos');
+});

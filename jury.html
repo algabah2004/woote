@@ -39,8 +39,8 @@ async function rejoindre() {
   bouton.hidden = true;
   etat.textContent = mairie ? 'Ouverture du tableau de bord…' : 'Ouverture du formulaire…';
   try {
-    const { joindreDictee } = await import('./src/dictee.js?v=20261219suivi');
-    const seance = await joindreDictee(true);
+    const { joindreDictee } = await import('./src/dictee.js?v=20261219libre');
+    const seance = await joindreDictee();
     if (seance?.formulaire) {
       return location.replace(mairie ? new URL('bureau.html?mairie=1',seance.formulaire) : seance.formulaire);
     }

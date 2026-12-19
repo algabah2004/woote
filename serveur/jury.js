@@ -2,20 +2,16 @@
 import { createServer } from 'node:http';
 import { creerDictee } from './dictee.js';
 import { createPrivateKey, randomBytes, verify } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { creerServeur } from './application.js';
 import { analyserVocal } from './voix.js';
 
 const invitation = process.env.WOOTE_INVITATION;
-if (!/^[a-z0-9-]+\.(?:trycloudflare\.com|free\.pinggy\.net)$/.test(invitation)) throw new Error('Adresse de démonstration absente');
+if (!/^[a-z0-9-]+\.(?:trycloudflare\.com|workslocal\.exposed)$/.test(invitation)) throw new Error('Adresse de démonstration absente');
 if (existsSync('.env')) process.loadEnvFile('.env');
 Object.assign(process.env, { WOOTE_DEEPSEEK:'0', WOOTE_GEMINI:'0', WOOTE_MAIRE_IA:'1' });
 const dossier = 'donnees/jury';
 mkdirSync(dossier, {recursive:true, mode:0o700});
-const chemin = dossier + '/acces.txt';
-if (!existsSync(chemin)) writeFileSync(chemin, randomBytes(20).toString('base64url') + '\n', {flag:'wx',mode:0o600});
-const motDePasse = readFileSync(chemin,'utf8').trim();
-if (motDePasse.length < 20) throw new Error('Accès jury invalide');
 // Vérifier le passage par Internet avant de projeter l'adresse temporaire.
 const fichierDictee = dossier + '/dictee.pem';
 const cle = existsSync(fichierDictee) && createPrivateKey(readFileSync(fichierDictee));
@@ -30,10 +26,14 @@ async function verifierInvitation() {
     return verify('sha256', Buffer.from(nonce), {key:cle,dsaEncoding:'ieee-p1363'}, Buffer.from((await r.json()).signature,'base64'));
   } catch { return false; }
 }
-const mairie = creerServeur({ dossier, analyserVocal, motDePasse, invitation, verifierInvitation });
-// Le tunnel ne donne accès qu’au port protégé, jamais au raccourci local.
+// Une séance commune à tous les téléphones, séparée des anciens dépôts.
+const posteJury = new WeakSet();
+const mairie = creerServeur({ dossier, analyserVocal, posteJury, seanceJury:'jury:' + invitation, invitation, verifierInvitation });
 createServer((req,res) => {
   if (dictee && req.url.startsWith('/api/dictee')) return dictee(req,res);
+  // WorksLocal remplace Host par localhost. Garder le contrôle de l’origine
+  // sur le nom public configuré et ignorer les en-têtes de transfert du client.
+  if (invitation.endsWith('.workslocal.exposed')) req.headers.host = invitation;
   mairie.emit('request',req,res);
 }).listen(8092, '127.0.0.1');
 createServer((req, res) => {
@@ -43,6 +43,6 @@ createServer((req, res) => {
     res.writeHead(403).end();
     return;
   }
-  req.headers.authorization = 'Basic ' + Buffer.from('mairie:' + motDePasse).toString('base64');
+  posteJury.add(req);
   mairie.emit('request', req, res);
 }).listen(8090,'127.0.0.1');

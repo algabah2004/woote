@@ -13,7 +13,7 @@
 3. Sélectionnez votre langue et votre village. Touchez le micro, parlez et touchez de nouveau pour arrêter. Vérifiez puis envoyez. Le reçu reste affiché sur le téléphone pour suivre la réponse.
 4. Depuis la mairie, dans **Demandes**, transmettez la fiche, indiquez la réparation et confirmez la résolution dans l’onglet village.
 
-Le bouton [Espace mairie](https://algabah2004.github.io/woote/jury.html?mairie=1) ouvre le registre commun des téléphones de la séance. Connectez-vous avec le nom `mairie` et le mot de passe local de `donnees/jury/acces.txt`. Le [poste du jury](http://localhost:8090/bureau.html?mairie=1) y accède directement.
+Le bouton [Espace mairie](https://algabah2004.github.io/woote/jury.html?mairie=1) ouvre le registre commun des téléphones de la séance. Le jury peut écouter et traiter tous les nouveaux signalements sans connexion. Utilisez uniquement des exemples fictifs. Le [poste du jury](http://localhost:8090/bureau.html?mairie=1) y accède directement.
 
 Pour tester seul, ouvrez [la démo avec des exemples](https://algabah2004.github.io/woote/bureau.html?mairie=1), puis **Accès village**. Dans cette démo, les deux onglets partagent un registre conservé dans le navigateur. **Transcrire et envoyer** transmet uniquement le son compressé au serveur temporaire de Woote pour la reconnaissance du français ou du wolof. Ce service ne conserve pas le son. Vous pouvez aussi garder le vocal dans le navigateur sans le faire transcrire. Le QR de la mairie permet de passer à une démonstration entre deux appareils. Consultez le [guide de présentation](docs/jury.md).
 

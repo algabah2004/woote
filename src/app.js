@@ -871,7 +871,7 @@ if (source.serveur) {
   $('mode').textContent = source.ia ? 'Connecté au serveur, tri par IA. ' : 'Connecté au serveur, tri par règles. ';
 
   source.surConnexion = (ok) => {
-    $('nature-vue').textContent = ok ? (jury ? 'Mes essais' : 'Connecté') : 'Hors ligne';
+    $('nature-vue').textContent = ok ? (jury ? 'Séance du jury' : 'Connecté') : 'Hors ligne';
     $('nature-vue').classList.toggle('hors-ligne', !ok);
   };
   source.surConnexion(true);
