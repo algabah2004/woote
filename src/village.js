@@ -1,3 +1,4 @@
+import { attendreServeur } from './reveil.js';
 import { VILLAGES, LANGUES, estVillage } from './villages.js';
 
 import { joindrePhoto, precision } from './terrain.js';
@@ -638,6 +639,13 @@ el('demande').onsubmit = async e => {
       photo: photo.lire(), audio:vocal, consentementIA:accord, analyseLocale:auto, differe:auto,
     };
     const transcrire = services.transcrire;
+    if (!demonstration && location.hostname.endsWith('.up.railway.app')) {
+      const pret = await attendreServeur('api/sante', () => {
+        libelleEnvoi.textContent = 'Connexion à la mairie…';
+      }).catch(() => null);
+      if (!pret?.ok) throw new Error('La mairie ne répond pas. Votre message est encore ici. Réessayez ou sauvegardez le brouillon.');
+      libelleEnvoi.textContent = 'Envoi en cours…';
+    }
     const d = await requete(null, corps);
     if (demonstration && auto) {
       dicteeDemo(d.jeton,corps.audio,corps.langue,transcrire).catch(()=>{
