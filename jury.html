@@ -25,31 +25,30 @@
   <h1>Participer à Woote</h1>
   <p id="etat" role="status">Ouverture de la démonstration…</p>
   <button type="button" hidden>Réessayer</button>
-  <a id="essayer" hidden href="village.html">Essayer sur ce téléphone uniquement</a>
   <noscript>Activez JavaScript pour rejoindre la séance.</noscript>
 </main>
 <script type="module">
 const bouton = document.querySelector('button');
 const etat = document.getElementById('etat');
-const essai = document.getElementById('essayer');
 const mairie = new URLSearchParams(location.search).get('mairie') === '1';
 if (mairie) {
   document.title = 'Espace mairie · Woote';
   document.querySelector('h1').textContent = 'Espace mairie';
 }
 async function rejoindre() {
-  bouton.hidden = essai.hidden = true;
+  bouton.hidden = true;
   etat.textContent = mairie ? 'Ouverture du tableau de bord…' : 'Ouverture du formulaire…';
   try {
-    const { joindreDictee } = await import('./src/dictee.js?v=20261218live');
-    const seance = await joindreDictee();
+    const { joindreDictee } = await import('./src/dictee.js?v=20261219suivi');
+    const seance = await joindreDictee(true);
     if (seance?.formulaire) {
       return location.replace(mairie ? new URL('bureau.html?mairie=1',seance.formulaire) : seance.formulaire);
     }
   } catch {}
-  if (mairie) return location.replace('bureau.html?mairie=1');
-  etat.textContent = 'La séance est indisponible. Vérifiez votre connexion ou demandez le QR de la mairie. Un essai sur ce téléphone restera privé.';
-  bouton.hidden = essai.hidden = false;
+  etat.textContent = mairie
+    ? 'Le registre de la mairie est inaccessible. Vérifiez votre connexion ou réessayez dans un instant.'
+    : 'La mairie est momentanément inaccessible. Vérifiez votre connexion et réessayez pour envoyer votre signalement.';
+  bouton.hidden = false;
 }
 bouton.onclick = rejoindre;
 rejoindre();

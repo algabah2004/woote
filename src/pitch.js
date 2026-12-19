@@ -152,19 +152,19 @@
     if (!enLigne) etat('Connexion à la séance…');
     try {
       if (accesDirect) {
-        const r = await fetch('api/qr?projection=1',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        const r = await fetch('api/qr?projection=1',{cache:'no-store',signal:AbortSignal.timeout(12500)});
         if (!r.ok) throw Error();
         const {lien,image} = await r.json();
         if (!lien.startsWith('https://') || !image.startsWith('data:image/png;base64,')) throw Error();
         lier(lien,image);
       } else {
-        const {joindreDictee} = await import('./dictee.js?v=20261218live');
+        const {joindreDictee} = await import('./dictee.js?v=20261219suivi');
         const service = await joindreDictee();
         if (!service?.formulaire) throw Error();
         lier(portail,imagePortail);
         for (const a of document.querySelectorAll('[data-bureau]')) {
           a.href = new URL('bureau.html?mairie=1',service.formulaire);
-          a.title = 'Voir vos signalements dans la mairie du jury';
+          a.title = 'Ouvrir le registre de la mairie';
         }
       }
       if (!enLigne) etat('Séance ouverte · Prêt à recevoir',true);
@@ -173,10 +173,10 @@
     } catch {
       enLigne = false;
       lier(portail,imagePortail);
-      etat('Séance indisponible · Essai sur téléphone uniquement');
+      etat('Séance indisponible · Réessayez dans un instant');
       if (sitePublic) for (const a of document.querySelectorAll('[data-bureau]')) {
-        a.href = 'bureau.html?mairie=1';
-        a.title = 'Explorer les exemples sur cet appareil';
+        a.href = portail + '?mairie=1';
+        a.title = 'Réessayer d’ouvrir le registre de la mairie';
       }
     } finally { verification = false; }
   }

@@ -118,12 +118,10 @@ test('Le film présente les trois voix locales puis le suivi du signalement en f
   assert.ok(lire('index.html').includes('href="' + media + '"'));
 });
 
-test('accès mairie du jury sans compte depuis le site, le reçu et le diaporama', () => {
+test('le village reste sur son reçu et une panne ne renvoie pas vers la simulation', () => {
   const lire = nom => readFileSync(new URL('../'+nom,import.meta.url),'utf8');
   const portail = lire('jury.html');
   assert.match(portail,/location\.replace\(mairie \? new URL\('bureau\.html\?mairie=1',seance\.formulaire\)/);
-  assert.match(portail,/if \(mairie\) return location\.replace\('bureau\.html\?mairie=1'\)/);
-  assert.doesNotMatch(portail + lire('src/pitch.js'),/compte agent|réservé aux agents|mot de passe/i);
-  assert.match(lire('src/village.js'),/Voir ma demande côté mairie/);
-  assert.match(lire('village.html'),/id="voir-demo" href="bureau\.html\?mairie=1"/);
+  assert.doesNotMatch(portail,/location\.replace\('bureau|href="village.html"/);
+  assert.doesNotMatch(lire('village.html')+lire('src/village.js'),/voir-demo|bureau\.html|location\.replace|window\.open/);
 });

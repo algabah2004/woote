@@ -3,12 +3,18 @@
 const options = { cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer' };
 const octets = chaine => Uint8Array.from(atob(chaine), c => c.charCodeAt(0));
 
-export async function joindreDictee() {
+export async function joindreDictee(portail = false) {
   if (location.origin !== 'https://algabah2004.github.io' || !navigator.onLine) return;
-  const signal = AbortSignal.timeout(4500);
+  const signal = AbortSignal.timeout(12000);
   const config = await fetch('./voix.json', { ...options, signal });
   if (!config.ok) return;
-  const {hote, cle} = await config.json();
+  const {hote, cle, expiration} = await config.json();
+  // Le relais temporaire affiche sa propre page de confirmation. Navigation
+  // uniquement, jamais de transfert audio depuis la démo vers ce relais.
+  if (portail && /^[a-z0-9-]+\.free\.pinggy\.net$/.test(hote) &&
+      Number.isSafeInteger(expiration) && expiration > Date.now() && expiration <= Date.now()+3600000) {
+    return {formulaire:'https://' + hote + '/village.html'};
+  }
   if (!/^[a-z0-9-]+\.trycloudflare\.com$/.test(hote)) return;
   const url = 'https://' + hote + '/api/dictee';
   const nonce = crypto.randomUUID().replaceAll('-','');

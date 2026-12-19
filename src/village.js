@@ -93,12 +93,9 @@ if (demonstration) {
     rejoindre.textContent = 'Rejoindre la séance';
     el('info-demo').append(' · ', rejoindre);
   }
-  el('voir-demo').hidden = false;
 } else if (document.querySelector('meta[name="woote-jury"]')) {
   el('info-demo').textContent = 'Démo du jury · Utilisez un exemple fictif';
   el('info-demo').hidden = false;
-  el('voir-demo').textContent = 'Voir ma demande côté mairie';
-  el('voir-demo').hidden = false;
 }
 const statuts = {
   ouvert: 'Signalement reçu par la mairie',
@@ -565,7 +562,7 @@ function afficher(d) {
   el('transcription').textContent = d.transcription || '';
   if (!el('resume').textContent && d.statut === 'a_verifier') {
     el('resume').textContent = demonstration
-      ? 'Retrouvez le message dans l’onglet Messages de la mairie de démonstration.'
+      ? 'Cet essai reste sur cet appareil.'
       : 'Un agent vérifiera votre message pour pouvoir le traiter.';
   }
   el('decision').hidden = d.statut !== 'a_confirmer';

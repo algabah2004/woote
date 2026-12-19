@@ -317,3 +317,22 @@ test('le classement manuel et les déclarations restent propres à chaque juré'
   assert.equal((await s.post('api/action',declaration,b.headers)).status,403);
   assert.equal((await s.post('api/action',declaration,c.headers)).status,200);
 });
+
+test('la mairie authentifiée reçoit les vocaux de deux téléphones et chaque reçu reste accessible', async t => {
+  const s = await lancer(t, {invitation:'jury.example.org'});
+  const a = {cookie:'__Host-woote='+'a'.repeat(64)};
+  const b = {cookie:'__Host-woote='+'b'.repeat(64)};
+  for (const telephone of [a,b]) {
+    assert.equal((await s.get('village.html',telephone)).status,200);
+    const recu = await (await s.post('api/village',vocal,telephone)).json();
+    assert.equal((await s.get('api/village/'+recu.jeton,telephone)).status,200);
+    assert.equal((await s.get('bureau.html?mairie=1',telephone)).status,401);
+    assert.equal((await s.get('api/etat',telephone)).status,401);
+  }
+  const {messages} = await s.etat();
+  assert.equal(messages.length,2);
+  for (const m of messages) {
+    assert.equal((await s.get(m.audio,b)).status,401);
+    assert.equal(await (await s.get(m.audio,{authorization})).text(),'abc');
+  }
+});
