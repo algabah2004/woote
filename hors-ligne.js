@@ -1,8 +1,8 @@
 // Seulement le formulaire public. Les modèles, les requêtes API et les vocaux restent hors du cache.
 importScripts('src/boite.js');
 // L'empreinte des fichiers ci-dessous : « npm test » donne les nouvelles valeurs quand l'un d'eux change.
-const EMPREINTE = 'e7a4b905f830';
-const EMPREINTE_DEMO = 'a507cbf74c55'; // registre.js et source.js, seulement sur GitHub Pages
+const EMPREINTE = '241c945d4ada';
+const EMPREINTE_DEMO = '191b2eb32496'; // registre.js et source.js, seulement sur GitHub Pages
 const base = self.registration.scope;
 const cacheVillage = 'woote-village-' + EMPREINTE + EMPREINTE_DEMO + '-' + base;
 const fichiers = ['village.html','village.css?v=20261226envois','theme.css','medias/commune-mobile.webp',

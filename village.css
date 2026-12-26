@@ -115,7 +115,13 @@ main { width:min(100%,750px); align-self:center; justify-self:center; text-align
 #lecture:not([hidden]) ~ #ecrire,.joindre { order:2; }
 .joindre img { display:block; max-width:min(100%,280px); height:130px; object-fit:contain; border-radius:16px; margin:12px auto 0; }
 .joindre small { display:block; color:var(--texte); }
-#decision .joindre { margin:8px 0; }
+#decision .joindre { margin:8px 0 0; }
+/* Oui et non ont la même taille : l'écran ne doit pas répondre à la place du village. */
+.reponses { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.reponses button { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 8px; min-height:84px; border:2px solid var(--trait); border-radius:16px; background:var(--surface); color:var(--encre); font-weight:700; }
+.reponses svg { width:30px; stroke-width:3; }
+#oui svg { color:var(--succes); }
+#non svg { color:var(--erreur); }
 .accord { display:flex; align-items:center; justify-content:center; gap:12px; text-align:left; font-size:14px; margin:14px auto 0; color:var(--texte); cursor:pointer; }
 .accord input { margin:0; width:22px; height:22px; flex:none; accent-color:var(--bleu); }
 .precision,#reseau { border:1px solid var(--trait); padding:14px; border-radius:16px; margin-top:14px; }
@@ -140,7 +146,6 @@ details p { margin-top:10px; }
 #nouveau { margin-top:14px; }
 #voir-demo { margin-top:24px; }
 @media (max-width:900px), (max-height:740px) {
-  main:has(#suivi:not([hidden])) #info-demo { display:none; }
   #suivi .confirmation { width:44px; }
   #reference { margin:4px 0 8px; font-size:14px; }
   #etapes, #resume:not(:empty), #voir-demo { margin-top:14px; }

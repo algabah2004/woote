@@ -44,16 +44,19 @@
     <svg class="confirmation" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m14 24 7 7 13-14"/></svg>
     <p id="reference"></p>
     <h2 id="statut" tabindex="-1" aria-live="polite"></h2>
-    <ol id="etapes" aria-label="Avancement"><li>Reçu</li><li>Transmis</li><li>À confirmer</li><li>Résolu</li></ol>
+    <ol id="etapes" aria-label="Avancement"><li>Reçu</li><li>Transmis</li><li>À confirmer</li><li>Réparé</li></ol>
     <p id="resume"></p>
     <details id="detail" hidden>
       <summary>Voir la transcription</summary>
       <p id="transcription"></p>
     </details>
     <fieldset id="decision" hidden>
-      <legend>Le problème est-il résolu dans votre village ?</legend>
-      <button id="oui" class="action">Oui, c’est résolu</button>
-      <button id="non" class="lien">Non, le problème persiste</button>
+      <legend>Est-ce réparé ?</legend>
+      <div class="reponses">
+        <button id="oui" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Oui</button>
+        <button id="non" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>Non</button>
+      </div>
+      <span id="fin-decision" hidden></span>
     </fieldset>
     <label class="accord" id="lecture-etat"><input type="checkbox" id="notifier">Lire les mises à jour à voix haute</label>
     <p id="connexion" role="status"></p>
@@ -135,7 +138,7 @@
       <button type="button" class="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
     <ul></ul>
-    <p class="partage">Téléphone partagé ? La croix retire une demande de ce téléphone. La mairie la garde.</p>
+    <p class="partage">Téléphone partagé ? La croix retire une demande de ce téléphone. La mairie la garde. Elle peut effacer votre voix si vous le lui demandez.</p>
   </div>
 </dialog>
 </body>

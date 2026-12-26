@@ -9,5 +9,5 @@ export default [
   { files: ['src/**/*.js'], languageOptions: { globals: { ...globals.browser } } },
   { files: ['hors-ligne.js'], languageOptions: { globals: { ...globals.serviceworker } } },
   { files: ['serveur/**/*.js', 'tests/**/*.js', 'outils/**/*.{mjs,cjs}', 'eslint.config.js'], languageOptions: { globals: { ...globals.node, ...globals.nodeBuiltin } } },
-  { files: ['outils/parcours.cjs'], languageOptions: { globals: { navigator: 'readonly' } } },
+  { files: ['outils/parcours.cjs'], languageOptions: { globals: { navigator: 'readonly', window: 'readonly' } } },
 ];

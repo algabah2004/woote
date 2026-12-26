@@ -64,7 +64,7 @@ Elle choisit dans une liste fermée, et peut répondre « incompris » : un agen
 Elles coûtent zéro, marchent hors connexion, et un agent peut vérifier chaque décision. Leur défaut : elles ne connaissent que notre vocabulaire. Il faut le compléter avec de vrais messages.
 
 **Comment empêcher la Mairie de fermer un ticket ?**
-Le code n'a pas ce chemin. L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui vient de l'appel au village. Un test le vérifie. Le chef peut aussi répondre OUI ou NON par SMS ([guide](sms.md)). Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
+L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui porte la réponse du village. Un agent peut la noter après un appel, et le suivi écrit alors « noté par la Mairie après un appel ». Woote n'empêche donc pas un agent de mentir : il laisse une trace que le village peut contester en répondant non ou en signalant de nouveau. Les tests vérifient ces règles. Le chef peut aussi répondre OUI ou NON par SMS ([guide](sms.md)). Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
 
 **Et si internet coupe à la Mairie ?**
 Les photos de la carte viennent d'internet. Sans lui, une image satellite moins fine, gardée dans le dossier, prend leur place. Les villages et les demandes restent affichés.

@@ -2,7 +2,7 @@ import { servicesVoix } from './voix.js';
 // Le serveur Woote : sert la page, garde le registre et reçoit les SMS (passerelle Android) et les messages WhatsApp.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { TYPES, appliquer, completer, etatEssai, etatVide, tournerSemaine } from '../src/registre.js';
@@ -208,9 +208,40 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
   async function recevoirWhatsapp(req) {
     const brut = await lireCorps(req, 3_000_000); // taille maximale annoncée par Meta
     if (!identiques(signer(brut, whatsapp.secret), req.headers['x-hub-signature-256'] ?? '')) throw new Refus(401, 'Signature invalide');
-    // On répond tout de suite à Meta, puis les messages sont traités en arrière-plan.
-    converser(lireMessages(lireJson(brut), whatsapp.numeroId));
+    const messages = lireMessages(lireJson(brut), whatsapp.numeroId);
+    if (messages.length) {
+      // Le message est sur le disque avant que Meta reçoive son accord : une coupure ne le perd pas.
+      mkdirSync(attenteWhatsapp, { recursive: true, mode: 0o700 });
+      ecrire(join(attenteWhatsapp, `${horloge()}-${randomBytes(6).toString('hex')}.json`), JSON.stringify(messages));
+      traiterWhatsapp();
+    }
     return { recu: true };
+  }
+
+  // Traite ce qui attend, dans l'ordre d'arrivée. Un message déjà passé est reconnu, un échec est repris au suivant.
+  const attenteWhatsapp = join(dossier, 'whatsapp-attente'), enRoute = new Set();
+  function traiterWhatsapp() {
+    let noms;
+    try { noms = readdirSync(attenteWhatsapp).filter((n) => n.endsWith('.json') && !enRoute.has(n)).sort(); } catch { return; }
+    for (const nom of noms) {
+      const chemin = join(attenteWhatsapp, nom);
+      let messages;
+      try {
+        messages = JSON.parse(readFileSync(chemin, 'utf8'));
+        if (!Array.isArray(messages) || !messages.every((m) => typeof m?.id === 'string' && (m.from || m.from_user_id))) throw new Error('contenu inattendu');
+      } catch (e) {
+        // Un fichier abîmé est mis de côté. Il ne doit empêcher ni le démarrage, ni les messages suivants.
+        journal('WhatsApp : fichier en attente illisible, mis de côté en .abime :', nom, e.message);
+        try { renameSync(chemin, chemin + '.abime'); } catch { /* le disque refuse : on réessaiera */ }
+        continue;
+      }
+      enRoute.add(nom);
+      converser(messages).then(() => rmSync(chemin, { force: true }), () => {}).finally(() => enRoute.delete(nom));
+    }
+  }
+  if (converser) {
+    traiterWhatsapp();
+    setInterval(traiterWhatsapp, 60_000).unref(); // le disque a pu refuser un instant
   }
 
   async function agir(a) {
@@ -231,7 +262,9 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       const texte = jours ? `${libelle} depuis ${jours} jour${jours > 1 ? 's' : ''}` : libelle;
       return modifier({ type: 'fiche', canal: 'appel', fiche: { texte, village: f.village, domaine, type: f.type, libelle, urgence, jours, methode: 'touches', indices: [] } });
     }
-    const resultat = modifier(a);
+    // Seul le village ferme une demande. Quand il répond au téléphone, l'agent note sa réponse, et le suivi le dit.
+    const resultat = modifier(a.type === 'confirmer' ? { type: a.type, id: a.id, oui: a.oui === true, agent: true } : a);
+    if (a.type === 'effacer') citoyen.supprimer(resultat.fichiers);
     if (a.type === 'statut' && a.statut === 'a_confirmer') demanderAuVillage(resultat.ticket);
     return resultat;
   }
@@ -373,7 +406,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     throw new Refus(404, 'Page introuvable');
   }
 
-  return createServer(async (req, res) => {
+  const serveur = createServer(async (req, res) => {
     let code = 200, contenu, flux;
     const entetes = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'permissions-policy': 'camera=(), geolocation=(), microphone=(self)' };
     try {
@@ -398,4 +431,6 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     if (flux) pipeline(flux, res, (e) => { if (e && e.code !== 'ERR_STREAM_PREMATURE_CLOSE') journal(e); });
     else res.end(contenu);
   });
+  serveur.requestTimeout = 200_000; // le téléphone abandonne après 180 secondes
+  return serveur;
 }

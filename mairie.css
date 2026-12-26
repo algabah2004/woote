@@ -437,6 +437,10 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
 #detail-demande::backdrop { background:#05122c99; }
 #detail-demande form { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 #detail-demande form h2 { font:740 24px/1.16 var(--titre); letter-spacing:-.035em; }
+.bureau-mairie .panneau .classer select { border:1px solid var(--trait); }
+#detail-demande .reponse-appel { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+#detail-demande .reponse-appel .bouton { min-height:52px; }
+.effacer-message { min-height:44px; font-size:14px; color:var(--texte); text-decoration:underline; text-underline-offset:3px; }
 #detail-demande .fermer { width:44px; height:44px; background:var(--surface); }
 #detail-demande small { color:var(--doux); }
 #detail-demande p { font-size:17px; line-height:1.5; margin-top:16px; }
@@ -496,7 +500,7 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   .bureau-mairie .scene .panneau .mairie-titre { padding:12px var(--gouttiere); min-height:68px; background:var(--papier); }
   .bureau-mairie .scene .panneau .mairie-titre h2 { display:flex; align-items:center; gap:10px; font-size:clamp(24px,6.8vw,32px); }
   .bureau-mairie .panneau:not([data-page=assistant]) .imprimer-bilan,
-  .bureau-mairie .panneau .resume-mairie,.bureau-mairie .panneau .dernier.classe,
+  .bureau-mairie .panneau .dernier.classe,
   .bureau-mairie .panneau:not(.recherche-active) .outils-registre,
   .bureau-mairie .panneau:not(.filtres-actifs) :is(.filtres,.entete-liste) { display:none; }
   .bureau-mairie .panneau .imprimer-bilan { min-height:44px; align-self:center; border-radius:12px; }
@@ -592,7 +596,7 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   .bureau-mairie .scene .premier-essai .bouton.doux::after { content:'→'; }
 }
 @media screen and (max-width:394px) {
-  .bureau-mairie #nature-vue { font-size:0; gap:0; }
+  .bureau-mairie #nature-vue { font-size:12px; gap:4px; }
 }
 @media screen and (max-width:380px) {
   .bureau-mairie .scene .entete-carte { padding-inline:12px; gap:5px; }

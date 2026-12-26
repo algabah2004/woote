@@ -18,7 +18,7 @@ export function heberger(dossier) {
   const cle = createPrivateKey(readFileSync(fichier));
   const publique = createPublicKey(cle).export({type:'spki',format:'der'}).toString('base64');
   const dictee = creerDictee(cle);
-  const mairie = creerServeur({dossier, analyserVocal, posteJury:new WeakSet(), seanceJury:'jury-public'});
+  const mairie = creerServeur({dossier, enteteAdresse:process.env.ENTETE_ADRESSE?.toLowerCase(), analyserVocal, posteJury:new WeakSet(), seanceJury:'jury-public'});
   return createServer((req,res) => {
     if (req.url === '/api/sante' && req.method === 'GET') {
       res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});

@@ -25,7 +25,7 @@ Chaque semaine, Woote appellera les chefs de village tout seul, sans que personn
 
 ## Seul le village peut fermer un ticket
 
-La Mairie transmet une demande, puis note que la réparation est annoncée. Elle ne peut pas aller plus loin. Un appel automatique demande alors au chef de village : « Le problème est-il réglé ? » S'il répond non, le ticket se rouvre.
+La Mairie transmet une demande, puis note que la réparation est annoncée. Ensuite, c'est au village de répondre : « Est-ce réparé ? » Il répond sur le téléphone qui a signalé, par SMS ou par WhatsApp. S'il répond au téléphone, l'agent note sa réponse, et le suivi dit qu'elle a été notée par la Mairie. Si le village dit non, le ticket se rouvre.
 
 On mesure ainsi la vraie durée d'une panne, du premier appel jusqu'à la réparation confirmée par ceux qui la vivent.
 

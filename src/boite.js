@@ -3,7 +3,7 @@
 // Une ligne : { jeton, etat: 'attente' | 'envoye' | 'refuse', quand, village, corps, reference, statut, erreur }.
 (() => {
   const NOM = 'woote-village', TABLE = 'demandes', MAXIMUM = 20;
-  const FINIS = ['clos', 'declare'];
+  const FINIS = ['clos', 'declare', 'lu', 'efface'];
   let ouverture;
 
   function ouvrir() {
@@ -80,7 +80,7 @@
     }
     const d = await r.json().catch(() => null);
     if (r.ok && d?.statut) {
-      await changer(ligne.jeton, { etat: 'envoye', corps: undefined, erreur: undefined, reference: d.reference, statut: d.statut });
+      await changer(ligne.jeton, { etat: 'envoye', corps: undefined, erreur: undefined, reference: d.reference, statut: d.statut, libelle: d.libelle });
       return 'fait';
     }
     // Trop de demandes, serveur en panne ou page de connexion d'un Wi-Fi : le message n'est pas en cause.

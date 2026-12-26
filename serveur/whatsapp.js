@@ -185,6 +185,11 @@ export function creerConversation({ envoyer, villageDe, ficheDe, modifier, dejaR
   // Une seule file : les messages sont traités un par un, dans l'ordre d'arrivée.
   let file = Promise.resolve();
   return (messages) => {
-    for (const m of messages) file = file.then(() => traiter(m)).catch((e) => journal(`Message WhatsApp non traité : ${e.message}`));
+    const faits = messages.map((m) => {
+      const fait = file.then(() => traiter(m));
+      file = fait.catch((e) => journal(`Message WhatsApp non traité : ${e.message}`));
+      return fait;
+    });
+    return Promise.allSettled(faits).then((r) => { for (const x of r) if (x.reason) throw x.reason; });
   };
 }

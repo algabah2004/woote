@@ -5,7 +5,7 @@ const boite = self.wooteBoite;
 
 const quand = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const etatDe = (x, statuts) => (x.etat === 'attente' ? 'Attend le réseau'
-  : x.etat === 'refuse' ? 'Pas envoyé : ' + x.erreur : statuts[x.statut] ?? statuts.recu);
+  : x.etat === 'refuse' ? 'Pas envoyé : ' + x.erreur : statuts[x.refus ? 'refus' : x.avis ? 'avis' : x.statut] ?? statuts.recu);
 
 /**
  * @param {object} o
@@ -16,12 +16,12 @@ const etatDe = (x, statuts) => (x.etat === 'attente' ? 'Attend le réseau'
 export function installerSuivis({ statuts, consulter, ouvrir }) {
   const bouton = el('mes-demandes'), feuille = el('historique'), liste = feuille.querySelector('ul');
   const lignes = () => boite.lister().catch(() => []);
-  const attendReponse = (x) => x.statut === 'a_confirmer' || x.etat === 'refuse';
+  const attendReponse = (x) => (x.statut === 'a_confirmer' && !x.avis) || x.etat === 'refuse';
 
   async function rafraichir() {
     const toutes = await lignes();
     const refus = toutes.some((x) => x.etat === 'refuse');
-    const reponses = toutes.some((x) => x.statut === 'a_confirmer');
+    const reponses = toutes.some((x) => x.statut === 'a_confirmer' && !x.avis);
     const attente = toutes.filter((x) => x.etat === 'attente').length;
     bouton.hidden = !toutes.length || el('demande').hidden; // pas sur un reçu déjà ouvert
     bouton.classList.toggle('appel', reponses || refus);
@@ -34,9 +34,10 @@ export function installerSuivis({ statuts, consulter, ouvrir }) {
       li.classList.toggle('appel', attendReponse(x));
       const voir = document.createElement('button');
       voir.type = 'button';
-      voir.textContent = `${nomVillage(x.village)}, ${quand(x.quand)}`;
+      const lieu = `${nomVillage(x.village)}, ${quand(x.quand)}`;
+      voir.textContent = x.libelle ?? lieu;
       const detail = document.createElement('small');
-      detail.textContent = [x.reference, etatDe(x, statuts)].filter(Boolean).join(' · ');
+      detail.textContent = [x.libelle && lieu, x.reference, etatDe(x, statuts)].filter(Boolean).join(' · ');
       voir.append(detail);
       voir.onclick = () => { feuille.close(); ouvrir(x); };
       const retirer = document.createElement('button');
@@ -64,7 +65,7 @@ export function installerSuivis({ statuts, consulter, ouvrir }) {
     for (const x of enCours) {
       try {
         const d = await consulter(x.jeton);
-        await boite.changer(x.jeton, { statut: d.statut, reference: d.reference });
+        await boite.changer(x.jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, avis: d.avis, refus: d.refus });
       } catch (e) {
         if (e.cause === 'suivi-absent') await boite.retirer(x.jeton).catch(() => {});
         else break; // pas de réseau : l'état connu reste affiché

@@ -76,6 +76,7 @@ Les noms des menus de Meta peuvent changer. En cas de doute, suivre leur guide :
 ## Vie privée
 
 - Le registre ne garde pas le numéro de l'expéditeur. L'identifiant de message de Meta contient ce numéro sous forme encodée : Woote n'en garde qu'une empreinte.
+- Un message reçu est d'abord écrit tel quel, avec le numéro, dans `donnees/whatsapp-attente/`. Il en est effacé dès qu'il est traité. Il n'y reste qu'après une coupure ou une panne, et il est repris au démarrage, au message suivant ou dans la minute. Un fichier abîmé est renommé en `.abime` et noté dans le journal du serveur.
 - Les questions en cours sont rangées sous une empreinte du numéro, pas sous le numéro.
 - Les vocaux et les photos ne sont pas téléchargés.
 - Les messages passent par Meta. Il faut le dire aux chefs de village.

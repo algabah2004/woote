@@ -310,13 +310,24 @@ function boutonMessage(id) {
     ${m.audio ? icone('lecture') + ' Vocal' : 'Message'}${m.photo ? ' + photo' : ''}</button>`;
 }
 const detailDemande = $('detail-demande');
+const boutonEffacer = m => jury || m.effaceLe ? '' : `<button type="button" class="effacer-message" data-action="effacer" data-id="${m.id}">Effacer ce message</button>`;
+// Le village répond souvent au téléphone : l'agent note ce qu'il a entendu.
+function noterReponse(id) {
+  const t = etat().tickets.find(t => t.id === id);
+  if (!t) return;
+  $('titre-detail').textContent = nomVillage(t.village);
+  detailDemande.querySelector('div').innerHTML = `<small>${html(t.id)} · ${html(t.libelle)}</small><p>Appelez le village. Est-ce réparé ?</p>
+    <div class="reponse-appel"><button type="button" class="bouton doux" data-action="reponse" data-id="${t.id}" data-oui="1">Le village dit oui</button><button type="button" class="bouton doux" data-action="reponse" data-id="${t.id}">Le village dit non</button></div>
+    <small>Le suivi dira que la Mairie a noté cette réponse après un appel.</small>`;
+  detailDemande.showModal();
+}
 function ouvrirMessage(id) {
   const m = etat().messages.find(m => m.id === id);
   if (!m) return;
   $('titre-detail').textContent = nomVillage(m.fiche.village);
   const langue = LANGUES[m.langue === 'sr' ? 'srr' : m.langue]?.[0];
   const titre = [m.suite, langue, depuis(m.quand)].filter(Boolean).join(' · ');
-  detailDemande.querySelector('div').innerHTML = `<small>${html(titre)}</small><p>${html(m.fiche.texte)}</p>${pieceJointe(m, true)}`;
+  detailDemande.querySelector('div').innerHTML = `<small>${html(titre)}</small><p>${html(m.fiche.texte)}</p>${pieceJointe(m, true)}${boutonEffacer(m)}`;
   detailDemande.showModal();
   detailDemande.querySelector('audio')?.play().catch(() => {});
 }
@@ -325,8 +336,20 @@ detailDemande.onclose = () => {
   detailDemande.querySelector('div').replaceChildren();
 };
 detailDemande.onclick = e => {
+  const b = e.target.closest('button[data-action]');
+  if (b?.dataset.action === 'reponse') { detailDemande.close(); agir({ type: 'confirmer', id: b.dataset.id, oui: Boolean(b.dataset.oui) }); return; }
+  if (b?.dataset.action === 'effacer') { if (effacerMessage(b.dataset.id)) detailDemande.close(); return; }
   if (e.target === detailDemande && e.clientY < detailDemande.getBoundingClientRect().top) detailDemande.close();
 };
+
+function effacerMessage(id) {
+  const aClasser = etat().messages.find(m => m.id === id)?.aVerifier;
+  if (!confirm('Effacer le texte, la voix et la photo de ce message ? On ne pourra pas revenir en arrière. ' + (aClasser
+    ? 'Attention : ce message n’est pas classé, aucune demande n’existe encore. S’il signale un problème, classez-le d’abord.'
+    : 'La demande liée à ce message continue.'))) return false;
+  agir({ type: 'effacer', id });
+  return true;
+}
 
 function suiviUnique(t) {
   const message = etat().messages.find(m => m.suite === t.id);
@@ -344,13 +367,13 @@ function ligneTicket(t, plus = '') {
   const bouton = {
     ouvert: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="transmis">Transmettre</button>`,
     transmis: `<button type="button" class="bouton doux" data-action="statut" data-id="${t.id}" data-statut="a_confirmer">Réparé</button>`,
-    a_confirmer: enMairie() ? '<span class="attente-village">Retour du village attendu</span>' : `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">Lancer l’appel</button>`,
+    a_confirmer: enMairie() ? (jury ? '<span class="attente-village">Retour du village attendu</span>' : `<button type="button" class="bouton doux" data-action="noter" data-id="${t.id}">Noter la réponse</button>`) : `<button type="button" class="bouton fort" data-action="rappeler" data-id="${t.id}" data-village="${t.village}">Lancer l’appel</button>`,
     clos: '',
   }[t.statut];
   const n = ETAPES[t.statut], presse = t.urgence === 'haute' && n < 3;
   if (enMairie() && !vue.fiche) {
     return `<li data-domaine="${t.domaine}" data-nature="${html(t.type)}" data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}">
-      <div><small class="etat-demande">${presse ? '<span class="urgent">Urgent</span>' : ''}${html(STATUTS[t.statut])} · ${depuis(t.ouvertLe)}</small>
+      <div><small class="etat-demande">${t.refusLe || presse ? `<span class="urgent">${[presse && 'Urgent', t.refusLe && 'le village dit non'].filter(Boolean).join(', ')}</span>` : ''}${html(STATUTS[t.statut])} · ${depuis(t.ouvertLe)}</small>
       <h3>${lienVillage(t.village)}</h3>
       <p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div>
       <div class="pied">${boutonMessage(t.id)}${bouton}</div>${plus}</li>`;
@@ -486,7 +509,7 @@ const VUES = {
     const lignes = tous.map((m) => `<li data-fiche="m${m.id}" data-village="${html(m.fiche.village)}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
       <div class="heure-message">${enAnalyse(m) ? '<span>Transcription…</span>' : m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
       ${pieceJointe(m)}
-      ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}</li>`);
+      ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option><option value="rien">Rien à faire, message lu</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}${boutonEffacer(m)}</li>`);
     return `<h2>Messages reçus</h2><p class="intro">Les messages à classer apparaissent en premier.</p>${liste(lignes, 'Aucun message.')}`;
   },
   assistant() {
@@ -749,7 +772,14 @@ $('contenu').onclick = (e) => {
   if (action === 'jouer-semaines') { defiler(); return; }
   // La liste est redessinée : on rend le clavier à la même demande.
   const reprendre = () => $('contenu').querySelector(`button[data-id="${id}"], [data-cle="${id}"] ~ button`)?.focus({ preventScroll: true });
-  if (action === 'statut') agir({ type: 'statut', id, statut }).then(reprendre);
+  // « Réparé » prend la place de « Transmettre » : un double appui annoncerait au village une réparation jamais faite.
+  if (action === 'statut') {
+    const t = etat().tickets.find(x => x.id === id);
+    if (statut === 'a_confirmer' && !confirm(`${nomVillage(t?.village)}, ${t?.libelle}. Le village va être interrogé. La réparation est-elle vraiment faite ?`)) return;
+    agir({ type: 'statut', id, statut }).then(reprendre);
+  }
+  else if (action === 'noter') noterReponse(id);
+  else if (action === 'effacer') effacerMessage(id);
   else if (action === 'acte') agir({ type: 'acte', id }).then(reprendre);
   else if (action === 'rappeler') { Object.assign(vue, { appareil: 'appel', rappel: id }); choisirVillage(village); montrer('village'); $('decrocher').focus({ preventScroll: true }); }
   else if (action === 'voir') voirVillage(village);

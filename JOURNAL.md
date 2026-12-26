@@ -36,3 +36,26 @@ Heures en UTC, identiques à l'heure de Dakar.
 - Tâche 5, premier avis : REFUSÉ (sécurité 6). La page de l'agent remettait à zéro le compteur de mots de passe faux.
 - Tâche 6, premier avis : **ACCEPTÉ** (8, 9, 9, 9, 8). Le filtre s'appelle maintenant « À relancer », plus juste pour les actes d'état civil.
 - Tâche 4, deuxième avis : **ACCEPTÉ** (9, 8, 9, 8, 9). Tâche 5, deuxième avis : **ACCEPTÉ** (8, 9, 8, 8, 8). Corrigé ensuite : un « Oui » qui échoue pendant le retour du réseau est maintenant annoncé, et le mode hébergé ne charge plus les fichiers deux fois. Laissé tel quel : le cookie des postes est commun à tous les agents.
+
+## Jugement d'ensemble
+
+Deux juges neufs, l'un sur l'usage, l'autre sur la sécurité et les données. **Premier avis : REFUSÉ par les deux.** Ils ont trouvé des défauts graves, la plupart présents avant cette nuit :
+
+- un inconnu pouvait fermer la demande d'un autre ;
+- après 500 messages, un habitant perdait son suivi et la mairie son vocal ;
+- un double appui en mairie annonçait au village une réparation jamais faite ;
+- sans SMS, l'agent ne pouvait pas noter la réponse donnée au téléphone ;
+- WhatsApp disait « reçu » avant d'écrire le message ;
+- quatre envois lents bloquaient toute la commune.
+
+Tout est corrigé avec des tests (`tests/ensemble.test.js`, `outils/parcours.cjs`).
+
+**Mon erreur** : `npm run lint` échouait dans le commit `e08e586`. J'avais lu seulement la dernière ligne de sa sortie, qui était vide. C'est corrigé, et je regarde maintenant le code de sortie de la commande.
+
+### Décisions
+
+- **L'agent peut noter la réponse du village après un appel.** Avant, il ne pouvait rien faire. Le suivi l'écrit clairement. À confirmer avec la mairie.
+- **Le « oui » d'un voisin ne ferme plus une demande**, il est seulement écrit dans le suivi. Son « non » la rouvre.
+- **Le village doit être choisi au premier envoi.** Avant, Ndiédieng était pris par défaut et un habitant pressé pouvait se tromper.
+- **Aucun effacement automatique** des vocaux : la durée doit être choisie par la mairie. L'agent peut effacer un message à la demande.
+- **`Dockerfile` non modifié** : le changer remplacerait la démonstration en ligne à la prochaine fusion. La commande pour une vraie mairie est dans `docs/exploiter.md`.

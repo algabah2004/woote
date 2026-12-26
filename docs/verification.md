@@ -1,5 +1,7 @@
 # Vérification de la version jury
 
+> Relevés faits pour le jury, le 18 décembre 2026 et avant. Depuis, le nombre de tests, le poids de la carte et des textes ont changé : `npm test` et `node outils/parcours.cjs` donnent l'état du jour. Les mesures de la nuit du 26 décembre sont dans [RAPPORT.md](../RAPPORT.md).
+
 Les manipulations ont été faites dans Chromium piloté par Playwright, avec des données fictives sur un registre isolé. Les tailles de fenêtre simulent des écrans. Aucun téléphone physique n’a été utilisé.
 
 | Contrôle | Résultat observé |

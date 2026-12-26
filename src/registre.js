@@ -75,7 +75,8 @@ export function enAlerte(etat, id) {
 
 /** Ordre de traitement : urgence, puis villages qui reçoivent le moins d'eau, puis ancienneté. */
 export function parPriorite(etat, tickets) {
-  const attente = (t) => (t.statut === 'a_confirmer' ? 1 : 0);
+  // Le village vient de dire non : cette demande passe avant tout le reste.
+  const attente = (t) => (t.statut === 'a_confirmer' ? 1 : t.refusLe ? -1 : 0);
   const eau = (t) => joursCetteSemaine(etat, t.village) ?? 7;
   return [...tickets].sort((a, b) => attente(a) - attente(b)
     || RANG[a.urgence] - RANG[b.urgence] || eau(a) - eau(b) || a.ouvertLe - b.ouvertLe);
@@ -122,17 +123,35 @@ function limiterSemaine(etat, village, sansEau) {
   else if (sansEau >= 4) semaines[5] = max; // plus de la moitié de la semaine est connue
 }
 
+export const MESSAGES_GARDES = 5000;
 function ajouterMessage(etat, message) {
   etat.messages.unshift(message);
-  if (etat.messages.length <= 500) return;
-  // On oublie le plus ancien message déjà traité, jamais un message qui attend un agent.
-  const i = etat.messages.findLastIndex((m) => !m.aVerifier);
+  if (etat.messages.length <= MESSAGES_GARDES) return;
+  // On oublie le plus ancien message terminé. Jamais un message qui attend un agent ou dont la demande est en cours :
+  // l'habitant perdrait son suivi, et la mairie le vocal.
+  const enCours = new Set([...ticketsOuverts(etat), ...actesADeclarer(etat)].map((x) => x.id));
+  const i = etat.messages.findLastIndex((m) => !m.aVerifier && !enCours.has(m.suite));
   if (i > 0) etat.messages.splice(i, 1);
 }
 
-// Le village annonce lui-même le retour de l'eau : sa coupure en cours passe « à confirmer ».
-function annoncerRetour(etat, village, maintenant, groupe) {
+// Le formulaire est ouvert à tous : on ne sait pas qui écrit. Un SMS ou un WhatsApp vient d'un contact connu du village.
+const ANONYMES = ['message', 'message vocal'];
+
+/** Le message qui a ouvert la demande. Avant la nuit du 26 décembre 2026, le ticket ne le notait pas. */
+export function auteurDe(etat, t) {
+  if (t.message) return t.message;
+  const m = etat.messages.findLast((x) => x.suite === t.id);
+  // Au-delà de 500 messages, l'ancien registre oubliait les premiers : le plus vieux restant peut être celui d'un voisin.
+  return m && (etat.messages.length < 500 || m.quand === t.ouvertLe) ? m.id : undefined;
+}
+
+// Un contact du village annonce le retour de l'eau : sa coupure en cours passe « à confirmer ».
+function annoncerRetour(etat, village, maintenant, groupe, anonyme = false) {
   const coupures = ticketsOuverts(etat, 'eau').filter((x) => x.groupe === groupe && x.village === village && ['sans_eau', 'panne_eau'].includes(x.type));
+  if (anonyme && coupures.length) {
+    coupures[0].suivi.push({ quand: maintenant, quoi: 'Un habitant signale le retour de l’eau' });
+    return coupures[0].id;
+  }
   const t = coupures.find((x) => x.statut !== 'a_confirmer');
   // La réparation est déjà annoncée : le message s'y rattache, et le village doit encore répondre OUI ou NON.
   if (!t) return coupures[0]?.id ?? null;
@@ -166,7 +185,7 @@ function traiter(etat, message, maintenant) {
   }
 
   if (fiche.type === 'eau_ok') {
-    message.suite = annoncerRetour(etat, fiche.village, maintenant, groupe) ?? 'Noté';
+    message.suite = annoncerRetour(etat, fiche.village, maintenant, groupe, ANONYMES.includes(canal)) ?? 'Noté';
     return { reponse: `Merci. La Mairie sait qu’il y a de l’eau à ${lieu}.` };
   }
 
@@ -186,6 +205,7 @@ function traiter(etat, message, maintenant) {
 
   const ticket = {
     id: numero(etat, fiche.domaine === 'eau' ? 'E' : 'P'),
+    message: message.id,
     ...(groupe && { groupe }),
     village: fiche.village,
     domaine: fiche.domaine,
@@ -257,6 +277,7 @@ export function appliquer(etat, action, maintenant = Date.now()) {
       const t = ticket(action.id);
       const suivant = { ouvert: 'transmis', transmis: 'a_confirmer' }[t.statut];
       if (!suivant || action.statut !== suivant) refuser('Ce ticket a déjà changé d’étape');
+      delete t.refusLe;
       Object.assign(t, { statut: suivant, etapeLe: maintenant, ...(suivant === 'a_confirmer' && { annonceLe: maintenant }) });
       t.suivi.push({ quand: maintenant, quoi: suivant === 'transmis' ? `Transmis à ${SERVICE[t.domaine]}` : 'Réparation annoncée, village à rappeler' });
       return { ticket: t };
@@ -265,13 +286,18 @@ export function appliquer(etat, action, maintenant = Date.now()) {
     case 'confirmer': {
       const t = ticket(action.id);
       if (t.statut !== 'a_confirmer') refuser('Ce ticket n’attend pas de confirmation');
-      const par = CANAUX.includes(action.canal) ? `, par ${action.canal}` : '';
+      const par = action.agent ? ', noté par la Mairie après un appel' : CANAUX.includes(action.canal) ? `, par ${action.canal}` : '';
+      if (action.oui === true && action.tiers) {
+        // Quelqu'un d'autre que l'auteur : son avis aide l'agent, mais ne ferme pas la demande.
+        t.suivi.push({ quand: maintenant, quoi: 'Un autre habitant dit que c’est réparé' });
+        return { ticket: t, reponse: 'Merci. La Mairie est prévenue.' };
+      }
       if (action.oui === true) {
         Object.assign(t, { statut: 'clos', closLe: maintenant });
         t.suivi.push({ quand: maintenant, quoi: `Réparation confirmée par le village${par}` });
         return { ticket: t, reponse: `Merci. Le ticket ${t.id} est fermé.` };
       }
-      Object.assign(t, { statut: 'ouvert', etapeLe: maintenant });
+      Object.assign(t, { statut: 'ouvert', etapeLe: maintenant, refusLe: maintenant });
       t.suivi.push({ quand: maintenant, quoi: `Le village dit que le problème continue${par}` });
       return { ticket: t, reponse: `C’est noté, le problème continue. Le ticket ${t.id} est rouvert.` };
     }
@@ -279,11 +305,25 @@ export function appliquer(etat, action, maintenant = Date.now()) {
     case 'corriger': {
       const m = etat.messages.find((x) => x.id === action.id) ?? refuser('Message introuvable');
       if (!m.aVerifier) refuser('Ce message est déjà classé');
+      if (action.nature === 'rien') {
+        // Un bonjour, un vocal vide : ni panne ni naissance à inventer. L'habitant voit que la mairie l'a lu.
+        Object.assign(m, { aVerifier: false, suite: 'Lu', fiche: { ...m.fiche, libelle: 'Lu, rien à faire', urgence: 'aucune', methode: 'agent' } });
+        return { message: m, reponse: 'Message classé sans demande.' };
+      }
       if (typeof action.nature !== 'string' || !Object.hasOwn(TYPES, action.nature)) refuser('Type inconnu');
       const id = village(action.village);
       const [domaine, libelle, urgence] = TYPES[action.nature];
       m.fiche = { ...m.fiche, village: id, domaine, type: action.nature, libelle, methode: 'agent', urgence: m.fiche.urgence === 'haute' ? 'haute' : urgence };
       return { message: m, ...traiter(etat, m, m.quand) }; // le délai part du message, pas du classement
+    }
+    // Un habitant demande le retrait de sa voix ou de sa photo. La demande de réparation, elle, continue.
+    case 'effacer': {
+      const m = etat.messages.find((x) => x.id === action.id) ?? refuser('Message introuvable');
+      const fichiers = [m.audio, m.photo, m.apres].filter(Boolean);
+      for (const cle of ['audio', 'typeAudio', 'photo', 'apres', 'transcription', 'resume', 'precision', 'analyseDepuis']) delete m[cle];
+      Object.assign(m, { fiche: { ...m.fiche, texte: 'Message effacé', indices: [] }, effaceLe: maintenant });
+      if (m.aVerifier) Object.assign(m, { aVerifier: false, suite: 'Effacé' });
+      return { message: m, fichiers };
     }
     case 'acte': {
       const a = etat.etatcivil.find((x) => x.id === action.id) ?? refuser('Déclaration introuvable');

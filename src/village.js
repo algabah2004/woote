@@ -11,7 +11,7 @@ const micro = el('micro');
 const texte = el('texte');
 const envoyer = el('envoyer');
 const photo = joindrePhoto(envoyer, 'Joindre une photo');
-const retour = joindrePhoto(el('oui'), 'Photo après intervention');
+const retour = joindrePhoto(el('fin-decision'), 'Ajouter une photo avant de répondre');
 const complement = precision(texte);
 const audio = el('audio');
 const lecture = el('jouer');
@@ -105,7 +105,11 @@ const statuts = {
   ouvert: 'Signalement reçu par la mairie',
   transmis: 'La mairie a pris en charge votre demande',
   a_confirmer: 'La mairie vous demande de confirmer',
-  clos: 'Résolution confirmée par le village',
+  clos: 'C’est réparé, confirmé par le village',
+  avis: 'Votre réponse est arrivée',
+  refus: 'La mairie sait que ce n’est pas réparé',
+  lu: 'La mairie a lu votre message',
+  efface: 'Message effacé par la mairie',
   a_verifier: 'Reçu, en attente de vérification',
   a_declarer: 'Déclaration en attente',
   declare: 'Déclaration enregistrée',
@@ -120,6 +124,8 @@ let dernier = {};
 try { dernier = JSON.parse(localStorage.getItem('woote-preferences-village')) || {}; } catch {}
 const choix = url.get('village');
 village.value = estVillage(choix) ? choix : estVillage(dernier.village) ? dernier.village : 'ndiedieng';
+// Personne ne doit envoyer sous le nom d'un village qu'il n'a pas choisi.
+let villageChoisi = estVillage(choix) || estVillage(dernier.village), apresChoix = null;
 for (const [code, [nom]] of Object.entries(LANGUES)) {
   langue.add(new Option(nom, code === 'srr' ? 'sr' : code));
 }
@@ -151,16 +157,16 @@ function cadrerVillage() {
   carte.style.transform = 'translate(' + (gauche-largeur/2) + 'px,' + (haut-axe) + 'px)';
   ancrage.style.transform = 'translate(' + (gauche+w*x-largeur/2) + 'px,' + (haut+h*y-axe) + 'px)';
   el('localisation').textContent = nom;
-  el('choisir-village').querySelector('strong').textContent = nom;
+  el('choisir-village').querySelector('strong').textContent = villageChoisi ? nom : 'À choisir';
   el('choisir-langue').querySelector('strong').textContent = langue.selectedOptions[0].textContent;
   el('repere').textContent = nom + ' · ' + langue.selectedOptions[0].textContent;
 }
 new ResizeObserver(cadrerVillage).observe(localite);
 function preferences() {
   cadrerVillage();
-  try { localStorage.setItem('woote-preferences-village',JSON.stringify({village:village.value,langue:langue.value})); } catch {}
+  try { localStorage.setItem('woote-preferences-village',JSON.stringify({village:villageChoisi ? village.value : undefined,langue:langue.value})); } catch {}
 }
-village.onchange = preferences;
+village.onchange = () => { villageChoisi = true; preferences(); };
 cadrerVillage();
 
 let services = {};
@@ -227,7 +233,7 @@ function ouvrirChoix(source) {
     const b = document.createElement('button');
     b.type = 'button';
     b.value = choix.value;
-    b.setAttribute('aria-pressed',String(choix.selected));
+    b.setAttribute('aria-pressed',String(choix.selected && (!lieu || villageChoisi)));
     if (lieu) {
       const {x,y} = positions.get(choix.value);
       const photo = document.createElement('i');
@@ -243,7 +249,9 @@ function ouvrirChoix(source) {
     b.onclick = () => {
       source.value = b.value;
       source.dispatchEvent(new Event('change',{bubbles:true}));
+      const bouton = apresChoix;
       selecteur.close();
+      if (bouton) el('demande').requestSubmit(bouton);
     };
     options.append(b);
   }
@@ -264,6 +272,7 @@ if (selecteur.showModal) {
 }
 el('fermer-choix').onclick = () => selecteur.close();
 selecteur.onclick = e => { if (e.target === selecteur) selecteur.close(); };
+selecteur.onclose = () => { apresChoix = null; };
 recherche.oninput = filtrer;
 selecteur.onkeydown = e => {
   if (e.isComposing) return;
@@ -498,6 +507,7 @@ async function requete(id, corps) {
   if (id && r.status === 404 && d?.erreur === 'Signalement introuvable.') {
     throw new Error('Ce suivi n’est plus disponible.', {cause:'suivi-absent'});
   }
+  if (id && r.status === 409) throw new Error(d?.erreur, {cause:'deja-repondu'});
   if (!r.ok || !d?.statut) throw new Error(d?.erreur || 'Service indisponible. Vérifiez la connexion au serveur Woote.');
   return d;
 }
@@ -515,9 +525,9 @@ guide.onclick = () => {
   audio.pause();
   const lieu = village.selectedOptions[0]?.textContent;
   const messages = !el('suivi').hidden
-    ? el('statut').textContent + '. ' + el('resume').textContent + (el('decision').hidden ? '' : ' Le problème est-il résolu ? Confirmez ou refusez la réparation.')
+    ? el('statut').textContent + '. ' + el('resume').textContent + (el('decision').hidden ? '' : ' Est-ce réparé ? Touchez oui ou non.')
     : vocal ? 'Votre vocal est prêt. Vous pouvez le réécouter avec le bouton de lecture. Appuyez sur le bouton bleu pour envoyer votre message à la mairie.'
-    : texte.hidden ? 'Vous êtes à ' + lieu + '. Vérifiez votre village et la langue choisie. Touchez le micro jaune et décrivez le problème. Touchez le carré rouge pour terminer. Vous pourrez ensuite envoyer votre message.'
+    : texte.hidden ? (villageChoisi ? 'Vous êtes à ' + lieu + '. Vérifiez votre village' : 'Choisissez votre village en haut de l’écran') + ' et la langue. Touchez le micro jaune et décrivez le problème. Touchez le carré rouge pour terminer. Vous pourrez ensuite envoyer votre message.'
     : 'Décrivez le problème et sa durée puis appuyez sur le bouton bleu pour envoyer votre message.';
   const phrase = new SpeechSynthesisUtterance(messages);
   phrase.lang = 'fr-FR';
@@ -596,6 +606,7 @@ function montrerSuivi() {
   el('repere').hidden = false;
   el('demande').hidden = el('mes-demandes').hidden = true;
   el('suivi').hidden = false;
+  connexion();
 }
 
 // Chaque lecture coûte de la data. Une réparation prend des jours : on demande de moins en moins souvent.
@@ -619,7 +630,7 @@ function afficher(d) {
     else li.removeAttribute('aria-current');
   });
   el('reference').textContent = 'Votre demande ' + d.reference;
-  const statut = d.enAnalyse ? 'Message reçu' : statuts[d.statut] || statuts.recu;
+  const statut = d.enAnalyse ? 'Message reçu' : statuts[d.refus ? 'refus' : d.avis ? 'avis' : d.statut] || statuts.recu;
   if (el('statut').textContent !== statut && el('notifier').checked) lireEtat(statut);
   if (el('statut').textContent !== statut) el('statut').textContent = statut;
   el('resume').textContent = d.enAnalyse ? 'Woote transcrit votre vocal…' : d.alerte || d.resume || '';
@@ -630,14 +641,22 @@ function afficher(d) {
       ? 'Cet essai reste sur cet appareil.'
       : 'Un agent vérifiera votre message pour pouvoir le traiter.';
   }
-  el('decision').hidden = d.statut !== 'a_confirmer';
-  if (!['clos', 'declare'].includes(d.statut) && !document.hidden) {
+  el('decision').hidden = d.statut !== 'a_confirmer' || !!d.avis;
+  if (d.avis) el('resume').textContent = 'Merci. La personne qui a signalé en premier doit encore confirmer.';
+  if (d.refus) el('resume').textContent = 'Le « non » du village est arrivé. La mairie reprend la demande.';
+  if (d.statut === 'a_confirmer') dejaRepondu = undefined; // nouvelle question : la phrase n'a plus de sens
+  const voisin = !!jeton && dejaRepondu === jeton;
+  if (d.statut === 'clos') el('resume').textContent = (voisin ? 'Une autre personne du village a déjà répondu. ' : '') + 'Si le problème continue ou revient, signalez-le de nouveau.';
+  else if (voisin) el('resume').textContent = 'Une autre personne du village a déjà répondu.';
+  if (d.statut === 'efface') el('resume').textContent = 'Si le problème continue, signalez-le de nouveau.';
+  if (d.statut === 'lu') el('resume').textContent = 'Il ne contenait pas de demande précise. S’il y a un problème, dites lequel et depuis quand.';
+  if (!['clos', 'declare', 'lu', 'efface'].includes(d.statut) && !document.hidden) {
     attente = setTimeout(() => suivre(), delaiSuivi(d.enAnalyse));
     lectures++;
   }
 }
 
-let echecs = 0, reponseEnRoute = false;
+let echecs = 0, reponseEnRoute = false, dejaRepondu; // le jeton de la demande à laquelle un voisin a répondu avant
 async function suivre(corps) {
   clearTimeout(attente);
   const tour = ++version;
@@ -647,7 +666,7 @@ async function suivre(corps) {
     if (corps) corps.photo = retour.lire();
     const d = await requete(jeton, corps);
     if (corps) retour.vider();
-    boite?.changer(jeton, { statut: d.statut, reference: d.reference }).catch(() => {});
+    boite?.changer(jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, avis: d.avis, refus: d.refus }).catch(() => {});
     if (tour !== version) return;
     el('connexion').textContent = '';
     echecs = 0;
@@ -663,6 +682,7 @@ async function suivre(corps) {
       return;
     }
     if (demonstration) { el('connexion').textContent = e.message; return; }
+    if (e.cause === 'deja-repondu') { dejaRepondu = jeton; attente = setTimeout(() => suivre(), 0); return; }
     // Un serveur en panne n'a pas besoin d'une demande toutes les cinq secondes, et le téléphone paie chacune.
     const dans = DELAIS[Math.min(echecs, DELAIS.length-1)];
     el('connexion').textContent = corps ? 'Réponse non confirmée. Réessayez.'
@@ -708,6 +728,7 @@ el('nouveau').onclick = () => {
   choixMessage.hidden = false;
   el('repere').hidden = true;
   el('demande').hidden = false;
+  connexion();
   document.querySelector('h1').focus();
 };
 // Range d'abord, envoie ensuite. Renvoie false si le téléphone refuse de garder le message.
@@ -751,6 +772,12 @@ el('demande').onsubmit = async e => {
   e.preventDefault();
   if (appareil || envoyer.disabled || envoyer.hidden || el('champs').disabled) return;
   el('erreur').textContent = '';
+  if (!villageChoisi && selecteur.showModal) {
+    ouvrirChoix(village);
+    el('titre-choix').textContent = 'D’abord, quel est votre village ?';
+    apresChoix = e.submitter ?? envoyer; // l'envoi reprend dès que le village est touché
+    return;
+  }
   arreterGuide();
   preferences();
   envoyer.setAttribute('aria-busy','true');
@@ -834,9 +861,9 @@ if (!demonstration) {
 
 // Les brouillons gardés par les versions précédentes restent lisibles.
 const brouillon = cle + '-brouillon';
-const reseau = el('reseau');
 function connexion() {
-  reseau.hidden = demonstration || navigator.onLine;
+  const reseau = el('reseau');
+  reseau.hidden = demonstration || navigator.onLine || !el('suivi').hidden;
   reseau.textContent = 'Pas de réseau. Envoyez quand même : le message sera gardé ici et partira au retour du réseau.';
 }
 for (const evenement of ['online','offline']) addEventListener(evenement,connexion);

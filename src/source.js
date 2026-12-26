@@ -55,6 +55,7 @@ export function demandeLocale(jeton, corps) {
   if (jeton && corps?.photo) message.apres = corps.photo;
   if (corps) garder(session);
   return {
+    ...(ticket?.statut === 'ouvert' && ticket.refusLe && { refus:true }),
     enAnalyse: Date.now() - message.analyseDepuis < 45000, jeton:message.suivi, reference:message.id, transcription:message.transcription, alerte:decrireAlerte(message),
     statut:message.aVerifier ? 'a_verifier' : ticket?.statut ?? acte?.statut ?? 'recu',
   };
