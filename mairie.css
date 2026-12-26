@@ -639,3 +639,4 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   /* Le nombre à traiter est déjà dans l'onglet. */
   .bureau-mairie .panneau .resume-mairie button:not([hidden]) ~ span { display:none; }
 }
+.bureau-mairie #participation a { gap:0; white-space:pre; }
