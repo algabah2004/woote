@@ -1,5 +1,4 @@
 import { trier } from './tri.js';
-const el = id => document.getElementById(id);
 
 // La photo est redimensionnée et réencodée pour ne pas transmettre les métadonnées du téléphone.
 export function joindrePhoto(zone, libelle) {

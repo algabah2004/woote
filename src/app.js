@@ -239,7 +239,7 @@ function souligner(texte, indices) {
 
 function pieceJointe(message, lecteur = false) {
   const local = !source.serveur && /^data:audio\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(message.audio);
-  const audio = message.audio && (local || !/^(?:[a-z]+:|[\/]{2})/i.test(message.audio))
+  const audio = message.audio && (local || !/^(?:[a-z]+:|[/]{2})/i.test(message.audio))
     ? `<audio controls preload="metadata" aria-label="Message vocal original" src="${html(message.audio)}"></audio>` : '';
   const pieceAudio = audio && !lecteur && !message.aVerifier ? `<details data-cle="son-${message.id}"><summary>Écouter le vocal original</summary>${audio}</details>` : audio;
   const transcription = message.transcription && message.transcription !== message.fiche.texte
