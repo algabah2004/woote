@@ -225,9 +225,10 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     try { noms = readdirSync(attenteWhatsapp).filter((n) => n.endsWith('.json') && !enRoute.has(n)).sort(); } catch { return; }
     for (const nom of noms) {
       const chemin = join(attenteWhatsapp, nom);
-      let messages;
+      let brut, messages;
+      try { brut = readFileSync(chemin, 'utf8'); } catch { continue; } // lecture refusée un instant : on réessaiera
       try {
-        messages = JSON.parse(readFileSync(chemin, 'utf8'));
+        messages = JSON.parse(brut);
         if (!Array.isArray(messages) || !messages.every((m) => typeof m?.id === 'string' && (m.from || m.from_user_id))) throw new Error('contenu inattendu');
       } catch (e) {
         // Un fichier abîmé est mis de côté. Il ne doit empêcher ni le démarrage, ni les messages suivants.

@@ -37,7 +37,7 @@ Classées par impact, puis par effort. Une case cochée est terminée, jugée et
 - [x] **4. Moins de data** (impact fort, effort moyen). *Réussi si* : première visite du formulaire sous 140 Ko (303 Ko au départ, objectif initial de 120 Ko non atteint), visite suivante sous 10 Ko (92 Ko au départ), suivi ouvert 10 minutes sous 40 demandes, rien quand la page est cachée ; la mairie ne retélécharge pas un registre inchangé.
 - [x] **5. Accès à la mairie mieux protégé** (impact moyen, effort faible). *Réussi si* : les essais de mot de passe répétés sont bloqués sans bloquer les habitants, et les pages du serveur ont des en-têtes de sécurité.
 - [x] **6. Demandes oubliées et export** (impact moyen, effort faible). *Réussi si* : l'agent voit ce qui attend depuis plus de 7 jours et obtient un fichier qui s'ouvre dans un tableur, sans formule exécutable.
-- [ ] **7. Jugement d'ensemble et RAPPORT.md**.
+- [x] **7. Jugement d'ensemble et RAPPORT.md**.
 
 ## Écarté
 

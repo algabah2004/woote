@@ -62,13 +62,14 @@ export function creerCitoyen({ adresseDe, dossier, analyserVocal, modifier, lire
   // Les octets viennent des fichiers déjà vérifiés, jamais d'une taille annoncée par le visiteur.
   function compterMedias(ip, ...fichiers) {
     const octets = fichiers.reduce((n, x) => n + (x?.length ?? 0), 0);
-    if (!octets) return;
+    if (!octets) return () => {};
     const maintenant = horloge();
     for (const [cle, x] of medias) if (x.fin <= maintenant) medias.delete(cle);
     const x = medias.get(ip) ?? { fin: maintenant + JOUR, octets: 0 };
     if (x.octets + octets > MEDIAS_PAR_JOUR) throw new Refus(413, 'Trop de vocaux et de photos aujourd’hui. Écrivez votre message.') /* refus définitif : renvoyer le vocal coûterait de la data pour rien */;
     x.octets += octets;
     medias.set(ip, x);
+    return () => { x.octets -= octets; }; // rien n'a été gardé : la limite n'est pas entamée
   }
 
   // Les jetons ne figurent jamais dans l'état envoyé au tableau de bord.
@@ -127,7 +128,7 @@ export function creerCitoyen({ adresseDe, dossier, analyserVocal, modifier, lire
     const son = decoder(audio);
     if (!son && !texte) throw new Refus(400, 'Ajoutez un message ou un enregistrement.');
     const jpeg = lirePhoto(corps.photo);
-    compterMedias(ip, son?.octets, jpeg);
+    const rendre = compterMedias(ip, son?.octets, jpeg);
 
     let analyse;
     const differe = !!son && !texte && consentementIA === true && !!analyserVocal &&
@@ -168,6 +169,7 @@ export function creerCitoyen({ adresseDe, dossier, analyserVocal, modifier, lire
         }
       });
     } catch (e) {
+      rendre();
       rmSync(fichier, { force: true });
       if (image) rmSync(join(dossier, 'vocaux', image.split('/').pop()), { force: true });
       throw e;

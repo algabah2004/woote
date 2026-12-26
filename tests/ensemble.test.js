@@ -93,6 +93,17 @@ test('une adresse ne remplit pas le disque, et peut encore écrire', async (t) =
   assert.equal((await s.post('api/village', { village: 'lohene', audio })).status, 200);
 });
 
+test('un disque en panne n’entame pas la limite de vocaux', async (t) => {
+  let maintenant = Date.UTC(2026, 11, 26);
+  const audio = 'data:audio/wav;base64,' + Buffer.alloc(4 * 1024 * 1024).toString('base64');
+  const s = await lancer(t, { horloge: () => maintenant });
+  const vocaux = join(s.dossier, 'vocaux');
+  writeFileSync(vocaux, 'un fichier à la place du dossier : écriture impossible');
+  for (let i = 0; i < 26; i++, maintenant += 10_000) assert.equal((await s.post('api/village', { village: 'lohene', audio })).status, 500);
+  rmSync(vocaux);
+  assert.equal((await s.post('api/village', { village: 'lohene', audio })).status, 200);
+});
+
 test('l’agent efface la voix d’un habitant sans perdre la demande', async (t) => {
   const s = await lancer(t);
   const recu = await s.deposer('Awa Ndiaye dit : piste coupée', { audio: 'data:audio/webm;base64,YWJj' });

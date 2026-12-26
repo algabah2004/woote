@@ -59,3 +59,16 @@ Tout est corrigé avec des tests (`tests/ensemble.test.js`, `outils/parcours.cjs
 - **Le village doit être choisi au premier envoi.** Avant, Ndiédieng était pris par défaut et un habitant pressé pouvait se tromper.
 - **Aucun effacement automatique** des vocaux : la durée doit être choisie par la mairie. L'agent peut effacer un message à la demande.
 - **`Dockerfile` non modifié** : le changer remplacerait la démonstration en ligne à la prochaine fusion. La commande pour une vraie mairie est dans `docs/exploiter.md`.
+
+### Notes finales
+
+Notes dans l'ordre : utilité, fiabilité, sécurité, simplicité, terrain.
+
+| Juge | 1er passage | 2e passage | 3e passage |
+|---|---|---|---|
+| Usage | REFUSÉ (8, 6, 8, 7, 7) | REFUSÉ (9, 7, 8, 8, 8) | **ACCEPTÉ** (9, 8, 8, 8, 8) |
+| Sécurité et données | REFUSÉ (7, 5, 5, 8, 6) | REFUSÉ (8, 7, 7, 8, 8) | **ACCEPTÉ** (8, 8, 8, 8, 8) |
+
+Après le 3e passage, j'ai corrigé les derniers défauts mineurs signalés : en-tête de la mairie à 320 px, résumé sur deux lignes, limite de vocaux entamée par un disque en panne, lecture WhatsApp refusée un instant. Ces dernières retouches sont testées, mais les juges ne les ont pas revues.
+
+- **Les fichiers de `vocaux/` sans message ne sont pas supprimés** : après la remise d'une ancienne copie du registre, ce peut être le seul exemplaire d'un vocal.

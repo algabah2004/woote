@@ -9,7 +9,8 @@ if (barre) {
     lien.href = 'village.html';
     lien.target = '_blank';
     lien.rel = 'noopener';
-    lien.textContent = jury ? 'Signaler' : 'Accès village';
+    if (jury) lien.textContent = 'Signaler';
+    else lien.innerHTML = '<span>Accès </span>village';
     lien.setAttribute('aria-label', lien.textContent + ' dans un nouvel onglet');
     barre.append(lien);
   } else inviter();
