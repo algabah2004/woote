@@ -72,3 +72,12 @@ Notes dans l'ordre : utilité, fiabilité, sécurité, simplicité, terrain.
 Après le 3e passage, j'ai corrigé les derniers défauts mineurs signalés : en-tête de la mairie à 320 px, résumé sur deux lignes, limite de vocaux entamée par un disque en panne, lecture WhatsApp refusée un instant. Ces dernières retouches sont testées, mais les juges ne les ont pas revues.
 
 - **Les fichiers de `vocaux/` sans message ne sont pas supprimés** : après la remise d'une ancienne copie du registre, ce peut être le seul exemplaire d'un vocal.
+
+## Refonte des écrans
+
+Demandée après la nuit. **Village** : grand micro, vrais champs pour le village et la langue, bouton « Écouter » visible, dessin du problème et étapes en images. **Mairie** : chiffres clés, états en couleur, corbeille discrète, photos des villages sans Internet.
+
+- Juge : REFUSÉ (7, 9, 9, 8, 7), REFUSÉ (8, 8, 9, 9, 7), **ACCEPTÉ** (8, 9, 9, 9, 8). Les deux refus portaient sur le même danger : demander « Est-ce réparé ? » sans montrer de quel problème il s'agit, sur un petit écran puis sur un réseau muet.
+- **Décision** : si le téléphone ne sait pas de quel problème il s'agit, il ne pose pas la question.
+- **Décision** : le choix de catégorie n'est pas remis. Le dessin s'affiche après le classement du message.
+- La première visite pèse 139 Ko, pour une limite de 140 Ko. Le prochain ajout devra être compensé.

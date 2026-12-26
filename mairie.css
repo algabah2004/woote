@@ -640,3 +640,30 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   .bureau-mairie .panneau .resume-mairie button:not([hidden]) ~ span { display:none; }
 }
 .bureau-mairie #participation a { gap:0; white-space:pre; }
+
+/* L'état d'une demande se lit à sa couleur, et le problème en noir. */
+.bureau-mairie .tickets>li[data-domaine] p { color:var(--indigo); font-weight:560; }
+.etat-demande .statut,.bureau-mairie .etat-demande .urgent { padding:3px 9px; border-radius:20px; font-size:12.5px; font-weight:680; background:var(--surface); color:var(--indigo); }
+[data-pas="1"] .etat-demande .statut { background:var(--lilas); color:var(--violet); }
+[data-pas="2"] .etat-demande .statut { background:#fff0cf; color:#744b06; }
+[data-pas="3"] .etat-demande .statut { background:#dcf3e8; color:#07603f; }
+.bureau-mairie .tickets .etat-demande .urgent { background:var(--alerte); color:var(--papier); }
+.bureau-mairie .tickets .etat-demande .urgent::before { display:none; }
+.bureau-mairie .tickets [data-pas="1"] .pied .bouton { background:var(--fond-actif); color:var(--texte-actif); }
+.bureau-mairie .effacer-message:has(svg) { display:grid; place-items:center; width:44px; min-height:44px; margin:-4px -12px -12px auto; border-radius:12px; color:var(--doux); }
+.bureau-mairie .effacer-message svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.bureau-mairie .effacer-message:has(svg):hover { color:var(--alerte); background:var(--surface); }
+@media screen and (min-width:901px) and (min-height:501px) {
+  .bureau-mairie .resume-mairie { grid-column:1/-1; display:flex; gap:10px; margin:0; }
+  .bureau-mairie .mairie-titre > div:has(.resume-mairie) { display:contents; }
+  .bureau-mairie .mairie-titre .imprimer-bilan { grid-column:2; grid-row:1; }
+  .bureau-mairie .resume-mairie > :is(button,span):not([hidden]) { flex:1; display:flex; align-items:baseline; justify-content:flex-start; gap:8px; padding:11px 14px; border-radius:14px; background:var(--lilas); color:var(--violet); font-size:14px; font-weight:620; text-decoration:none; }
+  .bureau-mairie .resume-mairie button::before { display:none; }
+  .bureau-mairie .resume-mairie b { font:780 26px/1 var(--titre); letter-spacing:-.04em; }
+  .bureau-mairie .resume-mairie [data-urgent]:not([hidden]) { background:color-mix(in srgb,var(--alerte) 11%,var(--papier)); color:var(--alerte); }
+  .bureau-mairie .resume-mairie [data-sans-suite]:not([hidden]) { background:#fff0cf; color:#744b06; }
+  .bureau-mairie .resume-mairie button:hover { box-shadow:inset 0 0 0 2px currentColor; }
+}
+.bureau-mairie .tickets .pied .bouton { white-space:nowrap; }
+.bureau-mairie .tickets .pied { max-width:none; }
+.bureau-mairie .vignettes span { color:var(--violet); }

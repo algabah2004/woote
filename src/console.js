@@ -1,23 +1,18 @@
 // Espace mairie. Le registre et la carte restent pilotés par app.js.
 import { actesADeclarer, chiffres, parPriorite, sansSuite, STATUTS, ticketsOuverts } from './registre.js';
 import { nomVillage } from './villages.js';
+import { PROBLEMES } from './dessins.js';
 
 const chemins = {
+  ...PROBLEMES,
   commune: 'M9 5h11M9 12h11M9 19h11M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2',
   messages: 'M4 4h16a1 1 0 0 1 1 1v12H9l-6 4V5a1 1 0 0 1 1-1ZM8 9h8M8 13h5',
   carte: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16',
   villages: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   assistant: 'M4 3v17h17M9 15v-4m5 4V5m5 10V8',
   imprimer: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6ZM17 11.5h1',
-  eau: 'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM8 15a4 4 0 0 0 4 4',
-  etatcivil: 'M5 3h14v18H5ZM9 7h6m-6 5h6m-6 5h3',
-  pannes: 'M3 21V9l9-6 9 6v12ZM9 21v-8h6v8M11 9h2',
   trouver: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   filtrer: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
-  sante: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
-  piste: 'M8 3 3 21M16 3l5 18M12 3v3m0 5v2m0 5v3',
-  ecole: 'M2 9 12 4l10 5-10 5ZM6 12v5l6 3 6-3v-5m4-3v7',
-  lumiere: 'M9 21h6m-6-4c0-4-4-4-4-8a7 7 0 0 1 14 0c0 4-4 4-4 8z',
 };
 const icone = nom => `<svg viewBox="0 0 24 24" aria-hidden="true" class="outil-mairie"><path d="${chemins[nom]}"/></svg>`;
 const nettoyer = valeur => valeur.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '').trim();
@@ -226,11 +221,11 @@ export function installer({ etat, ouvrirOnglet }) {
     const aTraiter = ouverts.filter(t => t.statut === 'ouvert').length + actesADeclarer(etat()).length;
     resume.hidden = vue !== 'commune' || !ouverts.length && !aTraiter;
     resume.firstElementChild.hidden = !urgence;
-    resume.firstElementChild.textContent = urgence === 1 ? '1 urgence' : urgence + ' urgences';
+    resume.firstElementChild.innerHTML = `<b>${urgence}</b> ${urgence === 1 ? 'urgence' : 'urgences'}`;
     const dorment = [...ouverts, ...actesADeclarer(etat())].filter(x => sansSuite(x)).length;
     oubliees.hidden = !dorment;
-    oubliees.textContent = dorment + ' à relancer';
-    resume.lastElementChild.textContent = aTraiter + ' à traiter';
+    oubliees.innerHTML = `<b>${dorment}</b> à relancer`;
+    resume.lastElementChild.innerHTML = `<b>${aTraiter}</b> à traiter`;
     legende.hidden = vue === 'eau';
     etiquette();
     for (const ligne of contenu.querySelectorAll('li[data-domaine]')) {

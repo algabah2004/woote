@@ -1,4 +1,5 @@
 // D'où viennent les données : du serveur s'il répond, sinon du navigateur (démonstration).
+import { dessinDe } from './dessins.js';
 import { appliquer, completer, completerVocal, etatDemo } from './registre.js?v=20261226suivi';
 import { trier, decrireAlerte } from './tri.js';
 
@@ -56,6 +57,7 @@ export function demandeLocale(jeton, corps) {
   if (corps) garder(session);
   return {
     ...(ticket?.statut === 'ouvert' && ticket.refusLe && { refus:true }),
+    libelle: (ticket ?? acte)?.libelle, dessin: dessinDe(ticket ?? acte),
     enAnalyse: Date.now() - message.analyseDepuis < 45000, jeton:message.suivi, reference:message.id, transcription:message.transcription, alerte:decrireAlerte(message),
     statut:message.aVerifier ? 'a_verifier' : ticket?.statut ?? acte?.statut ?? 'recu',
   };

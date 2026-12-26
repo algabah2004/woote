@@ -2,7 +2,7 @@ import { attendreServeur } from './reveil.js';
 import { VILLAGES, LANGUES, estVillage } from './villages.js';
 
 import { joindrePhoto, precision } from './terrain.js';
-import { installerSuivis } from './suivis.js';
+import { installerSuivis, probleme } from './suivis.js';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.querySelector('meta[name="woote-serveur"]') ? './hors-ligne.js?serveur' : './hors-ligne.js', { updateViaCache: 'none' }).catch(()=>{});
 const el = id => document.getElementById(id);
 const village = el('village');
@@ -11,7 +11,7 @@ const micro = el('micro');
 const texte = el('texte');
 const envoyer = el('envoyer');
 const photo = joindrePhoto(envoyer, 'Joindre une photo');
-const retour = joindrePhoto(el('fin-decision'), 'Ajouter une photo avant de répondre');
+const retour = joindrePhoto(el('fin-decision'), 'Ajouter une photo');
 const complement = precision(texte);
 const audio = el('audio');
 const lecture = el('jouer');
@@ -146,8 +146,10 @@ for (const {id,nom,lon,lat} of VILLAGES) {
   point.style.top = y*100 + '%';
   positions.set(id,{nom,x,y,point});
 }
+let villageDuSuivi;
 function cadrerVillage() {
-  const {x,y,nom} = positions.get(village.value);
+  // Sur un reçu, l'en-tête montre le village de la demande, pas celui choisi pour le prochain message.
+  const {x,y,nom} = positions.get(villageDuSuivi ?? village.value);
   const w = carte.offsetWidth, h = carte.offsetHeight;
   const largeur = localite.clientWidth, hauteur = localite.clientHeight;
   if (!w || !h) return;
@@ -158,6 +160,7 @@ function cadrerVillage() {
   ancrage.style.transform = 'translate(' + (gauche+w*x-largeur/2) + 'px,' + (haut+h*y-axe) + 'px)';
   el('localisation').textContent = nom;
   el('choisir-village').querySelector('strong').textContent = villageChoisi ? nom : 'À choisir';
+  el('choisir-village').classList.toggle('a-choisir', !villageChoisi);
   el('choisir-langue').querySelector('strong').textContent = langue.selectedOptions[0].textContent;
   el('repere').textContent = nom + ' · ' + langue.selectedOptions[0].textContent;
 }
@@ -315,6 +318,7 @@ let vocal;
 let attente;
 let jeton;
 function actualiser() {
+  el('champs').classList.toggle('pret', !!vocal);
   el('ecrire').querySelector('span').textContent = texte.hidden
     ? (vocal ? 'Ajouter une précision' : 'Écrire un message')
     : (vocal ? 'Retirer le texte' : 'Revenir au vocal');
@@ -596,6 +600,8 @@ function ouvrirDemande(ligne) {
   lectures = 0;
   clearTimeout(attente);
   jeton = ligne.jeton;
+  villageDuSuivi = positions.has(ligne.village) ? ligne.village : undefined;
+  cadrerVillage();
   try { sessionStorage.setItem(cle, jeton); } catch { /* stockage bloqué */ }
   if (ligne.etat !== 'envoye') return afficherEnvoi(ligne);
   afficher(ligne);
@@ -629,11 +635,12 @@ function afficher(d) {
     if (i === etape) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
   });
+  el('dessin').replaceChildren(probleme(d.dessin));
   el('reference').textContent = 'Votre demande ' + d.reference;
   const statut = d.enAnalyse ? 'Message reçu' : statuts[d.refus ? 'refus' : d.avis ? 'avis' : d.statut] || statuts.recu;
   if (el('statut').textContent !== statut && el('notifier').checked) lireEtat(statut);
   if (el('statut').textContent !== statut) el('statut').textContent = statut;
-  el('resume').textContent = d.enAnalyse ? 'Woote transcrit votre vocal…' : d.alerte || d.resume || '';
+  el('resume').textContent = d.enAnalyse ? 'Woote transcrit votre vocal…' : d.alerte || d.resume || d.libelle || '';
   el('detail').hidden = !d.transcription;
   el('transcription').textContent = d.transcription || '';
   if (!el('resume').textContent && d.statut === 'a_verifier') {
@@ -641,7 +648,8 @@ function afficher(d) {
       ? 'Cet essai reste sur cet appareil.'
       : 'Un agent vérifiera votre message pour pouvoir le traiter.';
   }
-  el('decision').hidden = d.statut !== 'a_confirmer' || !!d.avis;
+  // Sans réponse du serveur, le téléphone montre ce qu'il a gardé. S'il ne sait pas quel problème c'est, il ne pose pas la question.
+  el('decision').hidden = d.statut !== 'a_confirmer' || !!d.avis || !el('resume').textContent;
   if (d.avis) el('resume').textContent = 'Merci. La personne qui a signalé en premier doit encore confirmer.';
   if (d.refus) el('resume').textContent = 'Le « non » du village est arrivé. La mairie reprend la demande.';
   if (d.statut === 'a_confirmer') dejaRepondu = undefined; // nouvelle question : la phrase n'a plus de sens
@@ -666,7 +674,7 @@ async function suivre(corps) {
     if (corps) corps.photo = retour.lire();
     const d = await requete(jeton, corps);
     if (corps) retour.vider();
-    boite?.changer(jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, avis: d.avis, refus: d.refus }).catch(() => {});
+    boite?.changer(jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, dessin: d.dessin, avis: d.avis, refus: d.refus }).catch(() => {});
     if (tour !== version) return;
     el('connexion').textContent = '';
     echecs = 0;
@@ -722,6 +730,8 @@ el('nouveau').onclick = () => {
   clearTimeout(attente);
   retour.vider();
   jeton = undefined;
+  villageDuSuivi = undefined;
+  cadrerVillage();
   try { sessionStorage.removeItem(cle); } catch { /* stockage bloqué */ }
   el('suivi').hidden = true;
   el('connexion').textContent = '';

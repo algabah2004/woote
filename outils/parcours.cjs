@@ -91,6 +91,20 @@ async function jusqua(condition, quoi) {
   await voir(g, 'reponse');
   await g.click('#mes-demandes');
   await g.click('#historique li button');
+  // Réseau muet : on ne demande jamais « Est-ce réparé ? » sans montrer de quoi il s'agit.
+  await g.click('#nouveau');
+  await contexte.route('**/api/village/*', (r) => r.abort());
+  const rouvrir = async () => { await g.click('#mes-demandes'); await g.click('#historique li button'); await attendre(300); };
+  await rouvrir();
+  assert.ok(await g.isVisible('#oui') && await g.isVisible('#dessin .eau') && (await texte(g, '#resume')).length > 3);
+  await g.click('#nouveau');
+  await g.evaluate(async () => { const [x] = await window.wooteBoite.lister(); await window.wooteBoite.changer(x.jeton, { libelle: undefined }); });
+  await rouvrir();
+  assert.ok(!(await g.isVisible('#oui')));
+  await contexte.unroute('**/api/village/*');
+  await g.click('#nouveau');
+  await rouvrir();
+  await jusqua(() => g.isVisible('#oui'), 'problème montré avant la question, même sur un réseau muet');
   // La réponse échoue pendant que le réseau revient : l'habitant doit le savoir.
   await contexte.route('**/api/village/*', async (r) => {
     if (r.request().method() !== 'POST') return r.continue();

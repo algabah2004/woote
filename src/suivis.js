@@ -1,11 +1,22 @@
 // « Mes demandes » : les reçus gardés sur ce téléphone, même après la fermeture du navigateur.
 import { nomVillage } from './villages.js';
+import { PROBLEMES } from './dessins.js';
 const el = (id) => document.getElementById(id);
 const boite = self.wooteBoite;
 
 const quand = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const etatDe = (x, statuts) => (x.etat === 'attente' ? 'Attend le réseau'
   : x.etat === 'refuse' ? 'Pas envoyé : ' + x.erreur : statuts[x.refus ? 'refus' : x.avis ? 'avis' : x.statut] ?? statuts.recu);
+
+const MESSAGE = 'M4 4h16a1 1 0 0 1 1 1v12H9l-6 4V5a1 1 0 0 1 1-1ZM8 9h8M8 13h5';
+/** Le dessin du problème : une demande se reconnaît sans savoir lire. */
+export function probleme(nom) {
+  const i = document.createElement('i');
+  i.className = 'probleme ' + (nom === 'eau' || nom === 'etatcivil' ? nom : nom ? 'pannes' : '');
+  i.setAttribute('aria-hidden', 'true');
+  i.innerHTML = `<svg viewBox="0 0 24 24"><path d="${Object.hasOwn(PROBLEMES, nom ?? '') ? PROBLEMES[nom] : MESSAGE}"/></svg>`;
+  return i;
+}
 
 /**
  * @param {object} o
@@ -35,10 +46,15 @@ export function installerSuivis({ statuts, consulter, ouvrir }) {
       const voir = document.createElement('button');
       voir.type = 'button';
       const lieu = `${nomVillage(x.village)}, ${quand(x.quand)}`;
-      voir.textContent = x.libelle ?? lieu;
+      const nom = document.createElement('span');
+      nom.textContent = x.libelle ?? lieu;
       const detail = document.createElement('small');
-      detail.textContent = [x.libelle && lieu, x.reference, etatDe(x, statuts)].filter(Boolean).join(' · ');
-      voir.append(detail);
+      detail.textContent = [x.libelle && lieu, x.reference].filter(Boolean).join(' · ');
+      const etat = document.createElement('small');
+      etat.className = 'etat';
+      etat.textContent = etatDe(x, statuts);
+      nom.append(detail, etat);
+      voir.append(nom);
       voir.onclick = () => { feuille.close(); ouvrir(x); };
       const retirer = document.createElement('button');
       retirer.type = 'button';
@@ -53,6 +69,7 @@ export function installerSuivis({ statuts, consulter, ouvrir }) {
         await rafraichir();
         if (!liste.children.length) feuille.close();
       };
+      voir.prepend(probleme(x.dessin));
       li.append(voir, retirer);
       return li;
     }));
@@ -65,7 +82,7 @@ export function installerSuivis({ statuts, consulter, ouvrir }) {
     for (const x of enCours) {
       try {
         const d = await consulter(x.jeton);
-        await boite.changer(x.jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, avis: d.avis, refus: d.refus });
+        await boite.changer(x.jeton, { statut: d.statut, reference: d.reference, libelle: d.libelle, dessin: d.dessin, avis: d.avis, refus: d.refus });
       } catch (e) {
         if (e.cause === 'suivi-absent') await boite.retirer(x.jeton).catch(() => {});
         else break; // pas de réseau : l'état connu reste affiché

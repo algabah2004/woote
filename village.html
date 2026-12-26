@@ -19,7 +19,7 @@
   <header>
     <a class="marque" href="./" aria-label="Woote, accueil"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4"/></svg>Woote</a>
     <button id="guide" type="button" hidden aria-label="Écouter le guide en français">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>Guide</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>Écouter</span>
     </button>
     <button type="button" data-theme-toggle></button>
   </header>
@@ -41,11 +41,10 @@
 <main>
   <p id="info-demo" hidden>Démo sur cet appareil</p>
   <section id="suivi" hidden aria-label="Suivi de la demande">
-    <svg class="confirmation" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m14 24 7 7 13-14"/></svg>
     <p id="reference"></p>
     <h2 id="statut" tabindex="-1" aria-live="polite"></h2>
-    <ol id="etapes" aria-label="Avancement"><li>Reçu</li><li>Transmis</li><li>À confirmer</li><li>Réparé</li></ol>
-    <p id="resume"></p>
+    <ol id="etapes" aria-label="Avancement"><li><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3ZM3 7l9 7 9-7"/></svg></i>Reçu</li><li><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 5.6L3 17.6 6.4 21l5.7-5.7a4.5 4.5 0 0 0 5.6-6L15 12l-3-3Z"/></svg></i>Transmis</li><li><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 3c-.7.3-1 1-1 2m0 3.5v.1"/></svg></i>À confirmer</li><li><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></i>Réparé</li></ol>
+    <div id="sujet"><div id="dessin"></div><p id="resume"></p></div>
     <details id="detail" hidden>
       <summary>Voir la transcription</summary>
       <p id="transcription"></p>

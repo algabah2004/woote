@@ -310,7 +310,7 @@ function boutonMessage(id) {
     ${m.audio ? icone('lecture') + ' Vocal' : 'Message'}${m.photo ? ' + photo' : ''}</button>`;
 }
 const detailDemande = $('detail-demande');
-const boutonEffacer = m => jury || m.effaceLe ? '' : `<button type="button" class="effacer-message" data-action="effacer" data-id="${m.id}">Effacer ce message</button>`;
+const boutonEffacer = (m, discret) => jury || m.effaceLe ? '' : `<button type="button" class="effacer-message" data-action="effacer" data-id="${m.id}"${discret ? ` aria-label="Effacer ce message" title="Effacer ce message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>` : '>Effacer ce message'}</button>`;
 // Le village répond souvent au téléphone : l'agent note ce qu'il a entendu.
 function noterReponse(id) {
   const t = etat().tickets.find(t => t.id === id);
@@ -373,7 +373,7 @@ function ligneTicket(t, plus = '') {
   const n = ETAPES[t.statut], presse = t.urgence === 'haute' && n < 3;
   if (enMairie() && !vue.fiche) {
     return `<li data-domaine="${t.domaine}" data-nature="${html(t.type)}" data-village="${t.village}" data-fiche="${t.id}" data-pas="${n}">
-      <div><small class="etat-demande">${t.refusLe || presse ? `<span class="urgent">${[presse && 'Urgent', t.refusLe && 'le village dit non'].filter(Boolean).join(', ')}</span>` : ''}${html(STATUTS[t.statut])} · ${depuis(t.ouvertLe)}</small>
+      <div><small class="etat-demande">${t.refusLe || presse ? `<span class="urgent">${[presse && 'Urgent', t.refusLe && 'le village dit non'].filter(Boolean).join(', ')}</span>` : ''}<span class="statut">${html(STATUTS[t.statut])}</span> ${depuis(t.ouvertLe)}</small>
       <h3>${lienVillage(t.village)}</h3>
       <p>${html(t.libelle)}${t.jours ? `, ${pluriel(t.jours, 'jour')}` : ''}</p></div>
       <div class="pied">${boutonMessage(t.id)}${bouton}</div>${plus}</li>`;
@@ -507,9 +507,9 @@ const VUES = {
     const options = (paires, choisi) => paires.map(([v, l]) => `<option value="${v}"${v === choisi ? ' selected' : ''}>${html(l)}</option>`).join('');
     const tous = [...etat().messages].sort((a, b) => Number(b.aVerifier) - Number(a.aVerifier)).slice(0, 60);
     const lignes = tous.map((m) => `<li data-fiche="m${m.id}" data-village="${html(m.fiche.village)}">${objet(m.aVerifier ? 'incompris' : besoin(m.fiche))}<div><h3>${html(m.fiche.texte)}</h3><p>${html(nomVillage(m.fiche.village))}, par ${html(m.canal)}${m.aVerifier || m.fiche.texte === m.fiche.libelle || m.fiche.type === 'barometre' ? '' : `. Compris : ${html(m.fiche.libelle.toLowerCase())}`}</p></div>
-      <div class="heure-message">${enAnalyse(m) ? '<span>Transcription…</span>' : m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span></div>
+      <div class="heure-message">${enAnalyse(m) ? '<span>Transcription…</span>' : m.aVerifier ? '<span class="urgent">À classer</span>' : ''}<span>${depuis(m.quand)}</span>${boutonEffacer(m, true)}</div>
       ${pieceJointe(m)}
-      ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option><option value="rien">Rien à faire, message lu</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}${boutonEffacer(m)}</li>`);
+      ${m.aVerifier ? `<form class="classer" data-id="${m.id}"><select name="village" aria-label="Village" required><option value="">Village…</option>${options(VILLAGES.map((v) => [v.id, v.nom]), m.fiche.village)}</select><select name="nature" aria-label="Type de message" required><option value="">Type…</option><option value="rien">Rien à faire, message lu</option>${options(Object.entries(TYPES).map(([k, [, l]]) => [k, l]))}</select><button type="submit" class="bouton fort">Classer</button></form>` : ''}</li>`);
     return `<h2>Messages reçus</h2><p class="intro">Les messages à classer apparaissent en premier.</p>${liste(lignes, 'Aucun message.')}`;
   },
   assistant() {
@@ -666,11 +666,14 @@ $('langues').onclick = (e) => { const l = e.target.dataset.langue; if (l) { vue.
 // Le téléphone recadre la mosaïque Sentinel déjà utilisée par le bandeau.
 // Les coordonnées sont celles du fond de secours de carte.js, à un zoom de 10×.
 function vignette(v) {
-  if (!mobile.matches || simulation) return photo(v.lon, v.lat, v.batiments);
   const position = u => (u * 10 - 0.5) * 100 / 9;
   const x = position((v.lon + 16.215) / .158);
   const y = position((14.007 - v.lat) / .161);
-  return `<i class="vue" aria-hidden="true" style="background-position:${x}% ${y}%"></i>`;
+  if (mobile.matches && !simulation) return `<i class="vue" aria-hidden="true" style="background-position:${x}% ${y}%"></i>`;
+  // Sur ordinateur, la photo détaillée vient d'Internet. L'image du dossier reste dessous : sans réseau, le lieu se voit quand même.
+  const haut = 10 * 161 / 158, cadre = 1 / 1.5;
+  const bas = ((14.007 - v.lat) / .161 * haut - cadre / 2) * 100 / (haut - cadre);
+  return photo(v.lon, v.lat, v.batiments).replace('style="', `style="background:url(medias/satellite.jpg) ${x}% ${bas}% / 1000% auto;`);
 }
 let suiteChoix = null;
 function choisir(suite) {

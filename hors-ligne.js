@@ -1,12 +1,12 @@
 // Seulement le formulaire public. Les modèles, les requêtes API et les vocaux restent hors du cache.
 importScripts('src/boite.js');
 // L'empreinte des fichiers ci-dessous : « npm test » donne les nouvelles valeurs quand l'un d'eux change.
-const EMPREINTE = '241c945d4ada';
-const EMPREINTE_DEMO = '191b2eb32496'; // registre.js et source.js, seulement sur GitHub Pages
+const EMPREINTE = 'dc46b4e36f14';
+const EMPREINTE_DEMO = 'cc5956bd9105'; // registre.js et source.js, seulement sur GitHub Pages
 const base = self.registration.scope;
 const cacheVillage = 'woote-village-' + EMPREINTE + EMPREINTE_DEMO + '-' + base;
 const fichiers = ['village.html','village.css?v=20261226envois','theme.css','medias/commune-mobile.webp',
-  'src/village.js?v=20261226envois','src/theme.js','src/reveil.js','src/boite.js','src/suivis.js','src/terrain.js','src/tri.js','src/villages.js',
+  'src/village.js?v=20261226envois','src/theme.js','src/reveil.js','src/boite.js','src/suivis.js','src/dessins.js','src/terrain.js','src/tri.js','src/villages.js',
   // Les polices « ext » (ŋ, ɗ, ɓ) ne sont pas chargées d'avance : hors réseau, celle du téléphone les remplace.
   'polices/display.woff2','polices/text.woff2'];
 const serveur = !!self.location.search;

@@ -12,7 +12,7 @@ Tout est sur la branche `nuit-autonome`. Rien n'a été mis en ligne, `main` n'a
 
 - **Son message ne se perd plus.** Sans réseau, le vocal reste sur le téléphone et part plus tard. Le même message envoyé deux fois ne crée qu'une demande.
 - **Il retrouve ses demandes** dans « Mes demandes », même après avoir fermé la page. Il peut les retirer d'un téléphone partagé.
-- **Il paie moins de data.** La première visite passe de 303 à 136 Ko, les suivantes de 92 à 3 Ko.
+- **Il paie moins de data.** La première visite passe de 303 à 139 Ko, les suivantes de 92 à 3 Ko.
 - **Il choisit son village avant le premier envoi.** Avant, Ndiédieng était choisi d'office, et la mairie pouvait se tromper de village.
 - **Il répond plus facilement.** « Oui » et « Non » ont la même taille. Si le village dit non, la demande se rouvre et la mairie le voit en premier.
 
@@ -27,6 +27,12 @@ Tout est sur la branche `nuit-autonome`. Rien n'a été mis en ligne, `main` n'a
 - **L'agent peut noter la réponse reçue par téléphone.** Le suivi dit que c'est la Mairie qui l'a notée.
 - **Les demandes oubliées depuis plus de sept jours ressortent**, et la liste s'exporte vers un tableur.
 - **Un message sans demande** se classe « lu », et une voix s'efface si l'habitant le demande.
+
+### Pour les écrans (ajouté après la nuit)
+
+- **Village** : le micro est bien plus grand, le village et la langue sont de vrais champs, et « Écouter » se voit mieux.
+- **Un dessin montre le problème** (goutte, route, école…) et les étapes sont en images, pour ceux qui lisent peu.
+- **Mairie** : les chiffres clés sont en haut, chaque état a sa couleur, et les photos des villages s'affichent sans Internet.
 
 ### Pour la sécurité
 
@@ -80,6 +86,7 @@ Aucune note finale n'est sous 8.
 | Demandes oubliées, export | 8 | 9 | 9 | 9 | 8 | 1 |
 | **Ensemble, usage** | 9 | 8 | 8 | 8 | 8 | 3 |
 | **Ensemble, sécurité et données** | 8 | 8 | 8 | 8 | 8 | 3 |
+| **Refonte des écrans** | 8 | 9 | 9 | 9 | 8 | 3 |
 
 Les juges sont des agents IA sans droit de modifier le code. Leurs notes ne remplacent pas un essai au village. J'ai fait quelques petites retouches après leur dernier passage ; elles sont testées, mais pas rejugées.
 
@@ -88,7 +95,7 @@ Les juges sont des agents IA sans droit de modifier le code. Leurs notes ne remp
 - **Pas essayé en vrai** : téléphone Android, SMS, WhatsApp, transcription du wolof, image Docker et carte détaillée.
 - **L'envoi avec la page fermée** dépend du navigateur. Sinon, le message part quand l'habitant rouvre la page.
 - **L'interface reste en français.** Le pulaar et le sérère n'ont pas de transcription : un agent doit écouter le vocal.
-- **La première visite pèse 136 Ko.** Je visais 120 Ko au départ, puis j'ai fixé la limite à 140 Ko.
+- **La première visite pèse 139 Ko.** Je visais 120 Ko au départ, puis j'ai fixé la limite à 140 Ko.
 - **Les copies du registre sont sur le même disque.** Si le disque casse, tout est perdu. Un texte effacé y reste jusqu'à sept jours d'usage.
 - **Un numéro de SMS peut être imité.** Quelqu'un de décidé pourrait répondre à la place d'un chef.
 

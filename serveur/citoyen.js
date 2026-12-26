@@ -2,6 +2,7 @@ import { auteurDe, completerVocal } from '../src/registre.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { dessinDe } from '../src/dessins.js';
 import { estVillage } from '../src/villages.js';
 import { transcrire } from './wolof.js';
 import { trier, decrireAlerte } from '../src/tri.js';
@@ -83,7 +84,7 @@ export function creerCitoyen({ adresseDe, dossier, analyserVocal, modifier, lire
       jeton, reference: suite?.id ?? message.id,
       ...(suite?.statut === 'ouvert' && suite.refusLe && { refus: true }),
       statut: suite?.statut ?? (message.aVerifier ? 'a_verifier' : { Lu: 'lu', 'Effacé': 'efface' }[message.suite] ?? 'recu'),
-      libelle: suite?.libelle,
+      libelle: suite?.libelle, dessin: dessinDe(suite),
       enAnalyse: !!message.analyseDepuis, transcription: message.transcription, resume: message.resume,
       alerte: decrireAlerte(message),
       ...(suite?.statut === 'a_confirmer' && message.avis === suite.annonceLe && { avis: true }),

@@ -80,7 +80,7 @@
     }
     const d = await r.json().catch(() => null);
     if (r.ok && d?.statut) {
-      await changer(ligne.jeton, { etat: 'envoye', corps: undefined, erreur: undefined, reference: d.reference, statut: d.statut, libelle: d.libelle });
+      await changer(ligne.jeton, { etat: 'envoye', corps: undefined, erreur: undefined, reference: d.reference, statut: d.statut, libelle: d.libelle, dessin: d.dessin });
       return 'fait';
     }
     // Trop de demandes, serveur en panne ou page de connexion d'un Wi-Fi : le message n'est pas en cause.
