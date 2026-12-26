@@ -3,7 +3,7 @@ import { VILLAGES, LANGUES, estVillage } from './villages.js';
 
 import { joindrePhoto, precision } from './terrain.js';
 import { installerSuivis } from './suivis.js';
-if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.querySelector('meta[name="woote-serveur"]') ? './hors-ligne.js?serveur' : './hors-ligne.js').catch(()=>{});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.querySelector('meta[name="woote-serveur"]') ? './hors-ligne.js?serveur' : './hors-ligne.js', { updateViaCache: 'none' }).catch(()=>{});
 const el = id => document.getElementById(id);
 const village = el('village');
 const langue = el('langue');
@@ -83,9 +83,10 @@ lecture.onclick = () => {
 
 const dureeMax = 30;
 const boite = self.wooteBoite;
+const seance = !!document.querySelector('meta[name="woote-jury"]');
 const demonstration = !document.querySelector('meta[name="woote-serveur"]');
 // Préparer le petit registre de la démo dès l’ouverture, pour ne rien charger au clic.
-const registreDemo = demonstration && import('./source.js?v=20261218leger');
+const registreDemo = demonstration && import('./source.js?v=20261226suivi');
 if (registreDemo) registreDemo.catch(()=>{});
 const cle = demonstration ? 'woote-suivi-demo' : 'woote-suivi';
 if (demonstration) {
@@ -96,7 +97,7 @@ if (demonstration) {
     rejoindre.textContent = 'Rejoindre la séance';
     el('info-demo').append(' · ', rejoindre);
   }
-} else if (document.querySelector('meta[name="woote-jury"]')) {
+} else if (seance) {
   el('info-demo').textContent = 'Démo publique · Tout le jury peut écouter votre vocal. Utilisez un exemple fictif.';
   el('info-demo').hidden = false;
 }
@@ -582,6 +583,7 @@ function afficherEnvoi(ligne) {
 function ouvrirDemande(ligne) {
   arreter();
   version++;
+  lectures = 0;
   clearTimeout(attente);
   jeton = ligne.jeton;
   try { sessionStorage.setItem(cle, jeton); } catch { /* stockage bloqué */ }
@@ -594,6 +596,14 @@ function montrerSuivi() {
   el('repere').hidden = false;
   el('demande').hidden = el('mes-demandes').hidden = true;
   el('suivi').hidden = false;
+}
+
+// Chaque lecture coûte de la data. Une réparation prend des jours : on demande de moins en moins souvent.
+let lectures = 0;
+function delaiSuivi(enAnalyse) {
+  if (enAnalyse && lectures < 15) return 1200;
+  if (demonstration || seance) return 3000; // en séance, la réponse de la mairie doit se voir tout de suite
+  return lectures < 10 ? 6000 : lectures < 20 ? 20_000 : 60_000;
 }
 
 function afficher(d) {
@@ -621,14 +631,18 @@ function afficher(d) {
       : 'Un agent vérifiera votre message pour pouvoir le traiter.';
   }
   el('decision').hidden = d.statut !== 'a_confirmer';
-  if (!['clos', 'declare'].includes(d.statut)) attente = setTimeout(() => suivre(), d.enAnalyse ? 1200 : 3000);
+  if (!['clos', 'declare'].includes(d.statut) && !document.hidden) {
+    attente = setTimeout(() => suivre(), delaiSuivi(d.enAnalyse));
+    lectures++;
+  }
 }
 
+let echecs = 0, reponseEnRoute = false;
 async function suivre(corps) {
   clearTimeout(attente);
   const tour = ++version;
   el('decision').disabled = true;
-  el('nouveau').disabled = !!corps;
+  el('nouveau').disabled = reponseEnRoute = !!corps;
   try {
     if (corps) corps.photo = retour.lire();
     const d = await requete(jeton, corps);
@@ -636,6 +650,7 @@ async function suivre(corps) {
     boite?.changer(jeton, { statut: d.statut, reference: d.reference }).catch(() => {});
     if (tour !== version) return;
     el('connexion').textContent = '';
+    echecs = 0;
     afficher(d);
   } catch (e) {
     if (tour !== version) return;
@@ -648,10 +663,13 @@ async function suivre(corps) {
       return;
     }
     if (demonstration) { el('connexion').textContent = e.message; return; }
-    el('connexion').textContent = corps ? 'Réponse non confirmée. Réessayez.' : 'Suivi indisponible. Nouvelle tentative dans 5 secondes.';
-    if (!corps) attente = setTimeout(() => suivre(), 5000);
+    // Un serveur en panne n'a pas besoin d'une demande toutes les cinq secondes, et le téléphone paie chacune.
+    const dans = DELAIS[Math.min(echecs, DELAIS.length-1)];
+    el('connexion').textContent = corps ? 'Réponse non confirmée. Réessayez.'
+      : `Suivi indisponible. Nouvelle tentative dans ${dans < 60 ? dans + ' secondes' : dans / 60 + ' min'}.`;
+    if (!corps && !document.hidden) { echecs++; attente = setTimeout(() => suivre(), dans * 1000); }
   } finally {
-    el('decision').disabled = el('nouveau').disabled = false;
+    el('decision').disabled = el('nouveau').disabled = reponseEnRoute = false;
   }
 }
 
@@ -792,6 +810,14 @@ el('demande').onsubmit = async e => {
   }
 };
 
+function relireSuivi() {
+  if (reponseEnRoute) return; // une lecture cacherait l'échec d'un « Oui » encore en route
+  clearTimeout(attente);
+  const fini = !el('etapes').hidden && el('etapes').lastElementChild.classList.contains('atteint');
+  if (!document.hidden && jeton && !fini && !el('suivi').hidden && el('attente').hidden) { lectures = echecs = 0; suivre(); }
+}
+document.addEventListener('visibilitychange', relireSuivi);
+addEventListener('online', relireSuivi);
 try { jeton = sessionStorage.getItem(cle); } catch { /* stockage bloqué */ }
 if (jeton) {
   montrerSuivi();

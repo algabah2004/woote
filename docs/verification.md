@@ -26,6 +26,10 @@ Dimensions en pixels CSS testées sur les quatre parcours principaux, en portrai
 3. Tester aussi le parcours sur un téléphone avec le QR de la mairie du jury, en particulier le consentement au microphone et la compréhension des langues locales.
 4. Après toute modification des diapositives ou du film, relancer `python3 outils/presentation.py`. Le fichier autonome est écrit dans `sortie/Woote.html` et son archive publique dans `medias/Woote-jury.zip`.
 
+## Parcours complet en une commande
+
+`node outils/parcours.cjs` lance son propre serveur avec un registre temporaire, puis joue dans Chromium la coupure de réseau, l’envoi automatique, le suivi, la confirmation de la réparation et le retrait d’une demande sur un téléphone partagé. Il demande Playwright. Le retour du réseau est simulé : aucun téléphone réel n’a servi.
+
 ## Contrôle du bureau et de la carte après adaptation aux petits écrans
 
 - Lors d’un chargement volontairement bloqué avant le script principal, seul l’écran d’ouverture est visible. Le simulateur téléphonique reste accessible avec son lien dédié.

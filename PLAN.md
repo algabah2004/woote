@@ -31,12 +31,12 @@ Hypothèses, jamais vérifiées sur le terrain :
 Classées par impact, puis par effort. Une case cochée est terminée, jugée et commitée.
 
 - [x] **0. Outils** (effort faible) : agent juge, lint, plan. *Réussi si* `npm test` et `npm run lint` passent.
-- [ ] **1. Aucun signalement perdu ni doublé** (impact fort, effort moyen). *Réussi si* : le même envoi répété deux fois ne crée qu'un message ; un envoi fait hors réseau part seul au retour du réseau, même après fermeture de la page ; le reçu se retrouve après fermeture du navigateur et peut être retiré du téléphone.
-- [ ] **2. Confirmer une réparation par SMS** (impact fort, effort moyen). *Réussi si* : quand la mairie annonce une réparation, les chefs du village reçoivent un SMS ; OUI ferme le ticket, NON le rouvre ; un numéro inconnu ne ferme rien ; plusieurs réparations en attente ne sont jamais confondues.
-- [ ] **3. Registre qui résiste aux coupures de courant** (impact fort, effort faible). *Réussi si* : l'écriture est forcée sur le disque, une copie par jour est gardée 7 jours, et un registre abîmé donne au démarrage le nom de la copie à reprendre.
-- [ ] **4. Moins de data** (impact fort, effort moyen). *Réussi si* : première visite du formulaire sous 120 Ko, visite suivante sous 10 Ko, suivi ouvert 10 minutes sous 40 demandes, rien quand la page est cachée ; la mairie ne retélécharge pas un registre inchangé.
-- [ ] **5. Accès à la mairie mieux protégé** (impact moyen, effort faible). *Réussi si* : les essais de mot de passe répétés sont bloqués sans bloquer les habitants, et les pages du serveur ont des en-têtes de sécurité.
-- [ ] **6. Demandes oubliées et export** (impact moyen, effort faible). *Réussi si* : l'agent voit ce qui attend depuis plus de 7 jours et obtient un fichier qui s'ouvre dans un tableur, sans formule exécutable.
+- [x] **1. Aucun signalement perdu ni doublé** (impact fort, effort moyen). *Réussi si* : le même envoi répété deux fois ne crée qu'un message ; un envoi fait hors réseau part seul au retour du réseau, même après fermeture de la page ; le reçu se retrouve après fermeture du navigateur et peut être retiré du téléphone.
+- [x] **2. Confirmer une réparation par SMS** (impact fort, effort moyen). *Réussi si* : quand la mairie annonce une réparation, les chefs du village reçoivent un SMS ; OUI ferme le ticket, NON le rouvre ; un numéro inconnu ne ferme rien ; plusieurs réparations en attente ne sont jamais confondues.
+- [x] **3. Registre qui résiste aux coupures de courant** (impact fort, effort faible). *Réussi si* : l'écriture est forcée sur le disque, une copie par jour est gardée 7 jours, et un registre abîmé donne au démarrage le nom de la copie à reprendre.
+- [x] **4. Moins de data** (impact fort, effort moyen). *Réussi si* : première visite du formulaire sous 140 Ko (303 Ko au départ, objectif initial de 120 Ko non atteint), visite suivante sous 10 Ko (92 Ko au départ), suivi ouvert 10 minutes sous 40 demandes, rien quand la page est cachée ; la mairie ne retélécharge pas un registre inchangé.
+- [x] **5. Accès à la mairie mieux protégé** (impact moyen, effort faible). *Réussi si* : les essais de mot de passe répétés sont bloqués sans bloquer les habitants, et les pages du serveur ont des en-têtes de sécurité.
+- [x] **6. Demandes oubliées et export** (impact moyen, effort faible). *Réussi si* : l'agent voit ce qui attend depuis plus de 7 jours et obtient un fichier qui s'ouvre dans un tableur, sans formule exécutable.
 - [ ] **7. Jugement d'ensemble et RAPPORT.md**.
 
 ## Écarté

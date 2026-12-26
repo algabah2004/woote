@@ -1,5 +1,5 @@
 // D'où viennent les données : du serveur s'il répond, sinon du navigateur (démonstration).
-import { appliquer, completer, completerVocal, etatDemo } from './registre.js?v=20261218leger';
+import { appliquer, completer, completerVocal, etatDemo } from './registre.js?v=20261226suivi';
 import { trier, decrireAlerte } from './tri.js';
 
 const CLE = 'woote-demo-2';
@@ -104,6 +104,7 @@ async function appeler(chemin, corps) {
 function sourceServeur(premier) {
   let revision = premier.revision;
   const recevoir = (d) => {
+    if (d.inchange) return;
     if (d.revision < revision) return; // une réponse plus ancienne est arrivée en retard
     revision = d.revision;
     source.etat = d.etat;
@@ -123,10 +124,12 @@ function sourceServeur(premier) {
     demander: (question, accord) => appeler('api/question', { question, accord }),
     recommencer() {},
   };
+  let passages = 0;
   setInterval(async () => {
+    if (document.hidden && passages++ % 10) return; // page cachée : toutes les 30 secondes suffisent
     try {
       const avant = revision;
-      recevoir(await appeler('api/etat'));
+      recevoir(await appeler(`api/etat?revision=${revision}&semaine=${source.etat.semaine}`));
       source.surConnexion?.(true);
       if (revision !== avant) source.surChangement();
     } catch { source.surConnexion?.(false); }
