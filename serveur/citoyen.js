@@ -29,6 +29,7 @@ function decoder(audio) {
 export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre }) {
   const repertoire = join(dossier, 'vocaux');
   const depots = new Map();
+  const envoisEnCours = new Map();
   let enCours = 0;
 
   // Les jetons ne figurent jamais dans l'état envoyé au tableau de bord.
@@ -57,7 +58,20 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     return 'api/photo/' + id;
   }
 
-  async function deposer(corps, groupe) {
+  // Le téléphone tire lui-même le jeton de suivi avant d'envoyer. S'il n'a pas reçu l'accusé,
+  // il renvoie le même : on lui rend le même reçu, sans créer un second signalement.
+  async function deposerUneFois(corps, groupe) {
+    if (corps.jeton === undefined) return deposer(corps, groupe, randomBytes(32).toString('hex'));
+    if (typeof corps.jeton !== 'string' || !/^[a-f0-9]{64}$/.test(corps.jeton)) throw new Refus(400, 'Jeton invalide.');
+    const { jeton } = corps;
+    if (registre().suivis?.[empreinte(jeton)]) return consulter(jeton);
+    if (!envoisEnCours.has(jeton)) {
+      envoisEnCours.set(jeton, deposer(corps, groupe, jeton).finally(() => envoisEnCours.delete(jeton)));
+    }
+    return envoisEnCours.get(jeton);
+  }
+
+  async function deposer(corps, groupe, jeton) {
     const { village, langue = 'fr', audio, consentementIA } = corps;
     const texte = nettoyer(corps.texte);
     if (!estVillage(village) || typeof langue !== 'string' || !/^(wo|ff|sr|se|fr|pulaar|wolof|sérère|sereer|français)$/i.test(langue)) {
@@ -83,7 +97,6 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     const fiche = trier(contenu, village);
     fiche.village = village;
     fiche.texte = texte || transcription || resume || 'Message vocal à écouter';
-    const jeton = randomBytes(32).toString('hex');
     const idAudio = randomBytes(20).toString('hex');
     const fichier = join(repertoire, idAudio);
     if (son) {
@@ -96,6 +109,9 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
         copie.suivis[empreinte(jeton)] = message.id;
         Object.assign(message, { transcription, resume, langue, photo: photo(corps.photo) });
         if (differe) message.analyseDepuis = horloge();
+        // Un message resté sur le téléphone faute de réseau peut décrire une situation ancienne.
+        const { attente } = corps;
+        if (Number.isInteger(attente) && attente >= 600) message.enregistreLe = horloge() - Math.min(attente, 30 * 86_400) * 1000;
         if (son) {
           message.audio = 'api/audio/' + idAudio;
           message.typeAudio = son.type;
@@ -161,7 +177,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
         }
         return { texte: await transcrire(corps.audio) };
       }
-      return await deposer(corps, groupe);
+      return await deposerUneFois(corps, groupe);
     } finally {
       enCours--;
     }

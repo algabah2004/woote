@@ -8,9 +8,10 @@
 <title>Signaler un problème · Woote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%23101d39' rx='12'/%3E%3Cpath d='M7 20v5m6-11v16m6-22v28m6-23v17m6-14v10m6-7v4' stroke='%23ffc452' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
 <script src="src/theme.js"></script>
-<link rel="stylesheet" href="village.css?v=20261218jury">
+<link rel="stylesheet" href="village.css?v=20261226envois">
 <link rel="stylesheet" href="theme.css">
-<script type="module" src="src/village.js?v=20261219reveil"></script>
+<script defer src="src/boite.js"></script>
+<script type="module" src="src/village.js?v=20261226envois"></script>
 </head>
 <body>
 <aside class="localite" aria-label="Lieu et langue">
@@ -56,9 +57,15 @@
     </fieldset>
     <label class="accord" id="lecture-etat"><input type="checkbox" id="notifier">Lire les mises à jour à voix haute</label>
     <p id="connexion" role="status"></p>
+    <div id="attente" hidden>
+      <button id="reessayer" type="button" class="action">Envoyer maintenant</button>
+      <button id="reprendre" type="button" class="action" hidden>Corriger le message</button>
+      <button id="annuler-envoi" type="button" class="lien">Supprimer ce message</button>
+    </div>
     <button id="nouveau" class="lien">Faire un autre signalement</button>
   </section>
   <p role="status" id="reseau" hidden></p>
+  <button id="mes-demandes" type="button" hidden aria-haspopup="dialog" aria-controls="historique"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   <form id="demande">
     <h1 tabindex="-1">Parlez à la mairie</h1>
     <p id="aide">Dites ce qui se passe et depuis quand.</p>
@@ -99,7 +106,6 @@
       </button>
       <p id="legende" role="status"></p>
       <textarea hidden id="texte" maxlength="500" aria-label="Votre message" rows="4" placeholder="Que se passe-t-il dans votre village ?"></textarea>
-      <button id="garder" type="button" class="lien" hidden>Garder sur cet appareil</button>
       <button id="oublier" type="button" class="lien" hidden>Supprimer le brouillon sauvegardé</button>
       <button id="envoyer" class="action" hidden><span>Envoyer à la mairie</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 14 21 10 14 3 10ZM10 14 21 3"/></svg></button>
       <button id="sans-dictee" type="submit" class="lien" hidden>Garder dans la démo sans transcrire</button>
@@ -120,6 +126,16 @@
     </label>
     <div id="options" role="group" aria-labelledby="titre-choix"></div>
     <p id="aucun-village" role="status" hidden>Aucun village trouvé. Essayez un nom plus court.</p>
+  </div>
+</dialog>
+<dialog id="historique" class="feuille" aria-labelledby="titre-historique">
+  <div class="panneau">
+    <div class="haut-choix">
+      <h2 id="titre-historique" tabindex="-1">Mes demandes</h2>
+      <button type="button" class="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <ul></ul>
+    <p class="partage">Téléphone partagé ? La croix retire une demande de ce téléphone. La mairie la garde.</p>
   </div>
 </dialog>
 </body>

@@ -250,7 +250,8 @@ function pieceJointe(message, lecteur = false) {
     if (!src || !(source.serveur ? /^api\/photo\/[a-f0-9]{40}$/ : /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(src)) return '';
     return `<details class="photo-suivi" data-cle="photo-${message.id}-${titre}"><summary>${titre} · photo</summary><img loading="lazy" src="${html(src)}" alt="${titre}"></details>`;
   }).join('');
-  return audio || transcription || resume || photos ? `<div class="piece">${pieceAudio}${transcription}${resume}${photos}</div>` : '';
+  const retard = message.enregistreLe ? `<p>Enregistré hors réseau, ${depuis(message.enregistreLe).replace(/^(?=\d)/, 'il y a ')}</p>` : '';
+  return audio || transcription || resume || photos || retard ? `<div class="piece">${retard}${pieceAudio}${transcription}${resume}${photos}</div>` : '';
 }
 
 const enAnalyse = m => m.aVerifier && Date.now() - m.analyseDepuis < 45000;

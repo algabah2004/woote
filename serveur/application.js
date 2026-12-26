@@ -242,7 +242,7 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       if (!challenge) throw new Refus(403, 'Vérification refusée');
       return { code: 200, entetes: { 'content-type': 'text/plain; charset=utf-8' }, contenu: challenge };
     }
-    if (!posteJury && req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/reveil.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/commune-mobile.webp','/medias/attente.jpg','/medias/satellite.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
+    if (!posteJury && req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/reveil.js','/src/boite.js','/src/suivis.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/commune-mobile.webp','/medias/attente.jpg','/medias/satellite.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
       const fichier = servirFichier(chemin);
       if (fichier) return fichier;
       throw new Refus(404, 'Page introuvable');

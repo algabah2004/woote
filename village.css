@@ -336,13 +336,13 @@ details p { margin-top:10px; }
 }
 
 /* Un seul dialogue, avec une liste défilante indépendante du titre et de la recherche. */
-body:has(#selecteur[open]) {overflow:hidden}
-#selecteur {--bord:26px;padding:0;margin:auto;border:0;max-width:none;width:min(460px,94vw);border-radius:26px;background:var(--surface);color:var(--encre);box-shadow:0 24px 90px #050f2433;overflow:hidden;max-height:none}
-#selecteur::backdrop {background:#040f26a6;backdrop-filter:blur(5px)}
+body:has(dialog[open]) {overflow:hidden}
+dialog {--bord:26px;padding:0;margin:auto;border:0;max-width:none;width:min(460px,94vw);border-radius:26px;background:var(--surface);color:var(--encre);box-shadow:0 24px 90px #050f2433;overflow:hidden;max-height:none}
+dialog::backdrop {background:#040f26a6;backdrop-filter:blur(5px)}
 .panneau {display:flex;flex-direction:column;max-height:min(740px,89dvh);padding-bottom:15px}
 .haut-choix {display:flex;gap:10px;justify-content:space-between;align-items:center;padding:20px var(--bord) 14px}
-#titre-choix {font:760 clamp(1.48rem,5vw,1.8rem)/1.12 var(--titre);letter-spacing:-.04em;text-align:left}
-#fermer-choix {width:44px;min-height:44px;flex:none;background:var(--papier);border-radius:50%;color:var(--encre)}
+dialog h2 {font:760 clamp(1.48rem,5vw,1.8rem)/1.12 var(--titre);letter-spacing:-.04em;text-align:left}
+.haut-choix button {width:44px;min-height:44px;flex:none;background:var(--papier);border-radius:50%;color:var(--encre)}
 .recherche {display:flex;align-items:center;gap:12px;color:var(--texte);margin:0 var(--bord) 14px;border-radius:14px;background:var(--papier);border:1px solid var(--trait);padding-inline:14px}
 .recherche:focus-within {border-color:var(--vif);box-shadow:0 0 0 3px color-mix(in srgb,var(--vif) 13%,transparent)}
 .recherche svg {width:20px}
@@ -359,25 +359,39 @@ body:has(#selecteur[open]) {overflow:hidden}
 #aucun-village {padding:26px var(--bord);text-align:center}
 @media(hover:hover) and (pointer:fine) {
   .choix button:hover {color:var(--or);border-color:currentColor}
-  #options button[aria-pressed=false]:hover,#fermer-choix:hover {background:color-mix(in srgb,var(--vif) 5%,var(--surface))}
+  #options button[aria-pressed=false]:hover,.haut-choix button:hover {background:color-mix(in srgb,var(--vif) 5%,var(--surface))}
 }
 @media(max-width:600px), (pointer:coarse) and (max-width:900px) {
-  #selecteur {--bord:20px;margin:auto auto 0;width:min(100%,560px);border-radius:25px 25px 0 0}
+  dialog {--bord:20px;margin:auto auto 0;width:min(100%,560px);border-radius:25px 25px 0 0}
   .panneau {padding-bottom:max(14px,env(safe-area-inset-bottom));max-height:90dvh}
   .haut-choix {padding-block:16px 12px}
-  #selecteur:has(.recherche:not([hidden])) .panneau {height:min(76dvh,640px)}
+  dialog:has(.recherche:not([hidden])) .panneau {height:min(76dvh,640px)}
 }
 @media(max-height:540px) {
   .panneau {max-height:96dvh}
   .haut-choix {padding-block:5px}
-  #titre-choix {font-size:1.25rem}
+  dialog h2 {font-size:1.25rem}
   .recherche {margin-bottom:6px}
   #trouver-village {min-height:42px}
   #options button {min-height:52px;padding-block:7px}
 }
 @media(prefers-reduced-motion:no-preference) {
-  #selecteur[open] {animation:monter .3s var(--ease-out)}
-  #selecteur[open]::backdrop {animation:fondue .22s ease-out}
+  dialog[open] {animation:monter .3s var(--ease-out)}
+  dialog[open]::backdrop {animation:fondue .22s ease-out}
   @keyframes monter {from {opacity:.4;transform:translateY(28px)}}
   @keyframes fondue {from {opacity:0}}
 }
+
+/* Les demandes gardées sur ce téléphone. */
+#mes-demandes {width:100%;justify-content:space-between;padding:10px 16px;margin-bottom:18px;min-height:52px;border-radius:14px;border:1px solid var(--trait);background:var(--surface);text-align:left;font-size:16px}
+#mes-demandes.appel {background:var(--or);border-color:var(--or);color:#101d39}
+#mes-demandes svg {width:20px}
+#suivi.attend .confirmation {display:none}
+#attente .action {margin-top:18px}
+#historique ul {list-style:none;margin:0;padding:0 calc(var(--bord) - 10px);overflow-y:auto;overscroll-behavior:contain}
+#historique li {display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--trait)}
+#historique li button:first-child {flex:1;display:block;text-align:left;padding:12px 10px;min-height:64px;font:700 1.08rem/1.25 var(--titre)}
+#historique li button:last-child {width:48px;min-height:48px;flex:none;color:var(--texte)}
+#historique small {display:block;color:var(--texte);font:500 .92rem/1.4 "Wix Madefor Text",system-ui,sans-serif;margin-top:3px}
+#historique .appel small {color:var(--erreur);font-weight:700}
+.partage {padding:14px var(--bord) 4px;font-size:14px}

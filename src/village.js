@@ -2,6 +2,7 @@ import { attendreServeur } from './reveil.js';
 import { VILLAGES, LANGUES, estVillage } from './villages.js';
 
 import { joindrePhoto, precision } from './terrain.js';
+import { installerSuivis } from './suivis.js';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.querySelector('meta[name="woote-serveur"]') ? './hors-ligne.js?serveur' : './hors-ligne.js').catch(()=>{});
 const el = id => document.getElementById(id);
 const village = el('village');
@@ -81,6 +82,7 @@ lecture.onclick = () => {
 };
 
 const dureeMax = 30;
+const boite = self.wooteBoite;
 const demonstration = !document.querySelector('meta[name="woote-serveur"]');
 // Préparer le petit registre de la démo dès l’ouverture, pour ne rien charger au clic.
 const registreDemo = demonstration && import('./source.js?v=20261218leger');
@@ -313,7 +315,6 @@ function actualiser() {
   envoyer.hidden = !vocal && texte.hidden;
   complement.actualiser();
   photo.afficher(!envoyer.hidden);
-  el('garder').hidden = demonstration || envoyer.hidden || navigator.onLine;
   envoyer.disabled = ouvertureMicro || !!appareil || !(vocal || texte.value.trim());
 }
 actualiser();
@@ -483,6 +484,8 @@ micro.onclick = async () => {
   }
 };
 
+const suivis = demonstration ? null : installerSuivis({ statuts, consulter: id => requete(id), ouvrir: ouvrirDemande });
+
 async function requete(id, corps) {
   if (demonstration) return (await registreDemo).demandeLocale(id, corps);
   const chemin = 'api/village' + (id ? '/' + encodeURIComponent(id) : '');
@@ -542,11 +545,62 @@ el('lecture-etat').hidden = !window.speechSynthesis;
 el('notifier').onchange = () => { if (el('notifier').checked) lireEtat(el('statut').textContent); };
 let version = 0;
 
-function afficher(d) {
+// Le message est rangé sur le téléphone. Il n'est pas encore à la mairie, et on le dit.
+const DELAIS = [5, 15, 30, 60, 120, 300];
+let essais = 0, relance;
+function programmerEnvoi() {
+  clearTimeout(relance);
+  if (document.hidden || !navigator.onLine) return; // « online » et le retour sur la page relancent
+  relance = setTimeout(reprendreEnvois, DELAIS[Math.min(essais++, DELAIS.length-1)] * 1000);
+}
+async function reprendreEnvois() {
+  clearTimeout(relance);
+  await suivis.rafraichir(); // avant l'envoi : un réseau muet peut le bloquer plusieurs minutes
+  const restants = await boite.vider().catch(() => 0);
+  if (restants) programmerEnvoi();
+  else essais = 0;
+  await suivis.rafraichir();
+  if (!jeton || el('attente').hidden) return;
+  const ligne = await boite.lire(jeton).catch(() => null);
+  if (ligne && ligne.etat !== 'attente') ouvrirDemande(ligne);
+}
+function afficherEnvoi(ligne) {
+  const refuse = ligne.etat === 'refuse';
+  montrerSuivi();
+  el('suivi').classList.add('attend');
+  el('attente').hidden = false;
+  el('reessayer').hidden = refuse;
+  el('reprendre').hidden = !refuse;
+  el('etapes').hidden = el('decision').hidden = el('detail').hidden = true;
+  el('lecture-etat').hidden = true;
+  el('connexion').textContent = '';
+  el('reference').textContent = '';
+  el('statut').textContent = refuse ? 'Message non envoyé' : 'Message gardé sur ce téléphone';
+  el('resume').textContent = refuse ? ligne.erreur
+    : 'La mairie ne l’a pas encore reçu. Il partira au retour du réseau. S’il attend toujours, rouvrez cette page.';
+}
+function ouvrirDemande(ligne) {
+  arreter();
+  version++;
+  clearTimeout(attente);
+  jeton = ligne.jeton;
+  try { sessionStorage.setItem(cle, jeton); } catch { /* stockage bloqué */ }
+  if (ligne.etat !== 'envoye') return afficherEnvoi(ligne);
+  afficher(ligne);
+  suivre();
+}
+function montrerSuivi() {
   choixMessage.hidden = true;
   el('repere').hidden = false;
-  el('demande').hidden = true;
+  el('demande').hidden = el('mes-demandes').hidden = true;
   el('suivi').hidden = false;
+}
+
+function afficher(d) {
+  montrerSuivi();
+  el('suivi').classList.remove('attend');
+  el('attente').hidden = true;
+  el('lecture-etat').hidden = !window.speechSynthesis;
   const etape = ['ouvert','transmis','a_confirmer','clos'].indexOf(d.statut);
   el('etapes').hidden = etape < 0;
   [...el('etapes').children].forEach((li, i) => {
@@ -579,6 +633,7 @@ async function suivre(corps) {
     if (corps) corps.photo = retour.lire();
     const d = await requete(jeton, corps);
     if (corps) retour.vider();
+    boite?.changer(jeton, { statut: d.statut, reference: d.reference }).catch(() => {});
     if (tour !== version) return;
     el('connexion').textContent = '';
     afficher(d);
@@ -589,6 +644,7 @@ async function suivre(corps) {
       el('etapes').hidden = el('decision').hidden = true;
       el('connexion').textContent = '';
       try { sessionStorage.removeItem(cle); } catch {}
+      if (!demonstration) boite.retirer(jeton).catch(() => {});
       return;
     }
     if (demonstration) { el('connexion').textContent = e.message; return; }
@@ -601,7 +657,29 @@ async function suivre(corps) {
 
 el('oui').onclick = () => suivre({ confirme: true });
 el('non').onclick = () => suivre({ confirme: false });
+el('reessayer').onclick = async () => {
+  el('reessayer').disabled = true;
+  el('connexion').textContent = 'Envoi en cours…';
+  essais = 0;
+  await reprendreEnvois();
+  el('reessayer').disabled = false;
+  if (!el('attente').hidden) el('connexion').textContent = 'Toujours pas de réponse de la mairie. Le message reste gardé.';
+};
+el('annuler-envoi').onclick = async () => {
+  const tente = (await boite.lire(jeton).catch(() => null))?.essais;
+  if (!confirm(tente ? 'Supprimer ce message ? Un envoi a déjà été tenté : la mairie l’a peut-être reçu.' : 'Supprimer ce message ? La mairie ne le recevra pas.')) return;
+  await boite.retirer(jeton).catch(() => {});
+  el('nouveau').click();
+};
+el('reprendre').onclick = async () => {
+  const ligne = await boite.lire(jeton).catch(() => null);
+  if (!ligne?.corps) return;
+  remplace = ligne.jeton;
+  el('nouveau').click();
+  remplir(ligne.corps);
+};
 el('nouveau').onclick = () => {
+  suivis?.rafraichir();
   version++;
   clearTimeout(attente);
   retour.vider();
@@ -614,6 +692,37 @@ el('nouveau').onclick = () => {
   el('demande').hidden = false;
   document.querySelector('h1').focus();
 };
+// Range d'abord, envoie ensuite. Renvoie false si le téléphone refuse de garder le message.
+let remplace, sansBoite;
+async function deposer(corps) {
+  const id = boite.nouveauJeton();
+  try { await boite.ranger(id, corps); } catch { return false; }
+  if (remplace) boite.retirer(remplace).catch(() => {});
+  remplace = undefined;
+  if (location.hostname.endsWith('.up.railway.app')) {
+    await attendreServeur('api/sante', () => { libelleEnvoi.textContent = 'Connexion à la mairie…'; }).catch(() => null);
+    libelleEnvoi.textContent = 'Envoi en cours…';
+  }
+  // Un réseau faible peut rester muet plusieurs minutes. Passé ce délai, on dit où est le message et l'envoi continue.
+  const envoi = boite.vider().catch(() => 1);
+  let minuteur;
+  const restants = await Promise.race([envoi, new Promise(r => { minuteur = setTimeout(r, 8000, 'lent'); })]);
+  clearTimeout(minuteur);
+  const ligne = await boite.lire(id);
+  if (restants === 'lent') {
+    envoi.then(reprendreEnvois);
+    return ligne;
+  }
+  if (ligne.etat === 'refuse') {
+    await boite.retirer(id);
+    throw new Error(ligne.erreur);
+  }
+  if (restants) {
+    essais = 0;
+    programmerEnvoi();
+  }
+  return ligne;
+}
 async function dicteeDemo(id, audio, langue, transcrire) {
   const texte = await transcrire(audio,langue).catch(()=>'');
   const {transcriptionLocale} = await registreDemo;
@@ -629,7 +738,10 @@ el('demande').onsubmit = async e => {
   envoyer.setAttribute('aria-busy','true');
   choixMessage.disabled = guide.disabled = el('champs').disabled = true;
   audio.pause();
-  const auto = e.submitter !== sansDictee && automatique();
+  // Hors réseau, on ne sait pas si la mairie transcrit. On le demande quand même : sinon, un agent devra écouter.
+  // Le son ne quitte jamais son serveur dans ce mode.
+  const inconnu = !demonstration && !!vocal && services.wolof === undefined && ['fr','wo'].includes(langue.value);
+  const auto = e.submitter !== sansDictee && (automatique() || inconnu);
   const accord = auto || (!!vocal && !el('choix-ia').hidden && el('accord').checked);
   libelleEnvoi.textContent = 'Envoi en cours…';
   try {
@@ -639,14 +751,19 @@ el('demande').onsubmit = async e => {
       photo: photo.lire(), audio:vocal, consentementIA:accord, analyseLocale:auto, differe:auto,
     };
     const transcrire = services.transcrire;
-    if (!demonstration && location.hostname.endsWith('.up.railway.app')) {
-      const pret = await attendreServeur('api/sante', () => {
-        libelleEnvoi.textContent = 'Connexion à la mairie…';
-      }).catch(() => null);
-      if (!pret?.ok) throw new Error('La mairie ne répond pas. Votre message est encore ici. Réessayez ou sauvegardez le brouillon.');
-      libelleEnvoi.textContent = 'Envoi en cours…';
+    const ligne = !demonstration && await deposer(corps);
+    let d = ligne;
+    if (!d) {
+      // Sans rangement possible, le même jeton sert à chaque essai : pas de doublon à la mairie.
+      // Un message corrigé est un autre message : il prend un autre jeton.
+      if (!demonstration) {
+        const contenu = JSON.stringify(corps);
+        if (sansBoite?.contenu !== contenu) sansBoite = { contenu, jeton: boite.nouveauJeton() };
+        corps.jeton = sansBoite.jeton;
+      }
+      d = await requete(null, corps);
+      sansBoite = undefined;
     }
-    const d = await requete(null, corps);
     if (demonstration && auto) {
       dicteeDemo(d.jeton,corps.audio,corps.langue,transcrire).catch(()=>{
         if (d.jeton === jeton) el('connexion').textContent = 'Transcription indisponible. Le vocal est enregistré.';
@@ -663,10 +780,10 @@ el('demande').onsubmit = async e => {
       el('ecrire').setAttribute('aria-expanded', 'false');
       actualiser();
     }
-    afficher(d);
+    if (ligne) ouvrirDemande(ligne);
+    else afficher(d);
     el('statut').focus();
   } catch (e) {
-    el('garder').hidden = demonstration;
     el('erreur').textContent = e instanceof TypeError ? 'Connexion impossible. Réessayez.' : e.message;
   } finally {
     envoyer.removeAttribute('aria-busy');
@@ -677,53 +794,53 @@ el('demande').onsubmit = async e => {
 
 try { jeton = sessionStorage.getItem(cle); } catch { /* stockage bloqué */ }
 if (jeton) {
-  choixMessage.hidden = true;
-  el('repere').hidden = false;
-  el('demande').hidden = true;
-  el('suivi').hidden = false;
+  montrerSuivi();
   el('statut').textContent = 'Chargement du suivi…';
-  suivre();
+  if (demonstration) suivre();
+  else boite.lire(jeton).catch(() => null).then(ligne => ligne ? ouvrirDemande(ligne) : suivre());
+}
+if (!demonstration) {
+  addEventListener('online', () => { essais = 0; reprendreEnvois(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reprendreEnvois(); });
+  boite.lister().then(l => { if (l.some(x => x.etat === 'attente')) boite.reveiller(); }).catch(() => {});
+  reprendreEnvois().then(() => suivis.verifier()).catch(() => {});
 }
 
-// L'envoi reste explicite après un retour en ligne, même si le brouillon est restauré.
+// Les brouillons gardés par les versions précédentes restent lisibles.
 const brouillon = cle + '-brouillon';
 const reseau = el('reseau');
 function connexion() {
   reseau.hidden = demonstration || navigator.onLine;
-  reseau.textContent = 'Hors connexion. Gardez votre message ici et envoyez-le au retour du réseau.';
-  el('garder').hidden = demonstration || envoyer.hidden || navigator.onLine;
+  reseau.textContent = 'Pas de réseau. Envoyez quand même : le message sera gardé ici et partira au retour du réseau.';
 }
 for (const evenement of ['online','offline']) addEventListener(evenement,connexion);
-el('garder').onclick = () => {
-  try {
-    localStorage.setItem(brouillon,JSON.stringify({village:village.value,langue:langue.value,texte:complement.lire(),vocal,photo:photo.lire()}));
-    el('erreur').textContent = 'Brouillon enregistré sur cet appareil jusqu’à l’envoi ou à sa suppression.';
-    el('oublier').hidden = false;
-  } catch { el('erreur').textContent = 'Impossible de garder le brouillon. Gardez cette page ouverte.'; }
-};
 function oublier() {
   try { localStorage.removeItem(brouillon); } catch {}
   el('oublier').hidden = true;
 }
 el('oublier').onclick = () => { oublier(); el('erreur').textContent = 'Copie sauvegardée supprimée.'; };
+function remplir(d) {
+  village.value = d.village;
+  langue.value = d.langue;
+  texte.value = d.texte || '';
+  texte.hidden = !texte.value;
+  el('ecrire').setAttribute('aria-expanded', String(!texte.hidden));
+  const son = d.vocal || d.audio;
+  if (son && /^data:audio\//.test(son)) {
+    audio.src = vocal = son;
+    fetch(vocal).then(r=>r.blob()).then(tracerVocal).catch(()=>{});
+    el('lecture').hidden = false;
+  }
+  if (d.photo) photo.restaurer(d.photo);
+  cadrerVillage();
+  actualiser();
+}
 try {
   const d = JSON.parse(localStorage.getItem(brouillon));
   if (!jeton && d && estVillage(d.village)) {
-    village.value = d.village;
-    langue.value = d.langue;
-    texte.value = d.texte || '';
-    texte.hidden = !texte.value;
-    el('ecrire').setAttribute('aria-expanded', String(!texte.hidden));
-    if (d.vocal && /^data:audio\//.test(d.vocal)) {
-      audio.src = vocal = d.vocal;
-      fetch(vocal).then(r=>r.blob()).then(tracerVocal).catch(()=>{});
-      el('lecture').hidden = false;
-    }
-    if (d.photo) photo.restaurer(d.photo);
-    cadrerVillage();
+    remplir(d);
     el('oublier').hidden = false;
     el('legende').textContent = 'Brouillon retrouvé. Vérifiez le message avant de l’envoyer.';
-    actualiser();
   }
 } catch {}
 connexion();
