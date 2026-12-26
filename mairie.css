@@ -626,3 +626,4 @@ html[data-theme=sombre] .bureau-mairie .invitation .clair { background:var(--sur
   #detail-demande[open] { animation:message-entrant .22s var(--ease-out); }
   @keyframes message-entrant { from { transform:translateY(30px); opacity:0; } }
 }
+.bilan-commune > .bouton { margin-top:16px; }

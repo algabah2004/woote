@@ -1,5 +1,5 @@
 // Espace mairie. Le registre et la carte restent pilotés par app.js.
-import { actesADeclarer, chiffres, parPriorite, STATUTS, ticketsOuverts } from './registre.js';
+import { actesADeclarer, chiffres, parPriorite, sansSuite, STATUTS, ticketsOuverts } from './registre.js';
 import { nomVillage } from './villages.js';
 
 const chemins = {
@@ -109,9 +109,11 @@ export function installer({ etat, ouvrirOnglet }) {
   barre.querySelector('[data-onglet="assistant"] span').textContent = 'Bilan';
   const resume = document.createElement('div');
   resume.className = 'resume-mairie';
-  resume.innerHTML = '<button type="button" data-urgent></button><span></span>';
+  resume.innerHTML = '<button type="button" data-urgent></button><button type="button" data-sans-suite></button><span></span>';
   panneau.querySelector('.mairie-titre h2').after(resume);
   resume.firstElementChild.onclick = () => ouvrirOnglet('commune', 'urgent');
+  const oubliees = resume.children[1];
+  oubliees.onclick = () => ouvrirOnglet('commune', 'sans_suite');
   const legende = document.createElement('div');
   legende.className = 'legende-mairie';
   legende.innerHTML = '<span>Urgence</span><span>Demande</span><span>Village</span><span class="groupes">Villages groupés</span>';
@@ -225,6 +227,9 @@ export function installer({ etat, ouvrirOnglet }) {
     resume.hidden = vue !== 'commune' || !ouverts.length && !aTraiter;
     resume.firstElementChild.hidden = !urgence;
     resume.firstElementChild.textContent = urgence === 1 ? '1 urgence' : urgence + ' urgences';
+    const dorment = [...ouverts, ...actesADeclarer(etat())].filter(x => sansSuite(x)).length;
+    oubliees.hidden = !dorment;
+    oubliees.textContent = dorment + ' à relancer';
     resume.lastElementChild.textContent = aTraiter + ' à traiter';
     legende.hidden = vue === 'eau';
     etiquette();

@@ -1,7 +1,8 @@
 // L'interface : une vraie carte en plein écran, le téléphone du chef de village à gauche, la Mairie à droite.
 import { LANGUES, VILLAGES, langueDe, nomVillage, parId } from './villages.js';
 import { normaliser } from './tri.js';
-import { STATUTS, TYPES, actesADeclarer, chiffres, enAlerte, enAttente, joursCetteSemaine, parPriorite, ticketsOuverts } from './registre.js';
+import { STATUTS, TYPES, actesADeclarer, chiffres, enAlerte, enAttente, joursCetteSemaine, parPriorite, sansSuite, ticketsOuverts } from './registre.js';
+import { telechargerTableau } from './tableau.js';
 import { creerAppel } from './appel.js';
 import { EXEMPLES } from './assistant.js';
 import { creerCarte } from './carte.js?v=20261218b';
@@ -11,7 +12,7 @@ import { photo } from './photos.js?v=20261218b';
 import { TISSUS, habitant, objet } from './gens.js';
 import { glisser, petitEcran, signal } from './mouvement.js';
 import { creerScenario } from './scenario.js';
-import { installer as installerConsole } from './console.js?v=20261218mobile';
+import { installer as installerConsole } from './console.js?v=20261226suivi';
 import { installer as installerOral } from './oral.js';
 import { ouvrirSource } from './source.js';
 
@@ -394,6 +395,7 @@ const quelleSemaine = () => (vue.semaine === 5 ? 'Cette semaine' : `Il y a ${plu
 const priorites = {
   tout: ['En cours', () => true],
   urgent: ['Urgences', (t) => t.urgence === 'haute' && t.statut !== 'a_confirmer'],
+  sans_suite: ['À relancer', (t) => sansSuite(t)],
   ouvert: ['À traiter', (t) => t.statut === 'ouvert' || t.statut === 'a_declarer'],
   transmis: ['Transmis', (t) => t.statut === 'transmis'],
   confirmation: ['À confirmer', (t) => t.statut === 'a_confirmer'],
@@ -422,6 +424,7 @@ function synthese() {
       <button type="button" data-action="priorite" data-etat="confirmation"><b>${ouverts.filter(priorites.confirmation[1]).length}</b>À confirmer</button>
       <button type="button" data-onglet="messages"><b>${messages.filter(m => m.aVerifier).length}</b>À classer</button>
     </div>
+    <button type="button" class="bouton doux entier" data-action="tableau">Télécharger le tableau (Excel)</button>
   </section>`;
 }
 
@@ -751,6 +754,7 @@ $('contenu').onclick = (e) => {
   else if (action === 'rappeler') { Object.assign(vue, { appareil: 'appel', rappel: id }); choisirVillage(village); montrer('village'); $('decrocher').focus({ preventScroll: true }); }
   else if (action === 'voir') voirVillage(village);
   else if (action === 'question') demander(b.textContent);
+  else if (action === 'tableau') telechargerTableau(etat());
   else if (action === 'imprimer') window.print();
 };
 // L'eau dans le temps : la carte s'allume et s'éteint semaine après semaine.
