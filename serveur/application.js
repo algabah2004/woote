@@ -2,7 +2,7 @@ import { servicesVoix } from './voix.js';
 // Le serveur Woote : sert la page, garde le registre et reçoit les SMS (passerelle Android) et les messages WhatsApp.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { TYPES, appliquer, completer, etatEssai, etatVide, tournerSemaine } from '../src/registre.js';
@@ -10,7 +10,9 @@ import { repondreMaire } from './maire.js';
 import { normaliser, trier } from '../src/tri.js';
 import { estVillage, nomVillage } from '../src/villages.js';
 import { creerCitoyen, Refus } from './citoyen.js';
-import { creerFichiers } from './fichiers.js';
+import { copierDuJour, ecrire, messageAbime, messageAbsent } from './disque.js';
+import { compresser, creerFichiers } from './fichiers.js';
+import { choisirDemande, enDemande, enSms, lireConfirmation, question, resultat, viser } from './sms.js';
 import { creerConversation, lireMessages, signer, verifierAbonnement } from './whatsapp.js';
 
 const empreinte = (t) => createHash('sha256').update(String(t)).digest();
@@ -59,12 +61,13 @@ function essaiJury(req, res, chemin) {
  * @param {string} [o.motDePasse] protège la page et les actions de la Mairie
  * @param {WeakSet} [o.posteJury] démonstration isolée, vue commune réservée au poste local
  * @param {string} [o.seanceJury] groupe commun aux participants de cette démonstration
+ * @param {string} [o.enteteAdresse] en-tête où l'hébergeur écrit l'adresse du visiteur, en minuscules
  * @param {object} [o.ia]         voir ia.js
  * @param {(numero:string, texte:string)=>Promise<void>} [o.envoyerSms]
  * @param {object} [o.whatsapp]   { secret, verification, numeroId, envoyer } ; sans lui, WhatsApp est éteint
  * @param {string} [o.racine]     dossier de la page, changé seulement dans les tests
  */
-export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, posteJury, seanceJury, ia, envoyerSms, whatsapp, racine, invitation, verifierInvitation, horloge = Date.now, journal = console.error }) {
+export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, motDePasse, posteJury, seanceJury, ia, envoyerSms, whatsapp, racine, invitation, verifierInvitation, enteteAdresse, horloge = Date.now, journal = console.error }) {
   const fichier = join(dossier, 'registre.json');
   mkdirSync(dossier, { recursive: true });
   let memoire = { revision: 0, recus: [], etat: etatVide() };
@@ -75,7 +78,8 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     for (const m of memoire.etat.messages) delete m.analyseDepuis;
   } catch (e) {
     // Un fichier abîmé doit arrêter le démarrage : repartir de zéro effacerait le registre.
-    if (e.code !== 'ENOENT') throw new Error(`Registre illisible : ${fichier}`, { cause: e });
+    const alerte = e.code === 'ENOENT' ? messageAbsent(fichier) : messageAbime(fichier);
+    if (alerte) throw new Error(alerte, { cause: e });
   }
   const annuaire = new Map();
   for (const [n, v] of Object.entries(contacts)) {
@@ -83,7 +87,8 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     annuaire.set(numeroLocal(n), v);
   }
   const villageDe = (numero) => annuaire.get(numeroLocal(numero)) ?? null;
-  const servirFichier = creerFichiers(racine);
+  const fichiers = creerFichiers(racine);
+  const servirFichier = (chemin, req, prefixe) => fichiers(chemin, req.headers.range, { accepte: req.headers['accept-encoding'], etiquette: req.headers['if-none-match'], prefixe });
   const enCours = new Map();
 
   // On modifie une copie, on l'écrit, puis on l'adopte : une erreur ne laisse jamais un état à moitié changé.
@@ -98,8 +103,9 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       copie.revision += 1;
     }
     if (idRecu) copie.recus = [...copie.recus, idRecu].slice(-2000);
-    writeFileSync(`${fichier}.tmp`, JSON.stringify(copie));
-    renameSync(`${fichier}.tmp`, fichier);
+    // Une copie de secours impossible ne doit pas empêcher un village de signaler.
+    try { copierDuJour(fichier, horloge()); } catch (e) { journal(`Copie de secours impossible : ${e.message}`); }
+    ecrire(fichier, JSON.stringify(copie));
     memoire = copie;
     return resultat;
   }
@@ -122,6 +128,46 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     return fiche;
   }
 
+  const aConfirmer = (village) => memoire.etat.tickets.filter((t) => t.village === village && t.statut === 'a_confirmer');
+
+  // Une réponse claire à une réparation annoncée ferme ou rouvre la demande. Renvoie null si ce n'en est pas une.
+  function repondreConfirmation(texte, village, id) {
+    const lue = village && lireConfirmation(texte);
+    if (!lue) return null;
+    const { attendues, ticket, dejaClos } = viser(lue, memoire.etat.tickets.filter((t) => t.village === village), horloge());
+    if (ticket && lue.oui !== null) {
+      modifier({ type: 'confirmer', canal: 'SMS', id: ticket.id, oui: lue.oui }, id);
+      return resultat(ticket, lue.oui);
+    }
+    let reponse;
+    if (ticket) reponse = question(ticket);
+    else if (attendues.length) reponse = choisirDemande(attendues);
+    else if (lue.reference && lue.oui !== null) reponse = `La demande ${lue.reference.replace(/^-/, '')} n’attend pas de réponse. Décrivez le problème pour prévenir la Mairie.`;
+    // Les deux contacts d'un village répondent souvent OUI l'un après l'autre. Un NON après un OUI va chez un agent.
+    else if (dejaClos && lue.oui) reponse = `Merci. ${enDemande(dejaClos)} : demande déjà fermée.`;
+    else return null;
+    // Un chef peut répéter OUI sans le numéro : l'agent doit le voir pour l'appeler.
+    const quoi = 'Réponse par SMS sans numéro, village à appeler';
+    const flou = !ticket && !lue.reference ? attendues.filter((t) => t.suivi.at(-1)?.quoi !== quoi).map((t) => t.id) : [];
+    modifier(flou.length ? (etat) => {
+      for (const t of etat.tickets) if (flou.includes(t.id)) t.suivi.push({ quand: horloge(), quoi });
+    } : null, id); // l'étape ne change pas, mais ce SMS est traité
+    return reponse;
+  }
+
+  // La Mairie annonce une réparation : on demande au village, sans attendre que l'agent appelle.
+  function demanderAuVillage(ticket) {
+    const numeros = envoyerSms ? Object.keys(contacts).filter((n) => contacts[n] === ticket.village) : [];
+    if (!numeros.length) return;
+    const texte = enSms(question(ticket));
+    Promise.allSettled(numeros.map((n) => envoyerSms(n, texte))).then((envois) => {
+      const partis = envois.filter((e) => e.status === 'fulfilled').length;
+      for (const e of envois) if (e.reason) journal(`SMS au village non envoyé : ${e.reason.message}`);
+      const quoi = partis ? 'Question envoyée au village par SMS' : 'SMS non parti, village à appeler';
+      modifier((etat) => { etat.tickets.find((t) => t.id === ticket.id)?.suivi.push({ quand: horloge(), quoi }); });
+    }).catch((e) => journal(`Suivi du SMS non noté : ${e.message}`));
+  }
+
   async function recevoirSms(req) {
     if (!cleSms) throw new Refus(503, 'Réception des SMS non configurée');
     const brut = await lireCorps(req);
@@ -138,9 +184,15 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     if (!enCours.has(id)) {
       enCours.set(id, (async () => {
         const village = villageDe(payload.sender);
-        const fiche = await ficheDe(payload.message, village);
-        const { reponse } = modifier({ type: 'fiche', canal: 'SMS', fiche }, id);
-        if (envoyerSms && village) envoyerSms(payload.sender, reponse).catch((e) => journal(`Réponse SMS non envoyée : ${e.message}`));
+        let reponse = repondreConfirmation(payload.message, village, id);
+        if (!reponse) {
+          const fiche = await ficheDe(payload.message, village);
+          const suite = modifier({ type: 'fiche', canal: 'SMS', fiche }, id);
+          // « L'eau est revenue » : on demande la confirmation tout de suite, dans le même SMS.
+          const annonce = aConfirmer(village).find((t) => t.id === suite.message.suite);
+          reponse = annonce ? `Merci. ${enDemande(annonce)}. Est-ce réglé ? Répondez OUI ou NON ${annonce.id}` : suite.reponse;
+        }
+        if (envoyerSms && village) envoyerSms(payload.sender, enSms(reponse)).catch((e) => journal(`Réponse SMS non envoyée : ${e.message}`));
       })().finally(() => enCours.delete(id)));
     }
     await enCours.get(id);
@@ -179,7 +231,9 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       const texte = jours ? `${libelle} depuis ${jours} jour${jours > 1 ? 's' : ''}` : libelle;
       return modifier({ type: 'fiche', canal: 'appel', fiche: { texte, village: f.village, domaine, type: f.type, libelle, urgence, jours, methode: 'touches', indices: [] } });
     }
-    return modifier(a);
+    const resultat = modifier(a);
+    if (a.type === 'statut' && a.statut === 'a_confirmer') demanderAuVillage(resultat.ticket);
+    return resultat;
   }
 
   function vueMairie(groupe) {
@@ -213,7 +267,13 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     return repondreMaire(q, etat, horloge(), accord === true);
   }
 
-  function verifierAcces(req) {
+  const essais = new Map();
+  // Remis au navigateur qui a donné le bon mot de passe. Il n'ouvre rien : il compte ses essais à part,
+  // pour qu'un inconnu sur la même adresse ne puisse pas bloquer la Mairie.
+  const poste = randomBytes(32).toString('hex');
+  // Derrière un hébergeur, tout le monde semble venir de la même adresse. L'en-tête n'est lu que si la configuration le nomme.
+  const adresseDe = (req) => String((enteteAdresse && req.headers[enteteAdresse]) || req.socket.remoteAddress);
+  function verifierAcces(req, res) {
     if (!motDePasse) {
       // Sans mot de passe, Woote ne répond qu'à l'ordinateur où il tourne.
       if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? '')) throw new Refus(403, 'Demande refusée');
@@ -221,11 +281,24 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     }
     const [type, jeton = ''] = (req.headers.authorization ?? '').split(' ');
     const recu = Buffer.from(jeton, 'base64').toString('utf8').replace(/^[^:]*:/, '');
-    if (type !== 'Basic' || !identiques(recu, motDePasse)) throw new Refus(401, 'Mot de passe requis');
+    // La première demande d'un navigateur arrive sans mot de passe : ce n'est pas un essai raté.
+    if (type !== 'Basic') throw new Refus(401, 'Mot de passe requis');
+    const connu = identiques(/(?:^|;\s*)woote-poste=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1] ?? '', poste);
+    const maintenant = horloge(), adresse = connu ? 'poste' : adresseDe(req);
+    for (const [cle, x] of essais) if (x.fin <= maintenant) essais.delete(cle);
+    const x = essais.get(adresse) ?? { nombre: 0, fin: maintenant + 5 * 60_000 };
+    if (x.nombre >= 10) throw new Refus(429, 'Trop d’essais. Attendez cinq minutes.');
+    if (!identiques(recu, motDePasse)) {
+      x.nombre += 1;
+      essais.set(adresse, x);
+      throw new Refus(401, 'Mot de passe incorrect');
+    }
+    // Une réussite n'efface pas les échecs : la page de l'agent, ouverte sur le même Wi-Fi, remettrait le compte à zéro.
+    if (!connu) res.setHeader('Set-Cookie', `woote-poste=${poste}; Path=/; HttpOnly; SameSite=Strict`);
   }
 
   const citoyen = creerCitoyen({
-    dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre: () => memoire,
+    adresseDe, dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre: () => memoire,
   });
 
   async function repondreA(req, res) {
@@ -243,13 +316,13 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       return { code: 200, entetes: { 'content-type': 'text/plain; charset=utf-8' }, contenu: challenge };
     }
     if (!posteJury && req.method === 'GET' && (['/village.html','/hors-ligne.js','/src/reveil.js','/src/boite.js','/src/suivis.js','/src/terrain.js','/src/tri.js', '/theme.css', '/src/theme.js', '/medias/commune-mobile.webp','/medias/attente.jpg','/medias/satellite.jpg', '/village.css', '/src/village.js', '/src/villages.js'].includes(chemin) || chemin.startsWith('/polices/'))) {
-      const fichier = servirFichier(chemin);
+      const fichier = servirFichier(chemin, req);
       if (fichier) return fichier;
       throw new Refus(404, 'Page introuvable');
     }
     if (req.method === 'GET' && chemin === '/api/services') return servicesVoix();
     if (chemin === '/api/village' || chemin.startsWith('/api/village/')) return citoyen.traiter(req, chemin, groupe);
-    if (!posteJury) verifierAcces(req);
+    if (!posteJury) verifierAcces(req, res);
     if (groupe && ['/api/projection','/api/qr'].includes(chemin)) throw new Refus(403, 'Réservé au poste de présentation.');
     // La projection exclut le texte libre et les médias.
     if (req.method === 'GET' && chemin === '/api/projection' && invitation && (posteJury || motDePasse)) {
@@ -279,7 +352,12 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
     }
     if (req.method === 'GET' && (chemin.startsWith('/api/audio/') || chemin.startsWith('/api/photo/'))) return citoyen.ecouter(chemin, req.headers.range, groupe);
     if (req.method === 'GET' && chemin === '/api/etat') {
-      return { etat: vueMairie(groupe), revision: memoire.revision, ia: !groupe && Boolean(ia), deepseek: !groupe && Boolean(process.env.WOOTE_MAIRE_IA === '1' && process.env.DEEPSEEK_API_KEY) };
+      const etat = vueMairie(groupe);
+      // La page redemande souvent : si rien n'a bougé, inutile de renvoyer tout le registre.
+      if (url.searchParams.get('revision') === String(memoire.revision) && url.searchParams.get('semaine') === String(etat.semaine)) {
+        return { inchange: true, revision: memoire.revision };
+      }
+      return { etat, revision: memoire.revision, ia: !groupe && Boolean(ia), deepseek: !groupe && Boolean(process.env.WOOTE_MAIRE_IA === '1' && process.env.DEEPSEEK_API_KEY) };
     }
     if (req.method === 'POST' && (chemin === '/api/action' || chemin === '/api/question')) {
       // Empêche un autre site, ouvert dans le même navigateur, d'agir à la place de l'agent.
@@ -290,23 +368,25 @@ export function creerServeur({ analyserVocal, dossier, contacts = {}, cleSms, mo
       const resultat = groupe ? agirEssai(corps, groupe) : await agir(corps);
       return { resultat, etat: vueMairie(groupe), revision: memoire.revision };
     }
-    const fichier = req.method === 'GET' && servirFichier(chemin, req.headers.range);
-    if (groupe && fichier && fichier.entetes['content-type'].startsWith('text/html')) {
-      fichier.contenu = fichier.contenu.replace('<head>', '<head>\n<meta name="woote-jury" content="1">');
-    }
+    const fichier = req.method === 'GET' && servirFichier(chemin, req, groupe ? '\n<meta name="woote-jury" content="1">' : '');
     if (fichier) return fichier;
     throw new Refus(404, 'Page introuvable');
   }
 
   return createServer(async (req, res) => {
     let code = 200, contenu, flux;
-    const entetes = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' };
+    const entetes = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'permissions-policy': 'camera=(), geolocation=(), microphone=(self)' };
     try {
       const r = await repondreA(req, res);
       if (r.entetes) {
         ({ code, contenu, flux } = r);
         Object.assign(entetes, r.entetes);
-      } else contenu = JSON.stringify(r, posteJury ? (cle, val) => cle === 'groupe' ? undefined : val : undefined);
+      } else {
+        const reduit = compresser(JSON.stringify(r, posteJury ? (cle, val) => cle === 'groupe' ? undefined : val : undefined), req.headers['accept-encoding']);
+        contenu = reduit.contenu;
+        entetes.vary = 'accept-encoding';
+        if (reduit.encodage) entetes['content-encoding'] = reduit.encodage;
+      }
     } catch (e) {
       code = e instanceof Refus ? e.code : e.code === 'ACTION_INVALIDE' ? 409 : 500;
       if (code === 500) journal(e);

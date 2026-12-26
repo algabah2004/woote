@@ -77,7 +77,8 @@ cd woote
 npm ci
 node outils/installer-wolof.mjs  # facultatif, environ 107 Mo
 npm start      # puis ouvrir http://127.0.0.1:8080
-npm test       # vérifie le tri, le registre, les SMS et WhatsApp
+npm test       # vérifie le tri, le registre, les envois, les SMS et WhatsApp
+npm run lint   # vérifie le code
 ```
 
 Pour la présentation, ouvrir [la mairie](http://localhost:8080/?mairie=1) puis [le village](http://localhost:8080/village.html) dans deux fenêtres. Le serveur enregistre les données dans `donnees/`. Consulter le [guide de démonstration](docs/jury.md) avant de partager un accès.
@@ -85,6 +86,7 @@ Pour la présentation, ouvrir [la mairie](http://localhost:8080/?mairie=1) puis 
 | Pour | Lire |
 |---|---|
 | Comprendre le code en dix minutes | [docs/comprendre.md](docs/comprendre.md) |
+| Installer, sauvegarder et reprendre Woote dans une mairie | [docs/exploiter.md](docs/exploiter.md) |
 | Recevoir de vrais SMS avec un téléphone Android | [docs/sms.md](docs/sms.md) |
 | Brancher le robot WhatsApp | [docs/whatsapp.md](docs/whatsapp.md) |
 | Savoir d'où vient chaque donnée | [docs/donnees.md](docs/donnees.md) |

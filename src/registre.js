@@ -53,6 +53,8 @@ export function etatVide() {
 /** Ajoute ce qui manque à un registre plus ancien : par exemple, des villages chargés depuis. */
 export function completer(etat) {
   const vide = etatVide();
+  // Une réparation annoncée avant la confirmation par SMS n'a pas de date d'annonce.
+  for (const t of etat.tickets ?? []) if (t.statut === 'a_confirmer') t.annonceLe ??= t.etapeLe ?? t.suivi?.at(-1)?.quand ?? t.ouvertLe;
   return { ...vide, ...etat, villages: { ...vide.villages, ...etat.villages } };
 }
 
@@ -80,6 +82,15 @@ export function parPriorite(etat, tickets) {
 }
 
 export const actesADeclarer = (etat) => etat.etatcivil.filter((a) => a.statut === 'a_declarer');
+
+export const JOURS_SANS_SUITE = 7;
+/** Une demande dont l'étape n'a pas bougé depuis sept jours, ou un acte dont le délai finit dans sept jours. */
+export function sansSuite(x, maintenant = Date.now()) {
+  if (x.statut === 'a_declarer') return x.rappelAvant - maintenant < JOURS_SANS_SUITE * JOUR;
+  if (!['ouvert', 'transmis', 'a_confirmer'].includes(x.statut)) return false;
+  // Un registre d'avant cette règle n'a pas « etapeLe » : son suivi en tient lieu.
+  return maintenant - (x.etapeLe ?? x.suivi.at(-1)?.quand ?? x.ouvertLe) >= JOURS_SANS_SUITE * JOUR;
+}
 
 /** Ce qui attend la Mairie dans un village, tous services confondus : tickets en cours et actes à déclarer. */
 export const enAttente = (etat, id) => [...ticketsOuverts(etat), ...actesADeclarer(etat)].filter((x) => x.village === id);
@@ -121,9 +132,11 @@ function ajouterMessage(etat, message) {
 
 // Le village annonce lui-même le retour de l'eau : sa coupure en cours passe « à confirmer ».
 function annoncerRetour(etat, village, maintenant, groupe) {
-  const t = ticketsOuverts(etat, 'eau').find((x) => x.groupe === groupe && x.village === village && ['sans_eau', 'panne_eau'].includes(x.type) && x.statut !== 'a_confirmer');
-  if (!t) return null;
-  t.statut = 'a_confirmer';
+  const coupures = ticketsOuverts(etat, 'eau').filter((x) => x.groupe === groupe && x.village === village && ['sans_eau', 'panne_eau'].includes(x.type));
+  const t = coupures.find((x) => x.statut !== 'a_confirmer');
+  // La réparation est déjà annoncée : le message s'y rattache, et le village doit encore répondre OUI ou NON.
+  if (!t) return coupures[0]?.id ?? null;
+  Object.assign(t, { statut: 'a_confirmer', etapeLe: maintenant, annonceLe: maintenant });
   t.suivi.push({ quand: maintenant, quoi: 'Le village signale le retour de l’eau' });
   return t.id;
 }
@@ -165,7 +178,7 @@ function traiter(etat, message, maintenant) {
     existant.signalements += 1;
     if (RANG[fiche.urgence] < RANG[existant.urgence]) existant.urgence = fiche.urgence;
     if ((fiche.jours ?? 0) > (existant.jours ?? 0)) existant.jours = fiche.jours;
-    if (existant.statut === 'a_confirmer') existant.statut = 'ouvert';
+    if (existant.statut === 'a_confirmer') Object.assign(existant, { statut: 'ouvert', etapeLe: maintenant });
     existant.suivi.push({ quand: maintenant, quoi: `Signalé de nouveau par ${canal}` });
     message.suite = existant.id;
     return { ticket: existant, reponse: `C’est ajouté au ticket ${existant.id}, déjà ouvert pour ${lieu}.` };
@@ -183,6 +196,7 @@ function traiter(etat, message, maintenant) {
     statut: 'ouvert',
     signalements: 1,
     ouvertLe: maintenant,
+    etapeLe: maintenant,
     closLe: null,
     suivi: [{ quand: maintenant, quoi: `Reçu par ${canal}` }],
   };
@@ -243,7 +257,7 @@ export function appliquer(etat, action, maintenant = Date.now()) {
       const t = ticket(action.id);
       const suivant = { ouvert: 'transmis', transmis: 'a_confirmer' }[t.statut];
       if (!suivant || action.statut !== suivant) refuser('Ce ticket a déjà changé d’étape');
-      t.statut = suivant;
+      Object.assign(t, { statut: suivant, etapeLe: maintenant, ...(suivant === 'a_confirmer' && { annonceLe: maintenant }) });
       t.suivi.push({ quand: maintenant, quoi: suivant === 'transmis' ? `Transmis à ${SERVICE[t.domaine]}` : 'Réparation annoncée, village à rappeler' });
       return { ticket: t };
     }
@@ -251,13 +265,14 @@ export function appliquer(etat, action, maintenant = Date.now()) {
     case 'confirmer': {
       const t = ticket(action.id);
       if (t.statut !== 'a_confirmer') refuser('Ce ticket n’attend pas de confirmation');
+      const par = CANAUX.includes(action.canal) ? `, par ${action.canal}` : '';
       if (action.oui === true) {
         Object.assign(t, { statut: 'clos', closLe: maintenant });
-        t.suivi.push({ quand: maintenant, quoi: 'Réparation confirmée par le village' });
+        t.suivi.push({ quand: maintenant, quoi: `Réparation confirmée par le village${par}` });
         return { ticket: t, reponse: `Merci. Le ticket ${t.id} est fermé.` };
       }
-      t.statut = 'ouvert';
-      t.suivi.push({ quand: maintenant, quoi: 'Le village dit que le problème continue' });
+      Object.assign(t, { statut: 'ouvert', etapeLe: maintenant });
+      t.suivi.push({ quand: maintenant, quoi: `Le village dit que le problème continue${par}` });
       return { ticket: t, reponse: `C’est noté, le problème continue. Le ticket ${t.id} est rouvert.` };
     }
     // Un agent classe à la main un message que le tri n'a pas compris.

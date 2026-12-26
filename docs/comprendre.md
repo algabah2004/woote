@@ -34,6 +34,12 @@ Avec les touches, il n'y a rien à trier. [appel.js](../src/appel.js) est un arb
 | `src/app.js` | L'écran et les clics |
 | `src/scenario.js` | La démonstration qui se joue seule |
 | `src/source.js` | Choisir entre le navigateur et le serveur |
+| `src/village.js` | Le formulaire vocal de l'habitant |
+| `src/boite.js`, `suivis.js` | Les messages gardés sur le téléphone jusqu'à leur arrivée, et « Mes demandes » |
+| `hors-ligne.js` | Ouvre le formulaire sans réseau et envoie les messages quand il revient |
+| `src/tableau.js` | Le registre en tableau, pour Excel |
+| `serveur/disque.js` | Écrire sans perte en cas de coupure de courant, et garder une copie par jour |
+| `serveur/sms.js` | Comprendre un OUI ou un NON, et écrire court |
 | `serveur/` | Le serveur, les SMS, WhatsApp et l'IA |
 | `tests/` | Les vérifications automatiques |
 
@@ -58,7 +64,7 @@ Elle choisit dans une liste fermée, et peut répondre « incompris » : un agen
 Elles coûtent zéro, marchent hors connexion, et un agent peut vérifier chaque décision. Leur défaut : elles ne connaissent que notre vocabulaire. Il faut le compléter avec de vrais messages.
 
 **Comment empêcher la Mairie de fermer un ticket ?**
-Le code n'a pas ce chemin. L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui vient de l'appel au village. Un test le vérifie. Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
+Le code n'a pas ce chemin. L'action `statut` ne permet que deux passages : de « à traiter » à « transmis », puis à « réparé, à confirmer ». La fermeture demande l'action `confirmer`, qui vient de l'appel au village. Un test le vérifie. Le chef peut aussi répondre OUI ou NON par SMS ([guide](sms.md)). Dans cette version, l'appel est simulé sur le même écran ; avec un opérateur téléphonique, la réponse viendra du numéro du chef.
 
 **Et si internet coupe à la Mairie ?**
 Les photos de la carte viennent d'internet. Sans lui, une image satellite moins fine, gardée dans le dossier, prend leur place. Les villages et les demandes restent affichés.

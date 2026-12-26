@@ -6,7 +6,7 @@ Documentation de l'application : https://docs.sms-gate.app
 
 ## Ce qui est testé, et ce qui ne l'est pas
 
-- Testé automatiquement, avec des demandes simulées : signature, SMS reçu deux fois, SMS trop ancien, numéro inconnu, création du ticket. Commande : `node --test tests/serveur.test.js`.
+- Testé automatiquement, avec des demandes simulées : signature, SMS reçu deux fois, SMS trop ancien, numéro inconnu, création du ticket, confirmation d'une réparation. Commande : `node --test tests/serveur.test.js tests/sms.test.js`.
 - **Pas encore testé avec un vrai téléphone** : l'application Android, la carte SIM, le câble, l'envoi réel des réponses.
 
 ## Il faut
@@ -61,7 +61,23 @@ PASSERELLE_MDP=mot-de-passe
 
 Chaque réponse est un SMS payé par la carte SIM du téléphone. Woote ne répond pas aux numéros inconnus.
 
-Pour l'instant, un chef ne peut pas fermer un ticket par SMS : « oui, c'est réglé » arrive chez un agent, qui doit le rappeler. Par WhatsApp, la question est posée avec des boutons.
+## Confirmer une réparation par SMS
+
+Quand l'agent annonce une réparation, tous les numéros du village dans `contacts.json` reçoivent une question courte. Exemple : « Mairie : réparation annoncée à Lohène. Pas d'eau (E-0002). Est-ce réglé ? Répondez OUI E-0002 ou NON E-0002 ».
+
+| Le village répond | Ce qui se passe |
+|---|---|
+| `OUI`, `waaw jërëjëf` ou `1` | La demande se ferme. La réponse nomme le problème |
+| `NON`, `déedéet`, `déet` ou `2` | La demande se rouvre |
+| `OUI E-0002` ou `OUI 2` | La demande numéro 2 se ferme, même si d'autres attendent |
+| `OUI` alors que plusieurs questions ont été posées ou réglées depuis 14 jours | Woote redemande, avec les numéros. Rien n'est fermé, même si une seule attend encore |
+| `OUI` après le `OUI` d'un autre contact | Woote dit que la demande est déjà fermée. Un `NON` va chez un agent |
+| `oui l'eau est revenue` | Woote repose la question, avec le numéro |
+| `oui mais l'eau est sale` | Un agent lit le message. Rien n'est fermé |
+
+Limite : si une demande est rouverte puis annoncée réparée une seconde fois, un `OUI` arrivé très en retard, écrit pour la première annonce, ferme la seconde.
+
+Le suivi de la demande dit si la question est partie, ou si le village est à appeler. Les messages sont écrits sans les caractères qui doublent le prix d'un SMS. Il faut compter un SMS par numéro et par réparation annoncée.
 
 ## Si rien n'arrive
 

@@ -1,10 +1,11 @@
 import { completerVocal } from '../src/registre.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { estVillage } from '../src/villages.js';
 import { transcrire } from './wolof.js';
 import { trier, decrireAlerte } from '../src/tri.js';
+import { ecrire } from './disque.js';
 import { servirFlux } from './fichiers.js';
 
 export class Refus extends Error {
@@ -26,7 +27,7 @@ function decoder(audio) {
   return { type: entete[1].toLowerCase(), octets };
 }
 
-export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre }) {
+export function creerCitoyen({ adresseDe, dossier, analyserVocal, modifier, lireCorps, lireJson, horloge, registre }) {
   const repertoire = join(dossier, 'vocaux');
   const depots = new Map();
   const envoisEnCours = new Map();
@@ -54,7 +55,7 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     if (jpeg.length < 4 || jpeg.readUInt16BE(0) !== 0xffd8 || jpeg.readUInt16BE(jpeg.length-2) !== 0xffd9) throw new Refus(400,'JPEG invalide.');
     const id = randomBytes(20).toString('hex');
     mkdirSync(repertoire,{recursive:true,mode:0o700});
-    writeFileSync(join(repertoire,id),jpeg,{flag:'wx',mode:0o600});
+    ecrire(join(repertoire,id),jpeg);
     return 'api/photo/' + id;
   }
 
@@ -99,15 +100,17 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
     fiche.texte = texte || transcription || resume || 'Message vocal à écouter';
     const idAudio = randomBytes(20).toString('hex');
     const fichier = join(repertoire, idAudio);
-    if (son) {
-      mkdirSync(repertoire, { recursive: true, mode: 0o700 });
-      writeFileSync(fichier, son.octets, { flag: 'wx', mode: 0o600 });
-    }
+    let image;
     try {
+      if (son) {
+        mkdirSync(repertoire, { recursive: true, mode: 0o700 });
+        ecrire(fichier, son.octets);
+      }
+      image = photo(corps.photo);
       modifier({ type: 'fiche', canal: son ? 'message vocal' : 'message', fiche, groupe }, null, (copie, { message }) => {
         copie.suivis ??= {};
         copie.suivis[empreinte(jeton)] = message.id;
-        Object.assign(message, { transcription, resume, langue, photo: photo(corps.photo) });
+        Object.assign(message, { transcription, resume, langue, photo: image });
         if (differe) message.analyseDepuis = horloge();
         // Un message resté sur le téléphone faute de réseau peut décrire une situation ancienne.
         const { attente } = corps;
@@ -118,7 +121,8 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
         }
       });
     } catch (e) {
-      if (son) unlinkSync(fichier);
+      rmSync(fichier, { force: true });
+      if (image) rmSync(join(dossier, 'vocaux', image.split('/').pop()), { force: true });
       throw e;
     }
     const recu = consulter(jeton);
@@ -160,8 +164,8 @@ export function creerCitoyen({ dossier, analyserVocal, modifier, lireCorps, lire
       return consulter(jeton);
     }
 
-    // On ne fait pas confiance à un en-tête d'adresse transmis par le navigateur.
-    const ip = req.socket.remoteAddress;
+    // L'en-tête d'adresse du navigateur n'est jamais cru, sauf configuration explicite de l'hébergeur.
+    const ip = adresseDe(req);
     const maintenant = horloge();
     for (const [cle, compteur] of depots) if (compteur.fin <= maintenant) depots.delete(cle);
     const compteur = depots.get(ip) ?? { fin: maintenant + 60_000, nombre: 0 };

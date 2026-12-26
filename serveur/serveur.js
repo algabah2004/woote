@@ -5,13 +5,15 @@ import { creerServeur } from './application.js';
 import { creerEnvoi } from './whatsapp.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
-const { PORT = '8080', HOTE = '127.0.0.1', DOSSIER = 'donnees', MOT_DE_PASSE, CLE_SMS, PASSERELLE_URL, PASSERELLE_ID, PASSERELLE_MDP, WOOTE_IA } = process.env;
+const { PORT = '8080', HOTE = '127.0.0.1', DOSSIER = 'donnees', MOT_DE_PASSE, CLE_SMS, PASSERELLE_URL, PASSERELLE_ID, PASSERELLE_MDP, WOOTE_IA, ENTETE_ADRESSE } = process.env;
 const { WHATSAPP_JETON, WHATSAPP_NUMERO_ID, WHATSAPP_SECRET, WHATSAPP_VERIFICATION, WHATSAPP_VERSION = 'v27.0' } = process.env;
 
 if (!['127.0.0.1', 'localhost', '::1'].includes(HOTE) && !MOT_DE_PASSE) {
   console.error('Définissez MOT_DE_PASSE avant d’ouvrir Woote à d’autres appareils.');
   process.exit(1);
 }
+
+if (MOT_DE_PASSE && MOT_DE_PASSE.length < 12) console.warn('MOT_DE_PASSE est court. Choisissez au moins 12 caractères, par exemple quatre mots.');
 
 // WhatsApp est éteint par défaut. Il faut les quatre valeurs, ou aucune.
 const reglagesWhatsapp = [WHATSAPP_JETON, WHATSAPP_NUMERO_ID, WHATSAPP_SECRET, WHATSAPP_VERIFICATION];
@@ -47,7 +49,7 @@ const envoyerSms = PASSERELLE_URL && (async (numero, texte) => {
   if (!r.ok) throw new Error(`la passerelle répond ${r.status}`);
 });
 
-creerServeur({ analyserVocal, dossier: DOSSIER, contacts, cleSms: CLE_SMS, motDePasse: MOT_DE_PASSE, ia, envoyerSms, whatsapp }).listen(Number(PORT), HOTE, () => {
+creerServeur({ enteteAdresse: ENTETE_ADRESSE?.toLowerCase(), analyserVocal, dossier: DOSSIER, contacts, cleSms: CLE_SMS, motDePasse: MOT_DE_PASSE, ia, envoyerSms, whatsapp }).listen(Number(PORT), HOTE, () => {
   console.log(`Woote : http://${HOTE}:${PORT}`);
   console.log(`Tri : ${ia ? 'IA, avec les règles en secours' : 'règles'}. SMS : ${CLE_SMS ? `activés, ${Object.keys(contacts).length} numéro(s) connu(s)` : 'désactivés (CLE_SMS absente)'}. WhatsApp : ${whatsapp ? 'activé' : 'désactivé'}.`);
 });
